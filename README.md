@@ -51,3 +51,8 @@ reused by later projects.
 - TorchTPU: https://github.com/google-pytorch/torch_tpu
 - EmbeddingGemma: https://gemma.ai/models/embeddinggemma/
 - Europe PMC REST API: https://www.ebi.ac.uk/europepmc/webservices/restfulwebservice
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE). CellGemma model weights are
+governed by their own terms on the model card, not by this license.
