@@ -1,0 +1,27 @@
+# Core
+torch
+transformers
+accelerate
+huggingface_hub
+numpy
+pandas
+
+# Single-cell data
+anndata
+scanpy
+
+# Retrieval
+requests
+sentence-transformers
+faiss-cpu
+
+# App
+streamlit
+
+# Dev
+jupyter
+pytest
+
+# TPU: install torch_tpu per its official instructions
+# (https://github.com/google-pytorch/torch_tpu) in the TPU runtime only.
+# Do not mix it with torch_xla.

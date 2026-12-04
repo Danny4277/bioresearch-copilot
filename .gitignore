@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.egg-info/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Data and model artifacts (keep folder placeholders)
+data/**/*
+!data/**/.gitkeep
+*.h5ad
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+hf_cache/
+.cache/
+
+# Vector stores
+*.faiss
+*.index
+chroma/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
