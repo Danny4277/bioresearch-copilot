@@ -116,7 +116,12 @@ class PredictedGene(BaseModel):
     symbol: str
     direction: Literal["up", "down"]
     rank: int = Field(description="1-based position in CellGemma's generated list.")
-    lfc: float | None = Field(None, description="Decoded log-fold change, if in the gene set.")
+    lfc: float | None = Field(
+        None, description="Decoded change vs the control cell (experimental; see caveat)."
+    )
+    residual: float | None = Field(
+        None, description="Decoded residual vs the mean-shift baseline (experimental)."
+    )
 
     @property
     def signed(self) -> str:
@@ -128,8 +133,15 @@ class GeneLFC(BaseModel):
     lfc: float
 
 
+DIRECTION_REFERENCE = (
+    "Token signs are CellGemma's predicted residuals relative to the dataset-wide "
+    "mean-shift baseline, not necessarily changes relative to the untreated control."
+)
+
+
 class ModelPredictions(BaseModel):
     source: str
+    direction_reference: str = DIRECTION_REFERENCE
     generated_text: str
     up: list[PredictedGene]
     down: list[PredictedGene]

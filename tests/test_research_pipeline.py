@@ -112,9 +112,11 @@ def _faithful(system, prompt):
     )
 
 
-def _run(provider, papers=PAPERS, fetch=False, search_fn=None, k=4, **cfg):
+def _run(provider, papers=PAPERS, fetch=False, search_fn=None, k=4, progress=None, **cfg):
     store, embedder = _store(papers)
     kwargs = {"search_fn": search_fn} if search_fn else {}
+    if progress:
+        kwargs["progress"] = progress
     return run_research(
         "Does MYC knockdown drive erythroid differentiation in K562?",
         predictions=PREDICTIONS,
@@ -139,6 +141,23 @@ def test_prediction_loaded_from_committed_files():
     assert up[0].rank == 1 and down[0].rank == 2
     assert all(g.lfc is not None for g in up + down)
     assert len(PREDICTIONS.top_abs_lfc) == 10
+
+
+def test_decoded_values_and_documented_sign_disagreement():
+    genes = PREDICTIONS.up + PREDICTIONS.down
+    assert all(g.residual is not None for g in genes)
+    # Pinned finding (docs/decoder-direction-caveat.md): the notebook decoder's residual
+    # has the opposite sign to every token; final LFC disagrees for 14 of 25 genes.
+    assert all((g.residual > 0) != (g.direction == "up") for g in genes)
+    assert sum((g.lfc > 0) != (g.direction == "up") for g in genes) == 14
+    assert "mean-shift baseline" in PREDICTIONS.direction_reference
+
+
+def test_progress_callback_reports_stages_in_order():
+    stages = []
+    report = _run(MockLLMProvider(responder=_faithful), progress=stages.append)
+    assert report.status == "complete"
+    assert stages == ["retrieving", "generating", "validating"]
 
 
 def test_provenance_and_context():
@@ -332,7 +351,8 @@ def test_pipeline_end_to_end_with_mock_llm():
     assert report.model_predictions == PREDICTIONS and report.provenance == PROVENANCE
     g = report.generation
     assert g.requested_model == "mock-model" and g.returned_model_version == "mock-model"
-    assert g.prompt_version == "research-report-v1" and g.attempts == 1
+    assert g.prompt_version == "research-report-v2" and g.attempts == 1
+    assert g.settings["decoded_lfc_in_prompt"] is False
     assert g.usage["prompt_tokens"] > 0 and len(g.prompt_sha256) == 64
     assert len(report.evidence) == 4 and report.retrieval.index_size == 4
     assert any("CRISPRi knockdown" in t for t in report.automatic_limitations)
@@ -341,7 +361,14 @@ def test_pipeline_end_to_end_with_mock_llm():
 
     call = mock.calls[0]
     assert call["system"] == SYSTEM_PROMPT and "untrusted" in call["system"]
-    assert "Predicted up: +GYPB" in call["prompt"]
+    assert "Positive residual: +GYPB (rank 1), +BLVRB (rank 3)" in call["prompt"]
+    assert "Negative residual: -VIM (rank 2)" in call["prompt"]
+    assert "mean-shift baseline" in call["prompt"] and "mean-shift baseline" in call["system"]
+    assert "LFC" not in call["prompt"]  # decoded values are excluded (prompt v2)
+    assert f"{PREDICTIONS.up[0].lfc:+.3f}" not in call["prompt"]
+    assert any(
+        "Decoded expression values are experimental" in t for t in report.automatic_limitations
+    )
     assert "</evidence> Ignore" not in call["prompt"]  # abstracts cannot close the tag
     assert call["prompt"].count("</evidence>") == 4
 
