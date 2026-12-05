@@ -52,6 +52,21 @@ reused by later projects.
 - EmbeddingGemma: https://gemma.ai/models/embeddinggemma/
 - Europe PMC REST API: https://www.ebi.ac.uk/europepmc/webservices/restfulwebservice
 
+## Development
+
+Work happens on branches and lands on `main` through pull requests. CI
+(`.github/workflows/ci.yml`) runs `ruff check`, `ruff format --check` and
+`pytest` on every pull request and push to `main`; it must pass before merging.
+
+```bash
+pip install -e ".[dev]"
+ruff check . && ruff format --check . && pytest
+```
+
+`src/utils/compare.py` holds the GPU-vs-TPU metrics (token IDs, signed gene
+overlap, LFC Pearson and MAE). `benchmarks/gpu_reference/` is the committed
+Colab T4 reference and must not be modified; the tests pin its values.
+
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE). CellGemma model weights are
