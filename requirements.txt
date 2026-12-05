@@ -15,6 +15,10 @@ requests
 sentence-transformers
 faiss-cpu
 
+# LLM (research pipeline)
+pydantic
+google-genai
+
 # App
 streamlit
 
