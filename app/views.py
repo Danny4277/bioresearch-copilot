@@ -1,0 +1,368 @@
+"""Streamlit rendering for each part of a report. Data preparation lives in view_models."""
+
+from __future__ import annotations
+
+import altair as alt
+import pandas as pd
+import streamlit as st
+
+from app import view_models as vm
+from src.pipelines.examples import HistoricalExample
+from src.pipelines.perturbation import DECODER_CAVEAT
+from src.pipelines.render import render_markdown
+from src.pipelines.schemas import (
+    ExperimentContext,
+    ModelPredictions,
+    PredictionProvenance,
+    ResearchReport,
+)
+
+# Validated with the dataviz palette checker (light surface): polarity pair + one series.
+POSITIVE_COLOR = "#ec4647"
+NEGATIVE_COLOR = "#257de0"
+DECODED_COLOR = "#6a4ce2"
+INK, INK_2, GRID = "#191919", "#666666", "#e7e7e7"
+RELATIONSHIP_BADGE = {
+    "supports": ("green", ":material/thumb_up:"),
+    "contradicts": ("red", ":material/thumb_down:"),
+    "contextual": ("gray", ":material/info:"),
+    "inconclusive": ("orange", ":material/help:"),
+}
+
+
+def _axis(**kw) -> alt.Axis:
+    return alt.Axis(labelColor=INK_2, titleColor=INK_2, gridColor=GRID, domainColor="#c2c2c2", **kw)
+
+
+# ----------------------------------------------------------------------------- header
+
+
+def prediction_banner(context: ExperimentContext, provenance: PredictionProvenance) -> None:
+    commit = (provenance.source_commit or "unknown")[:12]
+    st.info(
+        f"**Precomputed CellGemma prediction** · {context.perturbation_type} of "
+        f"**{context.perturbation_target}** · {context.cell_line} control cell "
+        f"{context.cell_index} · {provenance.decoding} decoding on {provenance.accelerator} · "
+        f"files at commit `{commit}`\n\n"
+        "Your question changes which papers are retrieved and how the report is written. "
+        "It does **not** run CellGemma or create a new cellular prediction; live CellGemma "
+        "inference is not available in this version.",
+        icon=":material/science:",
+    )
+
+
+def example_banner(example: HistoricalExample) -> None:
+    st.warning(
+        f"**{example.title}**\n\n{example.description}\n\n*{example.content_policy}*",
+        icon=":material/history:",
+    )
+    for a in example.annotations:
+        ref = f" See `{a.reference}`." if a.reference else ""
+        st.caption(f":material/edit_note: **Annotation ({a.date}).** {a.text}{ref}")
+
+
+# ----------------------------------------------------------------------------- report tab
+
+
+def _badges(report: ResearchReport) -> None:
+    status_color = {"complete": "green", "insufficient_evidence": "orange"}.get(
+        report.status, "red"
+    )
+    strength_color = {"sufficient": "green", "limited": "orange"}.get(
+        report.evidence_sufficiency, "red"
+    )
+    cols = st.columns([1.2, 1.2, 1, 1, 1, 1])
+    with cols[0]:
+        st.caption("Status")
+        st.badge(report.status.replace("_", " "), color=status_color)
+    with cols[1]:
+        st.caption("Evidence strength")
+        st.badge(report.evidence_sufficiency, color=strength_color)
+    for col, (rel, n) in zip(cols[2:], vm.relationship_counts(report).items(), strict=True):
+        col.metric(rel.capitalize(), n)
+
+
+def _notices(report: ResearchReport) -> None:
+    for n in vm.report_notices(report):
+        {"error": st.error, "warning": st.warning}.get(n.level, st.caption)(n.text)
+
+
+def _preds(refs: list[str]) -> str:
+    return " ".join(f"`{r}`" for r in refs)
+
+
+def report_tab(report: ResearchReport, extra_markdown: str = "") -> None:
+    _badges(report)
+    _notices(report)
+    st.subheader("Summary")
+    st.write(report.summary)
+
+    st.subheader("Published evidence")
+    if not report.published_evidence:
+        st.caption("No verified published evidence.")
+    for rel in ("supports", "contradicts", "contextual", "inconclusive"):
+        items = [e for e in report.published_evidence if e.relationship == rel]
+        if not items:
+            continue
+        color, icon = RELATIONSHIP_BADGE[rel]
+        st.badge(f"{rel.capitalize()} ({len(items)})", icon=icon, color=color)
+        for item in items:
+            with st.container(border=True):
+                st.markdown(item.statement)
+                if item.related_predictions:
+                    st.caption("Related CellGemma tokens: " + _preds(item.related_predictions))
+                for x in item.excerpts:
+                    st.markdown(f"> “{x.quote}” — **[{x.evidence_id}]** :green[verified]")
+
+    st.subheader("Biological interpretations")
+    for i in report.interpretations or []:
+        refs = f" [{', '.join(i.evidence_ids)}]" if i.evidence_ids else ""
+        st.markdown(f"- {i.statement}{refs}")
+        if i.related_predictions:
+            st.caption("  Tokens: " + _preds(i.related_predictions))
+    if not report.interpretations:
+        st.caption("None.")
+
+    st.subheader("Research hypotheses")
+    for n, h in enumerate(report.hypotheses, start=1):
+        with st.expander(f"H{n}. {h.statement}", expanded=n == 1):
+            st.markdown(f"**Rationale.** {h.rationale}")
+            st.markdown(f"**Proposed experiment.** {h.proposed_experiment}")
+            refs = ", ".join(h.evidence_ids) or "none"
+            st.caption(f"Evidence: {refs} · Tokens: {_preds(h.related_predictions) or 'none'}")
+    if not report.hypotheses:
+        st.caption("None.")
+
+    st.subheader("Limitations")
+    left, right = st.columns(2)
+    with left:
+        st.markdown("**Stated by the LLM**")
+        for t in report.limitations or ["None."]:
+            st.markdown(f"- {t}")
+    with right:
+        st.markdown("**Stated by the pipeline**")
+        for t in report.automatic_limitations:
+            st.markdown(f"- {t}")
+
+    st.subheader("Download")
+    stem = vm.file_stem(report)
+    c1, c2 = st.columns(2)
+    c1.download_button(
+        "Report JSON",
+        report.model_dump_json(indent=2),
+        file_name=f"{stem}.json",
+        mime="application/json",
+        icon=":material/data_object:",
+        on_click="ignore",
+    )
+    c2.download_button(
+        "Report Markdown",
+        extra_markdown + render_markdown(report),
+        file_name=f"{stem}.md",
+        mime="text/markdown",
+        icon=":material/description:",
+        on_click="ignore",
+    )
+
+
+# ----------------------------------------------------------------------------- publications
+
+
+def publications_tab(report: ResearchReport) -> None:
+    cards = vm.publication_cards(report)
+    st.caption(
+        f"{len(cards)} retrieved publications, ranked by cosine similarity to the question, "
+        "a context text, neutral gene texts and contrary probes."
+    )
+    for c in cards:
+        with st.container(border=True):
+            st.markdown(f"**[{c.evidence_id}] [{c.title}]({c.links['Europe PMC']})**")
+            st.caption(c.meta)
+            st.markdown(" · ".join(f"[{name}]({url})" for name, url in c.links.items()))
+            badges = st.columns([1, 1, 1, 3])
+            badges[0].badge(f"score {c.score:.3f}", color="gray")
+            if c.contrary_probe:
+                badges[1].badge("contrary probe", icon=":material/swap_vert:", color="violet")
+            if not c.cited:
+                badges[2].badge("not cited", color="gray")
+            for cit in c.citations:
+                color, icon = RELATIONSHIP_BADGE[cit.relationship]
+                st.badge(cit.relationship, icon=icon, color=color)
+                st.markdown(cit.statement)
+                for q in cit.quotes:
+                    st.markdown(f"> “{q}” :green[verified in this abstract]")
+            if c.cited_elsewhere:
+                st.caption("Also cited in: " + ", ".join(c.cited_elsewhere))
+            st.caption("Found by: " + ", ".join(c.found_by))
+            if c.abstract:
+                with st.expander("Abstract"):
+                    st.write(c.abstract)
+
+
+# ----------------------------------------------------------------------------- prediction
+
+
+def _ranked_chart(predictions: ModelPredictions) -> alt.Chart:
+    df = pd.DataFrame(vm.token_rows(predictions))
+    df["label"] = df["rank"].astype(str) + ". " + df["token"]
+    color = alt.Color(
+        "direction:N",
+        scale=alt.Scale(domain=[vm.POSITIVE, vm.NEGATIVE], range=[POSITIVE_COLOR, NEGATIVE_COLOR]),
+        legend=alt.Legend(title=None, orient="top", labelColor=INK_2),
+    )
+    base = alt.Chart(df).encode(
+        x=alt.X(
+            "direction:N",
+            sort=[vm.POSITIVE, vm.NEGATIVE],
+            axis=_axis(title=None, labelAngle=0, labelLimit=240),
+        ),
+        y=alt.Y("rank:O", axis=_axis(title="Rank in CellGemma output (1 = strongest)")),
+        tooltip=["rank", "token", "direction"],
+    )
+    points = base.mark_circle(size=110, opacity=1).encode(color=color)
+    labels = base.mark_text(align="left", dx=10, color=INK, fontSize=12).encode(text="label")
+    return (points + labels).properties(height=24 * len(df) + 40)
+
+
+def _signed_bars(df: pd.DataFrame, field: str, title: str, domain: list[float]) -> alt.Chart:
+    order = df["token"].tolist()
+    return (
+        alt.Chart(df)
+        .mark_bar(color=DECODED_COLOR, cornerRadiusEnd=4, height={"band": 0.7})
+        .encode(
+            y=alt.Y("token:N", sort=order, axis=_axis(title=None)),
+            x=alt.X(
+                f"{field}:Q", scale=alt.Scale(domain=domain), axis=_axis(title=title, format="+.2f")
+            ),
+            tooltip=["rank", "token", alt.Tooltip(f"{field}:Q", format="+.3f")],
+        )
+        .properties(height=22 * len(df) + 30)
+    )
+
+
+def prediction_tab(predictions: ModelPredictions) -> None:
+    st.subheader("Ranked CellGemma tokens (primary prediction)")
+    st.info(predictions.direction_reference, icon=":material/info:")
+    left, right = st.columns([3, 2])
+    with left:
+        st.altair_chart(_ranked_chart(predictions), width="stretch")
+    with right:
+        st.markdown("**Raw CellGemma output**")
+        st.code(predictions.generated_text, language=None, wrap_lines=True)
+        st.dataframe(pd.DataFrame(vm.token_rows(predictions)), hide_index=True, height=300)
+    st.caption(predictions.source)
+
+    st.divider()
+    st.subheader("Decoded expression values (experimental)")
+    st.error(DECODER_CAVEAT, icon=":material/warning:")
+    s = vm.decoder_summary(predictions)
+    m1, m2 = st.columns(2)
+    m1.metric(
+        "Token vs decoded residual: sign disagrees",
+        f"{s.residual_disagree} / {s.residual_known}",
+        help="The residual is the quantity a token describes, so disagreement here is "
+        "suspicious (suspected, unconfirmed decoder direction issue).",
+    )
+    m2.metric(
+        "Token vs final LFC: sign disagrees",
+        f"{s.lfc_disagree} / {s.lfc_known}",
+        help="LFC is the change vs the untreated control and includes the dataset-wide mean "
+        "shift, so it can legitimately differ from the token. Not necessarily an error.",
+    )
+    df = pd.DataFrame(vm.decoded_rows(predictions))
+    # One shared scale, so the two panels can be compared directly.
+    limit = float(df[["residual", "lfc"]].abs().max().max() or 0.1) * 1.1
+    domain = [-limit, limit]
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Decoded residual vs mean-shift baseline**")
+        if df["residual"].notna().any():
+            st.altair_chart(_signed_bars(df, "residual", "Residual", domain), width="stretch")
+        else:
+            st.caption("Not available for this report.")
+    with c2:
+        st.markdown("**Decoded LFC vs untreated control**")
+        st.altair_chart(_signed_bars(df, "lfc", "LFC", domain), width="stretch")
+    with st.expander("Table: decoded values and sign checks"):
+        st.dataframe(df, hide_index=True)
+    st.markdown("**Largest absolute decoded LFC (any gene, not CellGemma's ranking)**")
+    st.dataframe(pd.DataFrame(vm.top_lfc_rows(predictions)), hide_index=True)
+
+
+# ----------------------------------------------------------------------------- provenance
+
+
+def _kv(rows: dict) -> None:
+    st.table(pd.DataFrame({"": list(rows), "value": [str(v) for v in rows.values()]}))
+
+
+def provenance_tab(report: ResearchReport) -> None:
+    c, p, g, r = report.context, report.provenance, report.generation, report.retrieval
+    st.subheader("Experimental context")
+    _kv(
+        {
+            "Perturbation": f"{c.perturbation_type} of {c.perturbation_target}",
+            "Cell line / control cell": f"{c.cell_line}, index {c.cell_index}",
+            "Dataset": c.dataset,
+            "Prompt field": c.perturbation_prompt,
+            "Notes": c.notes,
+            "Modality sources": ", ".join(c.modality_sources),
+        }
+    )
+    st.subheader("Prediction")
+    _kv(
+        {
+            "Source": f"{p.source} (not generated by this app)",
+            "Model": p.model_id,
+            "Decoding": f"{p.decoding}, max_new_tokens {p.max_new_tokens}",
+            "Accelerator / software": f"{p.accelerator}; {p.framework}",
+            "Files": p.run_dir,
+            "Source commit": p.source_commit,
+            "Modified since commit": p.modified_since_commit,
+            **{f"sha256 {k}": v for k, v in p.file_sha256.items()},
+        }
+    )
+    st.subheader("Generation")
+    if g is None:
+        st.caption("The LLM was not called.")
+    else:
+        _kv(
+            {
+                "Provider": g.provider,
+                "Requested model": g.requested_model,
+                "Returned model version": g.returned_model_version or "not reported",
+                "Prompt version": g.prompt_version,
+                "Prompt sha256": g.prompt_sha256,
+                "Settings": g.settings,
+                "Attempts": g.attempts,
+                "Latency (s)": g.latency_s,
+                "Token usage": g.usage or "not reported",
+                "Error": g.error or "none",
+            }
+        )
+    st.subheader("Retrieval")
+    _kv(
+        {
+            "Index": f"{r.index_size} papers, {r.index_model_id}",
+            "New papers added": r.added_to_index,
+            "Errors": "; ".join(r.errors) or "none",
+        }
+    )
+    st.dataframe(
+        pd.DataFrame(
+            [
+                {"Europe PMC query": q, "results": r.fetched.get(q, "not run")}
+                for q in r.europe_pmc_queries
+            ]
+        ),
+        hide_index=True,
+    )
+    st.dataframe(pd.DataFrame([t.model_dump() for t in r.ranking_texts]), hide_index=True)
+    st.subheader("Validation")
+    v = report.validation
+    st.caption(
+        f"Excerpts verified {v.excerpts_verified}/{v.excerpts_checked} · items dropped "
+        f"{v.items_dropped} · issues {len(v.issues)}"
+    )
+    if v.issues:
+        st.dataframe(pd.DataFrame([i.model_dump() for i in v.issues]), hide_index=True)

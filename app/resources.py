@@ -1,0 +1,133 @@
+"""Cached, expensive app resources: prediction, example, index, embedder and LLM provider.
+
+Everything here is built once per process with ``st.cache_resource`` and reused across
+reruns, so interacting with a finished report never reloads models or calls Gemini.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import threading
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import streamlit as st
+
+from src.models.embeddings import Embedder, get_embedder
+from src.models.llm import (
+    API_KEY_ENV_VARS,
+    DEFAULT_MODELS,
+    DEFAULT_PROVIDER,
+    ENV_MODEL,
+    ENV_PROVIDER,
+    LLMProvider,
+    get_provider,
+)
+from src.pipelines.examples import DEFAULT_EXAMPLE, HistoricalExample, load_example
+from src.pipelines.perturbation import load_prediction
+from src.pipelines.schemas import ModelPredictions, PredictionProvenance
+from src.retrieval.vector_store import VectorStore
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+ENV_INDEX = "BIOCOPILOT_INDEX"
+
+
+def index_dir() -> Path:
+    return Path(os.environ.get(ENV_INDEX) or REPO_ROOT / "data" / "index")
+
+
+@dataclass
+class IndexHandle:
+    store: VectorStore
+    path: Path
+    lock: threading.Lock = field(default_factory=threading.Lock)
+
+
+@st.cache_resource(show_spinner=False)
+def prediction() -> tuple[ModelPredictions, PredictionProvenance]:
+    return load_prediction()
+
+
+@st.cache_resource(show_spinner=False)
+def example(path: str = str(DEFAULT_EXAMPLE)) -> HistoricalExample:
+    return load_example(path)
+
+
+@st.cache_resource(show_spinner="Loading the literature index…")
+def index(path: str) -> IndexHandle:
+    return IndexHandle(store=VectorStore.load(path), path=Path(path))
+
+
+@st.cache_resource(show_spinner="Loading the embedding model (first time only)…")
+def embedder(model_id: str) -> Embedder:
+    return get_embedder(model_id)
+
+
+@st.cache_resource(show_spinner=False)
+def provider(name: str, model: str) -> LLMProvider:
+    # Exceptions (e.g. no API key) are not cached, so fixing the setup and retrying works.
+    return get_provider(name, model)
+
+
+@dataclass
+class LiveStatus:
+    provider: str
+    model: str
+    key_present: bool
+    sdk_installed: bool
+    index_path: Path
+    index_present: bool
+    index_model: str
+    index_size: int
+    embeddings_installed: bool
+
+    @property
+    def problems(self) -> list[str]:
+        out = []
+        if self.provider == "gemini":
+            if not self.key_present:
+                out.append(
+                    "No Gemini API key found. Set `GEMINI_API_KEY` in the shell that starts "
+                    "Streamlit, then restart the app."
+                )
+            if not self.sdk_installed:
+                out.append('The Gemini SDK is missing: `pip install -e ".[llm]"`.')
+        if not self.index_present:
+            out.append(
+                f"No literature index at `{self.index_path}`. Build one with "
+                "`python scripts/literature_index.py build ...`."
+            )
+        elif not self.index_model.startswith("hashing") and not self.embeddings_installed:
+            out.append('sentence-transformers is missing: `pip install -e ".[embeddings]"`.')
+        return out
+
+    @property
+    def ready(self) -> bool:
+        return not self.problems
+
+
+def live_status() -> LiveStatus:
+    """Cheap checks only: never loads models or reads the key's value."""
+    name = (os.environ.get(ENV_PROVIDER) or DEFAULT_PROVIDER).lower()
+    model = os.environ.get(ENV_MODEL) or DEFAULT_MODELS.get(name, "")
+    path = index_dir()
+    meta = path / "meta.json"
+    index_model, size = "", 0
+    if meta.exists():
+        import json
+
+        info = json.loads(meta.read_text())
+        index_model, size = info.get("model_id", ""), int(info.get("count", 0))
+    return LiveStatus(
+        provider=name,
+        model=model,
+        key_present=any(os.environ.get(v) for v in API_KEY_ENV_VARS),
+        sdk_installed=importlib.util.find_spec("google") is not None
+        and importlib.util.find_spec("google.genai") is not None,
+        index_path=path,
+        index_present=meta.exists(),
+        index_model=index_model,
+        index_size=size,
+        embeddings_installed=importlib.util.find_spec("sentence_transformers") is not None,
+    )

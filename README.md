@@ -4,9 +4,9 @@ An MVP research assistant that combines **CellGemma** single-cell perturbation
 predictions with literature retrieval from **Europe PMC**, answering questions
 with cited sources.
 
-> Status: Step 3 complete — literature-grounded research reports, verified live with
-> Gemini ([demo record](docs/step3-live-demo.md)). Next: Streamlit app. CellGemma TPU
-> verification is waiting on v6e capacity.
+> Status: Step 4 — Streamlit app (in review). Step 3 research reports were verified live
+> with Gemini ([demo record](docs/step3-live-demo.md)). CellGemma TPU verification is
+> waiting on v6e capacity.
 
 ## Scope (MVP)
 
@@ -27,10 +27,12 @@ notebooks/   exploratory notebooks (CellGemma inference, TPU check, RAG)
 src/models/      embeddings.py, llm.py
 src/retrieval/   europe_pmc.py, vector_store.py
 src/pipelines/   perturbation.py, evidence.py, research_pipeline.py,
-                 schemas.py, validation.py, render.py
+                 schemas.py, validation.py, render.py, examples.py
 src/utils/       citations.py, compare.py
-scripts/         literature_index.py, research_report.py
-app/         streamlit_app.py
+scripts/         literature_index.py, research_report.py,
+                 export_example_report.py, check_decoder_signs.py
+app/         streamlit_app.py, views.py, view_models.py, resources.py,
+             examples/ (offline historical report)
 data/        examples/ and predictions/ (large files are git-ignored)
 benchmarks/  tests/  docs/
 ```
@@ -123,6 +125,52 @@ The first live run, its token usage and the known evidence-labeling limitations
 (relationship labels are unverified LLM judgments; a verified excerpt is not proof
 of support) are recorded in [docs/step3-live-demo.md](docs/step3-live-demo.md).
 
+## Streamlit app (Step 4)
+
+```bash
+pip install -e ".[embeddings,llm,app]"   # arm64 Python on Apple silicon
+streamlit run app/streamlit_app.py       # opens http://localhost:8501
+```
+
+- **Historical example (offline, default):** the first live Gemini report
+  (2026-12-05, prompt `research-report-v1`), shown as recorded with its annotations.
+  No API key, network or model download is needed. Abstracts are removed from the
+  committed example (`app/examples/`); bibliographic metadata, links and the short
+  verified excerpts are kept.
+- **Live report (Gemini):** set `GEMINI_API_KEY` in the shell that starts Streamlit.
+  The key is never shown or entered in the app. Each Generate press makes one Gemini
+  request. The report stays in the browser session, so switching tabs, downloading or
+  asking the same question again does not call Gemini again.
+- **Precomputed predictions only:** every question uses the committed MYC CRISPRi
+  knockdown prediction for K562 cell 0. A question changes which papers are retrieved
+  and how the report is written. It never creates a new cellular prediction.
+- **Tabs:** Report (evidence by label, interpretations, hypotheses, limitations,
+  warnings, JSON/Markdown downloads), Publications (cards with links and verified
+  quotes), Prediction (ranked tokens; decoded values in a separate experimental
+  section), Provenance (prediction files, model versions, latency, tokens, queries,
+  validation).
+- **Shared index:** new Europe PMC papers are used for the current report only.
+  Saving them to `data/index` is an opt-in toggle.
+- Deep links: `?mode=example|live` and `?tab=Report|Publications|Prediction|Provenance`.
+
+Screenshots: [report](docs/screenshots/example_report.png),
+[publications](docs/screenshots/example_publications.png),
+[prediction](docs/screenshots/example_prediction.png),
+[provenance](docs/screenshots/example_provenance.png),
+[live mode without a key](docs/screenshots/live_no_key.png).
+
+### Known limitations
+
+- **Token directions are residuals.** A `+`/`-` token is CellGemma's predicted residual
+  relative to the dataset-wide mean-shift baseline, not necessarily a change versus the
+  untreated control.
+- **Decoded values are experimental.** The official notebook's decoder gives residuals
+  with the opposite sign to every token, a suspected but unconfirmed encoding issue
+  ([decoder-direction-caveat.md](docs/decoder-direction-caveat.md)). Since prompt
+  `research-report-v2`, decoded values are not given to the LLM.
+- **Evidence labels are the LLM's judgment.** A verified excerpt shows that the paper
+  says it, not that it supports the claim ([details](docs/step3-live-demo.md)).
+
 ## Development
 
 Work happens on branches and lands on `main` through pull requests. CI
@@ -130,7 +178,7 @@ Work happens on branches and lands on `main` through pull requests. CI
 `pytest` on every pull request and push to `main`; it must pass before merging.
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev,app]"
 ruff check . && ruff format --check . && pytest
 ```
 

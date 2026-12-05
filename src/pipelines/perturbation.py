@@ -51,6 +51,17 @@ MYC_K562_CONTEXT = ExperimentContext(
 
 RUN_FILES = ("generated_text.txt", "predicted_lfc.npy", "run_info.json")
 
+# The decoded values come from the official notebook's ExpressionDecoder, reproduced
+# exactly on CPU. They are experimental: see docs/decoder-direction-caveat.md.
+DECODER_CAVEAT = (
+    "Decoded expression values are experimental. Reproducing the official notebook's "
+    "k562 decoder, every decoded residual has the opposite sign to its CellGemma token, "
+    "which suggests a possible direction-encoding issue that has not been confirmed. "
+    "Decoded LFC values (change vs the untreated control) also include the dataset-wide "
+    "mean shift, so their sign can legitimately differ from a token. Reports use the "
+    "signed tokens and ranks only; decoded values were not given to the LLM."
+)
+
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -100,6 +111,11 @@ def load_prediction(
     text = (run_dir / "generated_text.txt").read_text()
     info = json.loads((run_dir / "run_info.json").read_text())
     lfc = np.load(run_dir / "predicted_lfc.npy")
+    baseline_path = run_dir.parent / "k562_baseline.npy"
+    expr_path = run_dir / "predicted_expr.npy"
+    residual = None
+    if baseline_path.exists() and expr_path.exists():
+        residual = np.load(expr_path) - np.load(baseline_path)
     gene_names = [str(g).upper() for g in np.load(genes_path, allow_pickle=True)]
     if len(gene_names) != lfc.shape[0]:
         raise ValueError(f"{genes_path} has {len(gene_names)} genes, LFC has {lfc.shape[0]}")
@@ -119,6 +135,7 @@ def load_prediction(
             direction="up" if token[0] == "+" else "down",
             rank=rank,
             lfc=float(lfc[i]) if i is not None else None,
+            residual=float(residual[i]) if i is not None and residual is not None else None,
         )
         (up if gene.direction == "up" else down).append(gene)
 

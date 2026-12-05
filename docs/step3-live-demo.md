@@ -6,6 +6,16 @@ The full Markdown output is in
 The JSON report (which contains the retrieved abstracts in full) and the expanded
 literature index stay local in git-ignored `data/`.
 
+> **Annotation (added 2026-12-05, after Step 3).** This run used prompt
+> `research-report-v1`, which showed the model decoded LFC values next to the gene
+> tokens. A later check found a suspected, unconfirmed direction-encoding issue in the
+> notebook's decoder, and that token signs are residuals relative to the dataset-wide
+> mean-shift baseline, not changes versus the untreated control
+> ([decoder-direction-caveat.md](decoder-direction-caveat.md)). The report below is
+> preserved unchanged. Its statements describe "upregulation" and "downregulation" of
+> the tokens and should be read as residual directions. Reports from
+> `research-report-v2` on leave decoded values out of the prompt and state the caveat.
+
 ## Command
 
 ```bash

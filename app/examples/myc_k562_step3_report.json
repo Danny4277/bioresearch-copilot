@@ -1,0 +1,739 @@
+{
+  "kind": "historical_example",
+  "title": "Historical report: MYC CRISPRi knockdown in K562 (first live Gemini run)",
+  "description": "Generated 2026-12-05T22:03:24+00:00 with gemini-3.8-flash and prompt research-report-v1, from a precomputed CellGemma prediction. Shown as recorded; nothing is regenerated.",
+  "content_policy": "Abstracts removed. Kept: titles, authors, journals, identifiers, links, retrieval scores and the short verified excerpts quoted in the report. No credentials.",
+  "annotations": [
+    {
+      "date": "2026-12-05",
+      "text": "Added after this report was generated: it used prompt research-report-v1, which showed the model decoded LFC values next to the gene tokens. Those decoded values are now treated as experimental (a suspected, unconfirmed direction-encoding issue in the notebook decoder), and token signs are residuals relative to the dataset-wide mean-shift baseline rather than changes versus the untreated control. Later reports use research-report-v2, which leaves decoded values out.",
+      "reference": "docs/decoder-direction-caveat.md"
+    },
+    {
+      "date": "2026-12-05",
+      "text": "Evidence labels are the LLM's judgment. In this report the ribosome-biogenesis item is labelled supports on the basis of a CDK8 depletion study (E4) and a colorectal cancer correlation (E10); contextual would be more accurate.",
+      "reference": "docs/step3-live-demo.md"
+    }
+  ],
+  "report": {
+    "schema_version": "1",
+    "created_at": "2026-12-05T22:03:24+00:00",
+    "question": "What does CellGemma's prediction for MYC knockdown in K562 cells suggest about erythroid differentiation and ribosome biogenesis, and how well does published evidence support or contradict it?",
+    "status": "complete",
+    "context": {
+      "cell_line": "K562",
+      "dataset": "CellGemma k562 controls (controls_sample.json) with the k562 ExpressionDecoder",
+      "perturbation_type": "CRISPRi knockdown",
+      "perturbation_target": "MYC",
+      "perturbation_prompt": "Gene knockdown: MYC knowledge-graph sentence (knockdown_perturbation_text(\"MYC\"))",
+      "cell_index": 0,
+      "modality_sources": [
+        "https://huggingface.co/google/cellgemma-e4b",
+        "https://gemma.ai/models/cellgemma/model-card/"
+      ],
+      "notes": "Knockdown (partial loss of expression), not knockout. One control cell; CellGemma predicts the residual shift beyond the dataset-wide mean perturbation response."
+    },
+    "provenance": {
+      "source": "precomputed",
+      "run_dir": "benchmarks/gpu_reference/greedy",
+      "model_id": "google/cellgemma-e4b",
+      "accelerator": "Tesla T4",
+      "framework": "torch 2.14.1+cu130, transformers 5.24.0",
+      "decoding": "greedy",
+      "max_new_tokens": 50,
+      "source_commit": "458013840454b7f93b00d889c1da88b6b4817f96",
+      "modified_since_commit": false,
+      "file_sha256": {
+        "generated_text.txt": "ef75a81203743c2e5580e0448aa709601d494874f12e638ffd4d838c419df57f",
+        "predicted_lfc.npy": "bc690ec11c222a0d5063844d6ebf604b46c11eb9be23387027434017ca559af5",
+        "run_info.json": "83ef6e650a7de334a4251d4200c9f62dd4c95ae1355b003fb1263b98a298a7a0"
+      }
+    },
+    "model_predictions": {
+      "source": "CellGemma (google/cellgemma-e4b), precomputed run",
+      "direction_reference": "Token signs are CellGemma's predicted residuals relative to the dataset-wide mean-shift baseline, not necessarily changes relative to the untreated control.",
+      "generated_text": "+GYPB -VIM +BLVRB -WDR43 +HBZ -RRP1B +ALAS2 -TSR1 +SLC25A37 -PSMG1 +CRYM -NDUFAF2 +HEMGN -TIMM10 +CPXM1 -DCTPP1 +LGALS1 -MRPL15 +CTSL -PPAT +PSAP -MGST1 +NENF -EIF2B3 +UROD",
+      "up": [
+        {
+          "symbol": "GYPB",
+          "direction": "up",
+          "rank": 1,
+          "lfc": 0.022361159324645996,
+          "residual": null
+        },
+        {
+          "symbol": "BLVRB",
+          "direction": "up",
+          "rank": 3,
+          "lfc": -0.024973928928375244,
+          "residual": null
+        },
+        {
+          "symbol": "HBZ",
+          "direction": "up",
+          "rank": 5,
+          "lfc": 0.01757025718688965,
+          "residual": null
+        },
+        {
+          "symbol": "ALAS2",
+          "direction": "up",
+          "rank": 7,
+          "lfc": 0.08136584609746933,
+          "residual": null
+        },
+        {
+          "symbol": "SLC25A37",
+          "direction": "up",
+          "rank": 9,
+          "lfc": -0.013852715492248535,
+          "residual": null
+        },
+        {
+          "symbol": "CRYM",
+          "direction": "up",
+          "rank": 11,
+          "lfc": 0.005422178655862808,
+          "residual": null
+        },
+        {
+          "symbol": "HEMGN",
+          "direction": "up",
+          "rank": 13,
+          "lfc": -0.06460057199001312,
+          "residual": null
+        },
+        {
+          "symbol": "CPXM1",
+          "direction": "up",
+          "rank": 15,
+          "lfc": 0.01879483461380005,
+          "residual": null
+        },
+        {
+          "symbol": "LGALS1",
+          "direction": "up",
+          "rank": 17,
+          "lfc": 0.05992692708969116,
+          "residual": null
+        },
+        {
+          "symbol": "CTSL",
+          "direction": "up",
+          "rank": 19,
+          "lfc": 0.025800883769989014,
+          "residual": null
+        },
+        {
+          "symbol": "PSAP",
+          "direction": "up",
+          "rank": 21,
+          "lfc": 0.06625892221927643,
+          "residual": null
+        },
+        {
+          "symbol": "NENF",
+          "direction": "up",
+          "rank": 23,
+          "lfc": -0.0889701247215271,
+          "residual": null
+        },
+        {
+          "symbol": "UROD",
+          "direction": "up",
+          "rank": 25,
+          "lfc": -0.12572121620178223,
+          "residual": null
+        }
+      ],
+      "down": [
+        {
+          "symbol": "VIM",
+          "direction": "down",
+          "rank": 2,
+          "lfc": 0.11845183372497559,
+          "residual": null
+        },
+        {
+          "symbol": "WDR43",
+          "direction": "down",
+          "rank": 4,
+          "lfc": -0.02179884910583496,
+          "residual": null
+        },
+        {
+          "symbol": "RRP1B",
+          "direction": "down",
+          "rank": 6,
+          "lfc": -0.01390218734741211,
+          "residual": null
+        },
+        {
+          "symbol": "TSR1",
+          "direction": "down",
+          "rank": 8,
+          "lfc": -0.021123170852661133,
+          "residual": null
+        },
+        {
+          "symbol": "PSMG1",
+          "direction": "down",
+          "rank": 10,
+          "lfc": 0.03857624530792236,
+          "residual": null
+        },
+        {
+          "symbol": "NDUFAF2",
+          "direction": "down",
+          "rank": 12,
+          "lfc": 0.09740138053894043,
+          "residual": null
+        },
+        {
+          "symbol": "TIMM10",
+          "direction": "down",
+          "rank": 14,
+          "lfc": 0.03515768051147461,
+          "residual": null
+        },
+        {
+          "symbol": "DCTPP1",
+          "direction": "down",
+          "rank": 16,
+          "lfc": 0.02322542667388916,
+          "residual": null
+        },
+        {
+          "symbol": "MRPL15",
+          "direction": "down",
+          "rank": 18,
+          "lfc": 0.09444355964660645,
+          "residual": null
+        },
+        {
+          "symbol": "PPAT",
+          "direction": "down",
+          "rank": 20,
+          "lfc": 0.09662461280822754,
+          "residual": null
+        },
+        {
+          "symbol": "MGST1",
+          "direction": "down",
+          "rank": 22,
+          "lfc": 0.02387690544128418,
+          "residual": null
+        },
+        {
+          "symbol": "EIF2B3",
+          "direction": "down",
+          "rank": 24,
+          "lfc": 0.0861731767654419,
+          "residual": null
+        }
+      ],
+      "top_abs_lfc": [
+        {
+          "symbol": "TXNIP",
+          "lfc": 0.30233269929885864
+        },
+        {
+          "symbol": "BTG1",
+          "lfc": 0.2928474545478821
+        },
+        {
+          "symbol": "PTMA",
+          "lfc": -0.2597668170928955
+        },
+        {
+          "symbol": "HSPE1",
+          "lfc": -0.23643851280212402
+        },
+        {
+          "symbol": "SH3BGRL3",
+          "lfc": 0.23322367668151855
+        },
+        {
+          "symbol": "HSPA8",
+          "lfc": -0.22644472122192383
+        },
+        {
+          "symbol": "HSPD1",
+          "lfc": -0.21974587440490723
+        },
+        {
+          "symbol": "FABP5",
+          "lfc": -0.20875322818756104
+        },
+        {
+          "symbol": "DDIT3",
+          "lfc": 0.20707112550735474
+        },
+        {
+          "symbol": "BTG2",
+          "lfc": 0.20187683403491974
+        }
+      ]
+    },
+    "summary": "CellGemma predicts that MYC knockdown in K562 cells leads to the upregulation of erythroid differentiation and heme biosynthesis genes (such as +ALAS2, +GYPB, and +HBZ) and the downregulation of ribosome biogenesis and translational factors (including -WDR43, -RRP1B, and -TSR1). Published literature provides direct support for MYC as a transcriptional activator of -DCTPP1, extensive contextual evidence that MYC drives ribosome biogenesis and blocks hematopoietic differentiation, and corroborates ALAS2 as a major erythroid differentiation regulator in K562 cells.",
+    "evidence_sufficiency": "limited",
+    "published_evidence": [
+      {
+        "statement": "MYC directly activates the transcription of DCTPP1, forming a positive feedback loop.",
+        "relationship": "supports",
+        "related_predictions": [
+          "-DCTPP1"
+        ],
+        "excerpts": [
+          {
+            "evidence_id": "E7",
+            "quote": "Mechanistically, we uncovered a novel DCTPP1-MYC positive feedback loop: MYC transcriptionally activates DCTPP1, while DCTPP1 modulates MYC protein levels, potentially through the Wnt/β-catenin signaling pathway."
+          }
+        ]
+      },
+      {
+        "statement": "Ribosome biogenesis and translation programs are well-documented downstream cellular processes driven by MYC signaling.",
+        "relationship": "supports",
+        "related_predictions": [
+          "-WDR43",
+          "-RRP1B",
+          "-TSR1"
+        ],
+        "excerpts": [
+          {
+            "evidence_id": "E4",
+            "quote": "Moreover, we find that CDK8 cooperates with MYC to sustain the MYC-mediated translational program, as CDK8 depletion induces pronounced transcriptional changes in translation-associated gene sets, reduces ribosome biogenesis, and impairs protein synthesis."
+          },
+          {
+            "evidence_id": "E10",
+            "quote": "Our data reveal a strong correlation between TMEM105 upregulation and the modulation of ribosome biogenesis, a process known to be driven by MYC signaling, which aligns with recent mechanistic evidence in other malignancies."
+          }
+        ]
+      },
+      {
+        "statement": "Constitutive MYC overexpression maintains a persistent block in hematopoietic cell differentiation.",
+        "relationship": "contextual",
+        "related_predictions": [
+          "+ALAS2",
+          "+GYPB",
+          "+HBZ"
+        ],
+        "excerpts": [
+          {
+            "evidence_id": "E3",
+            "quote": "Instead, constitutive MYC overexpression from ectopic alleles, which results in a persistent block of differentiation, is necessary for driving and sustaining leukemia-associated phenotypes."
+          }
+        ]
+      },
+      {
+        "statement": "ALAS2 functions as a critical regulator and hub gene during erythroid differentiation in K562 cells.",
+        "relationship": "contextual",
+        "related_predictions": [
+          "+ALAS2"
+        ],
+        "excerpts": [
+          {
+            "evidence_id": "E12",
+            "quote": "Network analysis identified five key hub proteins (MYB, ALAS1, ALAS2, FECH, and STAT5B) with the highest interaction scores, among which ALAS2 emerged as a potential major regulator in HQ-exposed K562 cells based on its role in erythroid differentiation."
+          }
+        ]
+      }
+    ],
+    "interpretations": [
+      {
+        "statement": "The model's predicted downregulation of ribosome biogenesis factors (-WDR43, -RRP1B, -TSR1) aligns with established biological roles of MYC as an essential master regulator promoting ribosome biogenesis and translational machinery.",
+        "related_predictions": [
+          "-WDR43",
+          "-RRP1B",
+          "-TSR1"
+        ],
+        "evidence_ids": [
+          "E4",
+          "E5",
+          "E10"
+        ]
+      },
+      {
+        "statement": "The predicted upregulation of erythroid genes (+ALAS2, +GYPB, +HBZ) suggests that MYC knockdown relieves a differentiation block in chronic myeloid leukemia K562 cells, thereby permitting spontaneous or enhanced erythroid maturation.",
+        "related_predictions": [
+          "+ALAS2",
+          "+GYPB",
+          "+HBZ"
+        ],
+        "evidence_ids": [
+          "E2",
+          "E3",
+          "E12"
+        ]
+      },
+      {
+        "statement": "The downregulation of -DCTPP1 is directly consistent with experimental findings demonstrating that MYC transcriptionally activates DCTPP1 expression.",
+        "related_predictions": [
+          "-DCTPP1"
+        ],
+        "evidence_ids": [
+          "E7"
+        ]
+      }
+    ],
+    "hypotheses": [
+      {
+        "statement": "Partial knockdown of MYC in uninduced K562 cells initiates erythroid maturation via derepression of key heme biosynthesis enzymes such as ALAS2.",
+        "rationale": "MYC overexpression sustains leukemia-associated differentiation blocks, and CellGemma predicts increases in +ALAS2, +HBZ, and +GYPB upon MYC knockdown.",
+        "related_predictions": [
+          "+ALAS2",
+          "+HBZ",
+          "+GYPB"
+        ],
+        "evidence_ids": [
+          "E2",
+          "E3",
+          "E12"
+        ],
+        "proposed_experiment": "Transduce K562 cells with CRISPRi sgRNAs targeting MYC, and measure ALAS2 mRNA and protein levels alongside hemoglobinization assays (e.g., benzidine staining) over a 48 to 96-hour time course."
+      },
+      {
+        "statement": "MYC knockdown decreases pre-rRNA processing and ribosome assembly kinetics by repressing nucleolar assembly factors WDR43, TSR1, and RRP1B.",
+        "rationale": "CellGemma predicts concurrent reduction of -WDR43, -RRP1B, and -TSR1, consistent with MYC's canonical stimulation of ribosome biogenesis pathways.",
+        "related_predictions": [
+          "-WDR43",
+          "-RRP1B",
+          "-TSR1"
+        ],
+        "evidence_ids": [
+          "E4",
+          "E10"
+        ],
+        "proposed_experiment": "Perform quantitative RT-qPCR for WDR43, TSR1, and RRP1B following CRISPRi knockdown of MYC in K562 cells, coupled with northern blotting for ribosomal RNA processing intermediates or polysome profiling."
+      }
+    ],
+    "limitations": [
+      "Retrieved abstracts do not assess the direct effect of MYC knockdown on specific individual ribosomal factors (-WDR43, -RRP1B, -TSR1) in K562 cells.",
+      "CellGemma predicts single-cell residual shifts rather than whole-population absolute effect sizes, and predicted log-fold changes for several genes are relatively small.",
+      "Some of the evidence on MYC translational programs originates in medulloblastoma, non-small cell lung cancer, or colorectal cancer rather than erythroleukemia/K562 cells."
+    ],
+    "automatic_limitations": [
+      "The prediction is for a single K562 control cell (index 0) from one greedy CellGemma run (precomputed, Tesla T4); it is a model output, not a measurement.",
+      "The perturbation is a CRISPRi knockdown; findings from knockout or overexpression studies may not transfer.",
+      "Evidence is limited to Europe PMC titles and abstracts retrieved by the stated queries; full texts and unretrieved papers were not considered.",
+      "Excerpts are verified to appear in the cited abstract, but no independent check confirms that each excerpt supports the claim it is attached to.",
+      "No contradicting or inconclusive evidence was reported among the retrieved abstracts; this does not show that none exists."
+    ],
+    "evidence": [
+      {
+        "evidence_id": "E1",
+        "key": "MED:41826830",
+        "title": "Insights from pooled CRISPRi single-cell screens in K562 cells reveal gene functions, regulatory networks, and highlight opportunities and limitations.",
+        "abstract": "",
+        "authors": "Zhang H, Zhang P, Bindels E, Mulugeta E.",
+        "journal": "BMC genomics",
+        "year": 2026,
+        "pmid": "41826830",
+        "pmcid": "PMC13097927",
+        "doi": "10.1186/s12864-026-12667-1",
+        "url": "https://europepmc.org/article/MED/41826830",
+        "best_score": 0.5254,
+        "scores": {
+          "question": 0.4186,
+          "context": 0.5254,
+          "neutral:up": 0.4372,
+          "neutral:down": 0.4168
+        }
+      },
+      {
+        "evidence_id": "E2",
+        "key": "MED:39206622",
+        "title": "PELO regulates erythroid differentiation through interaction with MYC to upregulate KLF10.",
+        "abstract": "",
+        "authors": "Hao J, Han G, Liang X, Ruan Y, Huang C, Sa N, Hu H, Hu B, Li Z, Zhang K, Gao P, Dong X.",
+        "journal": "The FEBS journal",
+        "year": 2024,
+        "pmid": "39206622",
+        "pmcid": null,
+        "doi": "10.1111/febs.17254",
+        "url": "https://europepmc.org/article/MED/39206622",
+        "best_score": 0.5187,
+        "scores": {
+          "question": 0.5187,
+          "context": 0.4335,
+          "neutral:up": 0.4206,
+          "neutral:down": 0.3895
+        }
+      },
+      {
+        "evidence_id": "E3",
+        "key": "MED:41796634",
+        "title": "Sustained MYC overexpression drives myeloid differentiation block and acquisition of leukemic phenotypes.",
+        "abstract": "",
+        "authors": "Stokes N, Carcamo S, Demircioglu D, Wang X, Olszewska M, Hasson D, Watanabe H, Papapetrou EP, Dominguez-Sola D.",
+        "journal": "Experimental hematology",
+        "year": 2026,
+        "pmid": "41796634",
+        "pmcid": "PMC13245593",
+        "doi": "10.1016/j.exphem.2026.105403",
+        "url": "https://europepmc.org/article/MED/41796634",
+        "best_score": 0.4809,
+        "scores": {
+          "context": 0.4809,
+          "neutral:up": 0.4271,
+          "contrary:up": 0.4744,
+          "neutral:down": 0.3734,
+          "contrary:down": 0.4469
+        }
+      },
+      {
+        "evidence_id": "E4",
+        "key": "MED:41402279",
+        "title": "Transcriptional regulation of protein synthesis by mediator kinase represents a therapeutic vulnerability in MYC-driven medulloblastoma.",
+        "abstract": "",
+        "authors": "Wang D, Ritz C, Luo Y, Suresh A, Pierce A, Veo B, Brunt B, Dahl N, Serkova N, Venkataraman S, Danis E, Kus K, Mazan M, Rzymski T, Vibhakar R.",
+        "journal": "Nature communications",
+        "year": 2025,
+        "pmid": "41402279",
+        "pmcid": "PMC12708665",
+        "doi": "10.1038/s41467-025-64937-3",
+        "url": "https://europepmc.org/article/MED/41402279",
+        "best_score": 0.4621,
+        "scores": {
+          "context": 0.4621,
+          "neutral:up": 0.4062,
+          "contrary:up": 0.4044,
+          "neutral:down": 0.3922,
+          "contrary:down": 0.4039
+        }
+      },
+      {
+        "evidence_id": "E5",
+        "key": "MED:41827688",
+        "title": "A DNA Methylation-Dependent NOP56/MYC Positive Feedback Loop Promotes the Proliferation and Migration of Non-Small Cell Lung Cancer Through Regulating Ribosome Biogenesis.",
+        "abstract": "",
+        "authors": "Zhu C, Zhang X, Zhang Y, Wei X, Shang Y.",
+        "journal": "Cancers",
+        "year": 2026,
+        "pmid": "41827688",
+        "pmcid": "PMC12984107",
+        "doi": "10.3390/cancers18050751",
+        "url": "https://europepmc.org/article/MED/41827688",
+        "best_score": 0.4583,
+        "scores": {
+          "context": 0.4583,
+          "neutral:up": 0.4111,
+          "neutral:down": 0.4167,
+          "contrary:down": 0.3944
+        }
+      },
+      {
+        "evidence_id": "E6",
+        "key": "MED:41970279",
+        "title": "MYC and AP-1 oncogenes cooperatively bind enhancers to rewire transcription.",
+        "abstract": "",
+        "authors": "Kalyan Sundaram R, Parihar K, Monson S, Radhakrishnan R, Lim B.",
+        "journal": "NAR cancer",
+        "year": 2026,
+        "pmid": "41970279",
+        "pmcid": "PMC13069683",
+        "doi": "10.1093/narcan/zcag010",
+        "url": "https://europepmc.org/article/MED/41970279",
+        "best_score": 0.4471,
+        "scores": {
+          "context": 0.4351,
+          "contrary:up": 0.4446,
+          "contrary:down": 0.4471
+        }
+      },
+      {
+        "evidence_id": "E7",
+        "key": "MED:42062634",
+        "title": "Oncogenic DCTPP1/MYC feedback loop rewires pyrimidine metabolism to drive hepatocellular carcinoma.",
+        "abstract": "",
+        "authors": "Li J, Liang J, Zhang M, Ma R, Zhou R, Xi J, Yu H, Li Y, Wang C, Bai Z.",
+        "journal": "Functional & integrative genomics",
+        "year": 2026,
+        "pmid": "42062634",
+        "pmcid": null,
+        "doi": "10.1007/s10142-026-01870-8",
+        "url": "https://europepmc.org/article/MED/42062634",
+        "best_score": 0.4404,
+        "scores": {
+          "neutral:up": 0.3772,
+          "contrary:up": 0.3687,
+          "neutral:down": 0.4123,
+          "contrary:down": 0.4404
+        }
+      },
+      {
+        "evidence_id": "E8",
+        "key": "MED:42691027",
+        "title": "ILF3 regulates erythroid differentiation: A single-cell transcriptomic analysis and cellular experiment.",
+        "abstract": "",
+        "authors": "Wu X, Lu M, Jia W, Lin W, He Y.",
+        "journal": "PloS one",
+        "year": 2026,
+        "pmid": "42691027",
+        "pmcid": "PMC13541135",
+        "doi": "10.1371/journal.pone.0355975",
+        "url": "https://europepmc.org/article/MED/42691027",
+        "best_score": 0.4369,
+        "scores": {
+          "question": 0.4369
+        }
+      },
+      {
+        "evidence_id": "E9",
+        "key": "MED:41331317",
+        "title": "MAZ regulates fetal hemoglobin repression by activating MYB transcription.",
+        "abstract": "",
+        "authors": "Lu D, Yang Y, Yang B, Chen D, Zhu M, Huang S, Hu J, Zhu L, Fan W, Xie Y, Song B, Huang P, Sun X.",
+        "journal": "Scientific reports",
+        "year": 2025,
+        "pmid": "41331317",
+        "pmcid": "PMC12783104",
+        "doi": "10.1038/s41598-025-30733-8",
+        "url": "https://europepmc.org/article/MED/41331317",
+        "best_score": 0.4326,
+        "scores": {
+          "neutral:up": 0.4038,
+          "contrary:up": 0.4326
+        }
+      },
+      {
+        "evidence_id": "E10",
+        "key": "MED:41514470",
+        "title": "TMEM105 upregulation promotes colorectal cancer malignancy: a novel prognostic biomarker potentially linked to the MYC-Ribosome biogenesis axis.",
+        "abstract": "",
+        "authors": "Rezaenasab A, Zargar SJ, Peymani M, Ghaedi K.",
+        "journal": "Cancer cell international",
+        "year": 2026,
+        "pmid": "41514470",
+        "pmcid": "PMC12882376",
+        "doi": "10.1186/s12935-025-04156-4",
+        "url": "https://europepmc.org/article/MED/41514470",
+        "best_score": 0.4295,
+        "scores": {
+          "neutral:down": 0.3777,
+          "contrary:down": 0.4295
+        }
+      },
+      {
+        "evidence_id": "E11",
+        "key": "MED:41860998",
+        "title": "Transcriptional readthrough precedes alternative splicing programs triggered in CML cells by imatinib.",
+        "abstract": "",
+        "authors": "Podszywałow-Bartnicka P, Shine M, Lin J, Neugebauer KM.",
+        "journal": "Science advances",
+        "year": 2026,
+        "pmid": "41860998",
+        "pmcid": "PMC13004010",
+        "doi": "10.1126/sciadv.aea2475",
+        "url": "https://europepmc.org/article/MED/41860998",
+        "best_score": 0.4214,
+        "scores": {
+          "context": 0.4214
+        }
+      },
+      {
+        "evidence_id": "E12",
+        "key": "MED:40697400",
+        "title": "Transcriptomics and proteomics reveals the potential mechanisms of hydroquinone-inhibited erythroid differentiation in K562 cells.",
+        "abstract": "",
+        "authors": "Yu C, Chen J, Zhao Z, Tan X, Liu X, Yi Z.",
+        "journal": "Toxicology research",
+        "year": 2025,
+        "pmid": "40697400",
+        "pmcid": "PMC12277241",
+        "doi": "10.1093/toxres/tfaf093",
+        "url": "https://europepmc.org/article/MED/40697400",
+        "best_score": 0.4097,
+        "scores": {
+          "question": 0.4097
+        }
+      }
+    ],
+    "retrieval": {
+      "europe_pmc_queries": [
+        "MYC AND K562",
+        "MYC AND (knockdown OR CRISPRi OR depletion OR \"loss of function\" OR inhibition)",
+        "MYC AND (GYPB OR BLVRB OR HBZ OR ALAS2 OR SLC25A37 OR CRYM OR HEMGN OR CPXM1)",
+        "MYC AND (VIM OR WDR43 OR RRP1B OR TSR1 OR PSMG1 OR NDUFAF2 OR TIMM10 OR DCTPP1)"
+      ],
+      "ranking_texts": [
+        {
+          "label": "question",
+          "purpose": "question",
+          "text": "What does CellGemma's prediction for MYC knockdown in K562 cells suggest about erythroid differentiation and ribosome biogenesis, and how well does published evidence support or contradict it?"
+        },
+        {
+          "label": "context",
+          "purpose": "context",
+          "text": "Transcriptional effects of MYC knockdown in K562 cells"
+        },
+        {
+          "label": "neutral:up",
+          "purpose": "neutral",
+          "text": "Regulation of GYPB, BLVRB, HBZ, ALAS2, SLC25A37, CRYM, HEMGN, CPXM1 by MYC in K562 cells"
+        },
+        {
+          "label": "contrary:up",
+          "purpose": "contrary_probe",
+          "text": "Loss of MYC decreases expression of GYPB, BLVRB, HBZ, ALAS2, SLC25A37, CRYM, HEMGN, CPXM1"
+        },
+        {
+          "label": "neutral:down",
+          "purpose": "neutral",
+          "text": "Regulation of VIM, WDR43, RRP1B, TSR1, PSMG1, NDUFAF2, TIMM10, DCTPP1 by MYC in K562 cells"
+        },
+        {
+          "label": "contrary:down",
+          "purpose": "contrary_probe",
+          "text": "Loss of MYC increases expression of VIM, WDR43, RRP1B, TSR1, PSMG1, NDUFAF2, TIMM10, DCTPP1"
+        }
+      ],
+      "fetched": {
+        "MYC AND K562": 25,
+        "MYC AND (knockdown OR CRISPRi OR depletion OR \"loss of function\" OR inhibition)": 25,
+        "MYC AND (GYPB OR BLVRB OR HBZ OR ALAS2 OR SLC25A37 OR CRYM OR HEMGN OR CPXM1)": 25,
+        "MYC AND (VIM OR WDR43 OR RRP1B OR TSR1 OR PSMG1 OR NDUFAF2 OR TIMM10 OR DCTPP1)": 25
+      },
+      "added_to_index": 83,
+      "index_size": 173,
+      "index_model_id": "google/embeddinggemma-300m",
+      "errors": []
+    },
+    "generation": {
+      "provider": "gemini",
+      "requested_model": "gemini-3.8-flash",
+      "returned_model_version": "gemini-3.8-flash",
+      "prompt_version": "research-report-v1",
+      "prompt_sha256": "227fdfa4fcb4e8c00c667aab834fcf3b6ae35fb37d4ef1f9795dcf97ced2de58",
+      "settings": {
+        "temperature": null,
+        "max_output_tokens": 8192,
+        "response_mime_type": "application/json",
+        "k": 12,
+        "max_abstract_chars": 3000
+      },
+      "attempts": 1,
+      "usage": {
+        "prompt_tokens": 4687,
+        "output_tokens": 1572,
+        "thinking_tokens": 2899,
+        "total_tokens": 9158
+      },
+      "latency_s": 77.413,
+      "error": null
+    },
+    "validation": {
+      "issues": [],
+      "items_checked": 9,
+      "items_dropped": 0,
+      "excerpts_checked": 5,
+      "excerpts_verified": 5,
+      "relationship_counts": {
+        "supports": 2,
+        "contradicts": 0,
+        "contextual": 2,
+        "inconclusive": 0
+      }
+    }
+  }
+}
