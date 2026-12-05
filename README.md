@@ -52,6 +52,23 @@ reused by later projects.
 - EmbeddingGemma: https://gemma.ai/models/embeddinggemma/
 - Europe PMC REST API: https://www.ebi.ac.uk/europepmc/webservices/restfulwebservice
 
+## Literature retrieval (Step 2)
+
+`src/retrieval/europe_pmc.py` searches Europe PMC (titles + abstracts),
+`src/models/embeddings.py` embeds them, `src/retrieval/vector_store.py` stores and
+searches them, and `src/utils/citations.py` formats numbered references.
+
+```bash
+python scripts/literature_index.py build "MYC AND K562 AND erythroid" --max-results 100
+python scripts/literature_index.py search "Does MYC loss drive erythroid differentiation?"
+```
+
+The default embedder is EmbeddingGemma (`google/embeddinggemma-300m`). It is gated:
+accept its license on Hugging Face, run `hf auth login`, and
+`pip install -e ".[embeddings]"`. `--model hashing` runs offline with a crude
+built-in embedder (fine for testing the plumbing, not for real retrieval).
+Indexes are written to `data/index/` (git-ignored).
+
 ## Development
 
 Work happens on branches and lands on `main` through pull requests. CI
