@@ -157,7 +157,14 @@ Screenshots: [report](docs/screenshots/example_report.png),
 [publications](docs/screenshots/example_publications.png),
 [prediction](docs/screenshots/example_prediction.png),
 [provenance](docs/screenshots/example_provenance.png),
-[live mode without a key](docs/screenshots/live_no_key.png).
+[live mode without a key](docs/screenshots/live_no_key.png),
+[live report](docs/screenshots/live_report_top.png).
+
+The app was run live against Gemini on 2026-12-05, the first run of prompt
+`research-report-v2`. That run, the checks made on it and its scientific
+limitations are recorded in [docs/step4-live-demo.md](docs/step4-live-demo.md),
+with the full export in
+[docs/examples/step4_live_streamlit_report.md](docs/examples/step4_live_streamlit_report.md).
 
 ### Known limitations
 
