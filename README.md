@@ -4,8 +4,9 @@ An MVP research assistant that combines **CellGemma** single-cell perturbation
 predictions with literature retrieval from **Europe PMC**, answering questions
 with cited sources.
 
-> Status: Step 3 — literature-grounded research reports (Streamlit app not started;
-> CellGemma TPU verification waiting on v6e capacity).
+> Status: Step 3 complete — literature-grounded research reports, verified live with
+> Gemini ([demo record](docs/step3-live-demo.md)). Next: Streamlit app. CellGemma TPU
+> verification is waiting on v6e capacity.
 
 ## Scope (MVP)
 
@@ -117,6 +118,10 @@ The default model is `gemini-3.8-flash`; override with `--model` or
 `GEMINI_API_KEY` and `GOOGLE_API_KEY` are set, the SDK uses `GOOGLE_API_KEY`.
 `--no-fetch` uses only the existing index; `--provider mock` runs offline without
 an LLM. Reports are written to `data/reports/` (git-ignored) as Markdown and JSON.
+
+The first live run, its token usage and the known evidence-labeling limitations
+(relationship labels are unverified LLM judgments; a verified excerpt is not proof
+of support) are recorded in [docs/step3-live-demo.md](docs/step3-live-demo.md).
 
 ## Development
 
