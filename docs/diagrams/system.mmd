@@ -1,0 +1,35 @@
+%%{init: {"theme": "base", "themeVariables": { "background": "#0b1b33", "primaryColor": "#132b4a", "primaryTextColor": "#f2f6fc", "primaryBorderColor": "#4d9bf0", "secondaryColor": "#16325a", "tertiaryColor": "#0f2746", "lineColor": "#8ec5ff", "textColor": "#f2f6fc", "fontSize": "15px", "clusterBkg": "#0f2746", "clusterBorder": "#24436f", "edgeLabelBackground": "#0b1b33" }}}%%
+flowchart TB
+  subgraph precomputed["Precomputed, committed to the repository"]
+    CG["CellGemma google/cellgemma-e4b<br/>ranked signed gene tokens"]
+    FILES[("benchmarks/gpu_reference/greedy<br/>generated_text, predicted_lfc, run_info")]
+    CG -->|"run once on a GPU"| FILES
+  end
+
+  subgraph live["Runs when a report is generated"]
+    PLAN["Retrieval plan<br/>direction-neutral queries + contrary probes"]
+    EPMC["Europe PMC REST API<br/>titles, abstracts, identifiers"]
+    EMB["EmbeddingGemma embeddinggemma-300m<br/>semantic ranking"]
+    IDX[("Vector store data/index<br/>vectors.npy, papers.jsonl, meta.json")]
+    PROMPT["Prompt research-report-v2<br/>tokens, ranks, context, abstracts"]
+    GEM["Gemini gemini-3.8-flash<br/>JSON schema response"]
+    VAL["Validation<br/>citations, verbatim excerpts, gene identity"]
+  end
+
+  Q(["Research question"]) --> PLAN
+  FILES --> PLAN
+  PLAN --> EPMC --> IDX
+  PLAN --> EMB --> IDX
+  IDX -->|"top-k abstracts"| PROMPT
+  FILES -->|"signed tokens and ranks only"| PROMPT
+  PROMPT --> GEM --> VAL
+  VAL --> REPORT["ResearchReport<br/>evidence, interpretations, hypotheses<br/>limitations, provenance"]
+  REPORT --> UI["Streamlit app<br/>four tabs"]
+  REPORT --> EXPORT["JSON and Markdown exports"]
+
+  classDef off fill:#132b4a,stroke:#8b6ef0,color:#f2f6fc;
+  classDef on fill:#16325a,stroke:#4d9bf0,color:#f2f6fc;
+  classDef out fill:#0f2746,stroke:#f4696a,color:#f2f6fc;
+  class CG,FILES off;
+  class PLAN,EPMC,EMB,IDX,PROMPT,GEM,VAL on;
+  class REPORT,UI,EXPORT out;
