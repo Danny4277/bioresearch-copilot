@@ -138,7 +138,7 @@ Earlier captures of the first live Gemini run are kept with that write-up:
 [live report](docs/screenshots/live_report_top.png),
 [hypotheses](docs/screenshots/live_report_hypotheses.png).
 
-Release materials for v0.1.0 — draft release notes, a draft announcement and a completed
+Release materials for v0.1.0 — the release notes, a draft announcement and a completed
 run of the release checklist — are in [docs/release/](docs/release/).
 
 Live runs are recorded in [docs/step3-live-demo.md](docs/step3-live-demo.md) and
