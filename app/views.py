@@ -87,10 +87,7 @@ def mode_cards() -> None:
 
 def how_it_works(expanded: bool = False) -> None:
     with st.expander("How it works", expanded=expanded, icon=":material/account_tree:"):
-        st.caption(
-            "Four components, in order. Only the last one runs when you press Generate; the "
-            "prediction is read from files committed to the repository."
-        )
+        st.caption(content.LIVE_PIPELINE)
         for i, stage in enumerate(content.HOW_IT_WORKS, start=1):
             with st.container(border=True):
                 st.markdown(f"**{i}. {stage.name}** — {stage.role}")
@@ -323,19 +320,23 @@ def _ranked_chart(predictions: ModelPredictions) -> alt.Chart:
 
 
 def _signed_bars(df: pd.DataFrame, field: str, title: str, domain: list[float]) -> alt.Chart:
+    """Signed bars with the value written at each bar's end: direction is never color alone."""
     order = df["token"].tolist()
-    return (
-        alt.Chart(df)
-        .mark_bar(color=DECODED_COLOR, cornerRadiusEnd=4, height={"band": 0.7})
-        .encode(
-            y=alt.Y("token:N", sort=order, axis=_axis(title=None)),
-            x=alt.X(
-                f"{field}:Q", scale=alt.Scale(domain=domain), axis=_axis(title=title, format="+.2f")
-            ),
-            tooltip=["rank", "token", alt.Tooltip(f"{field}:Q", format="+.3f")],
-        )
-        .properties(height=22 * len(df) + 30)
+    base = alt.Chart(df).encode(
+        y=alt.Y("token:N", sort=order, axis=_axis(title=None)),
+        x=alt.X(
+            f"{field}:Q", scale=alt.Scale(domain=domain), axis=_axis(title=title, format="+.2f")
+        ),
+        tooltip=["rank", "token", alt.Tooltip(f"{field}:Q", format="+.3f")],
     )
+    bars = base.mark_bar(color=DECODED_COLOR, cornerRadiusEnd=4, height={"band": 0.7})
+    labels = base.mark_text(
+        align=alt.expr(f"datum.{field} < 0 ? 'right' : 'left'"),
+        dx=alt.expr(f"datum.{field} < 0 ? -6 : 6"),
+        color=INK_2,
+        fontSize=11,
+    ).encode(text=alt.Text(f"{field}:Q", format="+.2f"))
+    return (bars + labels).properties(height=22 * len(df) + 30)
 
 
 def prediction_tab(predictions: ModelPredictions) -> None:

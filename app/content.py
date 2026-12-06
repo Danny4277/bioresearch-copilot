@@ -58,7 +58,7 @@ VALUE = [
 FIRST_STEPS = (
     "New here? Stay in **Historical example** mode: it opens a complete report that was "
     "generated on 2026-12-05, works with no API key and no network, and shows exactly what "
-    "a live run produces. Switch to **Live report** once you have a Gemini API key."
+    "a live run produces. Switch to **Live report** once the requirements below are met."
 )
 
 
@@ -86,8 +86,13 @@ MODE_CARDS = (
     ModeCard(
         title="Live report (Gemini)",
         needs=(
-            "A Gemini API key in `GEMINI_API_KEY`, set in the shell that starts Streamlit. "
-            "The app never asks for it and never displays it."
+            "Four things: a Gemini API key in `GEMINI_API_KEY`, set in the shell that starts "
+            "Streamlit (the app never asks for it and never displays it); the embedding "
+            'extras, `pip install -e ".[embeddings,llm,app]"`; access to the '
+            "`google/embeddinggemma-300m` weights, a gated Hugging Face repository you must "
+            "accept and be logged in for, downloaded once on first use; and a literature "
+            "index on disk, built with `scripts/literature_index.py` (the sidebar shows "
+            "whether one was found). The sidebar reports anything missing before you start."
         ),
         cost="One Gemini request per report, usually 1–2 minutes.",
         body=(
@@ -106,6 +111,14 @@ class Stage:
     detail: str
     source: str
 
+
+LIVE_PIPELINE = (
+    "Generating a live report runs the last three components below: Europe PMC retrieval, "
+    "semantic ranking with EmbeddingGemma, Gemini synthesis and the validation that "
+    "follows it. "
+    "CellGemma does not run: its prediction was computed in advance and is read from files "
+    "in the repository, so the same prediction underlies every report."
+)
 
 HOW_IT_WORKS = (
     Stage(

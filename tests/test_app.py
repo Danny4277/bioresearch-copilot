@@ -261,3 +261,13 @@ def test_advanced_settings_still_drive_the_pipeline(app_test, monkeypatch, hashi
     report = next(iter(at.session_state.reports.values()))
     assert report.generation.settings["k"] == 5
     assert report.retrieval.added_to_index == 0
+
+
+def test_live_requirements_and_pipeline_wording_are_accurate():
+    live = next(c for c in content.MODE_CARDS if c.title.startswith("Live"))
+    for needed in ("GEMINI_API_KEY", "embeddings", "embeddinggemma-300m", "index"):
+        assert needed in live.needs
+    # The live run does retrieval, ranking, synthesis and validation; CellGemma does not run.
+    for stage in ("retrieval", "ranking", "synthesis", "validation"):
+        assert stage in content.LIVE_PIPELINE
+    assert "CellGemma does not run" in content.LIVE_PIPELINE
