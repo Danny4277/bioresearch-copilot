@@ -271,3 +271,10 @@ def test_live_requirements_and_pipeline_wording_are_accurate():
     for stage in ("retrieval", "ranking", "synthesis", "validation"):
         assert stage in content.LIVE_PIPELINE
     assert "CellGemma does not run" in content.LIVE_PIPELINE
+
+
+def test_privacy_notice_names_what_is_sent_and_what_not_to_submit():
+    note = content.PRIVACY_NOTE
+    assert "Gemini API" in note and "retrieved abstracts" in note
+    for forbidden in ("patient data", "confidential", "unpublished"):
+        assert forbidden in note

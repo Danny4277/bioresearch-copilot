@@ -1,0 +1,27 @@
+%%{init: {"theme": "base", "themeVariables": { "background": "#0b1b33", "primaryColor": "#132b4a", "primaryTextColor": "#f2f6fc", "primaryBorderColor": "#4d9bf0", "secondaryColor": "#16325a", "tertiaryColor": "#0f2746", "lineColor": "#8ec5ff", "textColor": "#f2f6fc", "fontSize": "14px", "actorBkg": "#132b4a", "actorBorder": "#8ec5ff", "actorTextColor": "#f2f6fc", "signalColor": "#f2f6fc", "signalTextColor": "#f2f6fc", "labelBoxBkgColor": "#16325a", "labelBoxBorderColor": "#4d9bf0", "labelTextColor": "#f2f6fc", "noteBkgColor": "#16325a", "noteBorderColor": "#8b6ef0", "noteTextColor": "#f2f6fc", "sequenceNumberColor": "#0b1b33", "activationBkgColor": "#4d9bf0", "activationBorderColor": "#8ec5ff" }}}%%
+sequenceDiagram
+  autonumber
+  actor User as Researcher
+  participant App as Streamlit app
+  participant Files as Prediction files
+  participant EPMC as Europe PMC
+  participant Emb as EmbeddingGemma
+  participant Store as Vector store
+  participant LLM as Gemini
+  participant Val as Validation
+
+  User->>App: question + Generate report
+  Note over App,Files: CellGemma does not run - the prediction is read from disk
+  App->>Files: load tokens, ranks, checksums
+  App->>App: build queries and ranking texts (no direction encoded)
+  App->>EPMC: search, up to 25 results per query
+  EPMC-->>App: titles, abstracts, identifiers
+  App->>Emb: embed new abstracts and ranking texts
+  Emb-->>Store: vectors, added in memory and written only if saving is on
+  App->>Store: rank, round-robin per text, assign E1..En
+  App->>LLM: one request: tokens, ranks, context, top-k abstracts, JSON schema
+  LLM-->>Val: structured report
+  Val->>Val: strip unknown citations, verify excerpts verbatim, check gene identity
+  Val-->>App: cleaned report + validation summary
+  App-->>User: four tabs, JSON and Markdown downloads
+  Note over App,User: Kept in the browser session: tabs, downloads and the same<br/>question again reuse it, with no further Gemini request

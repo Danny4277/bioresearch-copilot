@@ -1,0 +1,81 @@
+# Changelog
+
+Notable changes to BioResearch Copilot. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
+[semantic versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Documentation and reproducibility for the first release: this changelog,
+  [`CONTRIBUTING.md`](CONTRIBUTING.md), [`docs/architecture.md`](docs/architecture.md)
+  with Mermaid sources and rendered SVG diagrams, consolidated
+  [`docs/limitations.md`](docs/limitations.md),
+  [`docs/reproducibility.md`](docs/reproducibility.md),
+  [`docs/licensing.md`](docs/licensing.md) and
+  [`docs/release-checklist.md`](docs/release-checklist.md).
+- `scripts/verify_offline.py`: checks a clean clone with no API key, index, model
+  download or network — prediction checksums, the historical example, a full mock-LLM
+  pipeline run and the app in example mode.
+- `requirements-lock-arm64.txt`: a platform-specific (macOS arm64) pin of the
+  environment v0.1.0 was developed and demonstrated in. `pyproject.toml` remains the
+  portable path.
+- [`docs/data-privacy.md`](docs/data-privacy.md): what a live report sends to Gemini and
+  Europe PMC, what not to submit, and Google's data-use terms for free and paid keys.
+- A file-by-file redistribution inventory and a git-history review in
+  [`docs/licensing.md`](docs/licensing.md), including two committed arrays whose
+  redistribution rights are unresolved and flagged as a public-release blocker.
+- An explicit account of what is and is not reproducible in
+  [`docs/reproducibility.md`](docs/reproducibility.md): the stored prompt-v1 example is
+  fixed, live prompt-v2 reports are not.
+
+## [0.1.0] — unreleased
+
+The first end-to-end version: a precomputed CellGemma prediction, read against the
+published literature, presented in an app.
+
+### Added
+
+- **Step 1 — prediction.** CellGemma (`google/cellgemma-e4b`) GPU reference outputs for
+  MYC CRISPRi knockdown in K562 control cell 0 (Colab, Tesla T4, sampled and greedy),
+  committed under `benchmarks/gpu_reference/`. TPU smoke test on Cloud TPU v6e-1, plus
+  GPU-vs-TPU comparison metrics and CI (ruff, pytest).
+- **Step 2 — retrieval.** Europe PMC REST search with paging and retry, an
+  EmbeddingGemma (`google/embeddinggemma-300m`) embedder with an offline hashing
+  fallback, a flat vector store with cosine ranking, and citation formatting.
+- **Step 3 — research pipeline.** Gemini through the `google-genai` SDK (default
+  `gemini-3.8-flash`, provider and model configurable), Pydantic schemas for every
+  stored field, direction-neutral retrieval with contrary probes, and validation that
+  strips unknown citations, drops excerpts that are not verbatim in their abstract and
+  checks gene identity and direction. First live run recorded in
+  [`docs/step3-live-demo.md`](docs/step3-live-demo.md).
+- **Step 4 — interface.** A Streamlit app with an offline historical-example mode and a
+  live Gemini mode; Report, Publications, Prediction and Provenance tabs; JSON and
+  Markdown downloads; one Gemini request per report, reused across tab switches and
+  downloads. Live run recorded in [`docs/step4-live-demo.md`](docs/step4-live-demo.md).
+- **Step 5A — product.** Product introduction, mode onboarding, a "How it works"
+  section, suggested questions that never call Gemini, per-tab descriptions, inline
+  explanations of residuals, LFC, evidence strength and citation validation, an About
+  section, and a deep-blue visual identity with bold white accents whose chart steps are
+  validated for that surface.
+
+### Changed
+
+- Prompt `research-report-v1` → `research-report-v2`: decoded LFC values are no longer
+  given to the model, and the residual semantics of token signs are stated explicitly.
+  The Step 3 report is preserved as recorded and annotated rather than regenerated.
+- The primary prediction displayed is the ranked signed gene tokens; decoded expression
+  values moved to a separate experimental section.
+
+### Known issues
+
+- **Decoder direction (unconfirmed).** Every decoded residual has the opposite sign to
+  its CellGemma token; see [`docs/decoder-direction-caveat.md`](docs/decoder-direction-caveat.md).
+  Not fixed, not worked around, and deliberately not "corrected" in the committed files.
+- **Evidence labels are unverified** model judgment and skew generous. Stricter
+  classification is planned as prompt v3.
+- **No live CellGemma inference.** Every report interprets the same committed
+  prediction. TPU verification (Step 1.4) is blocked on v6e capacity.
+
+The full list is in [`docs/limitations.md`](docs/limitations.md).

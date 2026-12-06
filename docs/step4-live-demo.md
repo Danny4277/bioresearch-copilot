@@ -70,7 +70,7 @@ Full export: [`docs/examples/step4_live_streamlit_report.md`](examples/step4_liv
 ## Remaining scientific limitations
 
 These are unchanged by the live run and are stated in the app and in every
-export:
+export. The consolidated list is [`docs/limitations.md`](limitations.md):
 
 - **The prediction is a model output, not a measurement.** One K562 control cell
   (index 0), one greedy CellGemma run, precomputed on a Tesla T4.
