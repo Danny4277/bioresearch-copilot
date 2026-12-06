@@ -1,19 +1,20 @@
 [browser]
 gatherUsageStats = false
 
-# Research-oriented light identity. The accent is deliberately not one of the chart
-# hues (#ec4647 positive, #257de0 negative, #6a4ce2 decoded), so a colored control is
-# never mistaken for data. Checked with the dataviz palette validator: white on the
-# accent is 4.99:1, and the accent separates from the chart red under CVD simulation.
+# Deep-blue base with bold white accents. The chart hues are steps picked for this
+# surface rather than the light ones reused (#f4696a positive, #4d9bf0 negative,
+# #8b6ef0 decoded); checked with the dataviz palette validator against #0b1b33, where
+# the polarity pair separates under CVD and every mark clears 4.5:1. White is reserved
+# for interface accents, so no control can be mistaken for data.
 [theme]
-base = "light"
-primaryColor = "#0b7c80"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f6f6"
-textColor = "#191919"
-linkColor = "#0b6f73"
-borderColor = "#e2e6e6"
-codeBackgroundColor = "#f4f6f6"
+base = "dark"
+primaryColor = "#ffffff"
+backgroundColor = "#0b1b33"
+secondaryBackgroundColor = "#132b4a"
+textColor = "#f2f6fc"
+linkColor = "#8ec5ff"
+borderColor = "#24436f"
+codeBackgroundColor = "#132b4a"
 baseRadius = "0.5rem"
 
 [client]

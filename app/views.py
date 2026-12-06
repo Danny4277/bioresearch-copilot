@@ -18,11 +18,14 @@ from src.pipelines.schemas import (
     ResearchReport,
 )
 
-# Validated with the dataviz palette checker (light surface): polarity pair + one series.
-POSITIVE_COLOR = "#ec4647"
-NEGATIVE_COLOR = "#257de0"
-DECODED_COLOR = "#6a4ce2"
-INK, INK_2, GRID = "#191919", "#666666", "#e7e7e7"
+# Dark identity: steps chosen for the deep-blue surface (#0b1b33), not flipped from the
+# light ones. Validated with the dataviz palette checker (dark, that surface): the
+# polarity pair passes CVD separation (ΔE 19.7 protan) and every mark clears 4.5:1.
+SURFACE = "#0b1b33"
+POSITIVE_COLOR = "#f4696a"
+NEGATIVE_COLOR = "#4d9bf0"
+DECODED_COLOR = "#8b6ef0"
+INK, INK_2, GRID = "#f2f6fc", "#aebfd6", "#1e3557"
 RELATIONSHIP_BADGE = {
     "supports": ("green", ":material/thumb_up:"),
     "contradicts": ("red", ":material/thumb_down:"),
@@ -31,13 +34,13 @@ RELATIONSHIP_BADGE = {
 }
 
 
-# UI accent, deliberately distinct from the chart hues above (checked with the palette
-# validator: CVD separation from #ec4647 passes, white-on-accent contrast 4.99:1).
-ACCENT = "#0b7c80"
+# Bold white accent on the deep-blue base: 17.2:1 against the surface, and no chart
+# mark is white, so an accent can never be mistaken for data.
+ACCENT = "#ffffff"
 
 
 def _axis(**kw) -> alt.Axis:
-    return alt.Axis(labelColor=INK_2, titleColor=INK_2, gridColor=GRID, domainColor="#c2c2c2", **kw)
+    return alt.Axis(labelColor=INK_2, titleColor=INK_2, gridColor=GRID, domainColor="#2b4a75", **kw)
 
 
 # ----------------------------------------------------------------------------- identity
