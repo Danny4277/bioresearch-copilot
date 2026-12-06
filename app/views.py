@@ -6,6 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+from app import content
 from app import view_models as vm
 from src.pipelines.examples import HistoricalExample
 from src.pipelines.perturbation import DECODER_CAVEAT
@@ -30,11 +31,93 @@ RELATIONSHIP_BADGE = {
 }
 
 
+# UI accent, deliberately distinct from the chart hues above (checked with the palette
+# validator: CVD separation from #ec4647 passes, white-on-accent contrast 4.99:1).
+ACCENT = "#0b7c80"
+
+
 def _axis(**kw) -> alt.Axis:
     return alt.Axis(labelColor=INK_2, titleColor=INK_2, gridColor=GRID, domainColor="#c2c2c2", **kw)
 
 
-# ----------------------------------------------------------------------------- header
+# ----------------------------------------------------------------------------- identity
+
+
+def header() -> None:
+    """Wordmark, descriptor and the standing 'no live inference' chip."""
+    left, right = st.columns([3, 2], vertical_alignment="center")
+    with left:
+        st.markdown(
+            f"<div class='bc-wordmark'><span class='bc-mark'></span>"
+            f"<span class='bc-name'>{content.PRODUCT_NAME}</span></div>"
+            f"<div class='bc-tagline'>{content.TAGLINE}</div>",
+            unsafe_allow_html=True,
+        )
+    with right:
+        st.markdown(
+            f"<div class='bc-chip'>{content.NO_LIVE_INFERENCE}</div>", unsafe_allow_html=True
+        )
+
+
+def intro() -> None:
+    """What this is, who it is for, and what makes a report trustworthy."""
+    st.markdown(content.INTRO)
+    st.markdown(content.AUDIENCE)
+    cols = st.columns(len(content.VALUE))
+    for col, (title, body) in zip(cols, content.VALUE, strict=True):
+        with col, st.container(border=True, height="stretch"):
+            st.markdown(f"**{title}**")
+            st.caption(body)
+
+
+def mode_cards() -> None:
+    """Side-by-side onboarding for the two modes: what each needs and what it costs."""
+    cols = st.columns(len(content.MODE_CARDS))
+    for col, card in zip(cols, content.MODE_CARDS, strict=True):
+        with col, st.container(border=True, height="stretch"):
+            st.markdown(f"{card.icon} **{card.title}**")
+            st.write(card.body)
+            st.caption(f"**Needs.** {card.needs}")
+            st.caption(f"**Cost.** {card.cost}")
+    st.caption(content.FIRST_STEPS)
+
+
+def how_it_works(expanded: bool = False) -> None:
+    with st.expander("How it works", expanded=expanded, icon=":material/account_tree:"):
+        st.caption(
+            "Four components, in order. Only the last one runs when you press Generate; the "
+            "prediction is read from files committed to the repository."
+        )
+        for i, stage in enumerate(content.HOW_IT_WORKS, start=1):
+            with st.container(border=True):
+                st.markdown(f"**{i}. {stage.name}** — {stage.role}")
+                st.write(stage.detail)
+                st.caption(f"[{stage.source}]({stage.source})")
+
+
+def about() -> None:
+    with st.expander("About, licence and limitations", icon=":material/info:"):
+        st.markdown(content.ABOUT)
+        st.markdown(
+            f"[Source code and issues]({content.REPO_URL}) · "
+            f"[Licence]({content.REPO_URL}/blob/main/LICENSE) ({content.LICENSE}) · "
+            f"[Known limitations]({content.REPO_URL}/blob/main/README.md#known-limitations)"
+        )
+        st.markdown("**Built on**")
+        for name, who, url in content.ACKNOWLEDGMENTS:
+            st.caption(f"- [{name}]({url}) — {who}")
+        st.markdown("**Scientific limitations**")
+        for item in content.SCIENTIFIC_LIMITATIONS:
+            st.caption(f"- {item}")
+
+
+def explain(term: str, label: str | None = None) -> None:
+    """A small inline popover for one glossary term."""
+    with st.popover(label or term.replace("_", " ").capitalize(), icon=":material/help:"):
+        st.markdown(content.GLOSSARY[term])
+
+
+# ----------------------------------------------------------------------------- banners
 
 
 def prediction_banner(context: ExperimentContext, provenance: PredictionProvenance) -> None:
@@ -92,7 +175,15 @@ def _preds(refs: list[str]) -> str:
 
 
 def report_tab(report: ResearchReport, extra_markdown: str = "") -> None:
+    st.caption(content.TAB_HELP["Report"])
     _badges(report)
+    help_cols = st.columns([1.4, 1.3, 1.4, 2.9])
+    with help_cols[0]:
+        explain("evidence_strength", "Evidence strength")
+    with help_cols[1]:
+        explain("relationships", "Evidence labels")
+    with help_cols[2]:
+        explain("citation_validation", "Citation checks")
     _notices(report)
     st.subheader("Summary")
     st.write(report.summary)
@@ -154,6 +245,7 @@ def report_tab(report: ResearchReport, extra_markdown: str = "") -> None:
         mime="application/json",
         icon=":material/data_object:",
         on_click="ignore",
+        key="download_json",
     )
     c2.download_button(
         "Report Markdown",
@@ -162,6 +254,7 @@ def report_tab(report: ResearchReport, extra_markdown: str = "") -> None:
         mime="text/markdown",
         icon=":material/description:",
         on_click="ignore",
+        key="download_markdown",
     )
 
 
@@ -170,6 +263,8 @@ def report_tab(report: ResearchReport, extra_markdown: str = "") -> None:
 
 def publications_tab(report: ResearchReport) -> None:
     cards = vm.publication_cards(report)
+    st.caption(content.TAB_HELP["Publications"])
+    explain("citation_validation", "What verified means")
     st.caption(
         f"{len(cards)} retrieved publications, ranked by cosine similarity to the question, "
         "a context text, neutral gene texts and contrary probes."
@@ -216,7 +311,7 @@ def _ranked_chart(predictions: ModelPredictions) -> alt.Chart:
             sort=[vm.POSITIVE, vm.NEGATIVE],
             axis=_axis(title=None, labelAngle=0, labelLimit=240),
         ),
-        y=alt.Y("rank:O", axis=_axis(title="Rank in CellGemma output (1 = strongest)")),
+        y=alt.Y("rank:O", axis=_axis(title="Rank (1 = strongest)")),
         tooltip=["rank", "token", "direction"],
     )
     points = base.mark_circle(size=110, opacity=1).encode(color=color)
@@ -241,8 +336,10 @@ def _signed_bars(df: pd.DataFrame, field: str, title: str, domain: list[float]) 
 
 
 def prediction_tab(predictions: ModelPredictions) -> None:
+    st.caption(content.TAB_HELP["Prediction"])
     st.subheader("Ranked CellGemma tokens (primary prediction)")
     st.info(predictions.direction_reference, icon=":material/info:")
+    explain("residual", "What a residual is")
     left, right = st.columns([3, 2])
     with left:
         st.altair_chart(_ranked_chart(predictions), width="stretch")
@@ -255,6 +352,11 @@ def prediction_tab(predictions: ModelPredictions) -> None:
     st.divider()
     st.subheader("Decoded expression values (experimental)")
     st.error(DECODER_CAVEAT, icon=":material/warning:")
+    lfc_help, dec_help, _ = st.columns([1.4, 1.8, 2.8])
+    with lfc_help:
+        explain("lfc", "Residual vs LFC")
+    with dec_help:
+        explain("decoder", "Why this is experimental")
     s = vm.decoder_summary(predictions)
     m1, m2 = st.columns(2)
     m1.metric(
@@ -297,6 +399,7 @@ def _kv(rows: dict) -> None:
 
 
 def provenance_tab(report: ResearchReport) -> None:
+    st.caption(content.TAB_HELP["Provenance"])
     c, p, g, r = report.context, report.provenance, report.generation, report.retrieval
     st.subheader("Experimental context")
     _kv(
@@ -359,6 +462,7 @@ def provenance_tab(report: ResearchReport) -> None:
     )
     st.dataframe(pd.DataFrame([t.model_dump() for t in r.ranking_texts]), hide_index=True)
     st.subheader("Validation")
+    explain("citation_validation", "What is checked")
     v = report.validation
     st.caption(
         f"Excerpts verified {v.excerpts_verified}/{v.excerpts_checked} · items dropped "

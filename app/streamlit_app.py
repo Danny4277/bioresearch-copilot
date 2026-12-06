@@ -17,9 +17,11 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import (
-    resources,  # noqa: E402
-    views,  # noqa: E402
+from app import (  # noqa: E402
+    content,
+    resources,
+    styles,
+    views,
 )
 from app import view_models as vm  # noqa: E402
 from src.models.llm import LLMError  # noqa: E402
@@ -28,27 +30,44 @@ from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa
 
 EXAMPLE, LIVE = "Historical example (offline)", "Live report (Gemini)"
 TABS = ["Report", "Publications", "Prediction", "Provenance"]
-DEFAULT_QUESTION = (
-    "What does CellGemma's prediction for MYC knockdown in K562 cells suggest about "
-    "erythroid differentiation and ribosome biogenesis, and how well does published "
-    "evidence support or contradict it?"
-)
+DEFAULT_QUESTION = content.SUGGESTED_QUESTIONS[0][1]
 
-st.set_page_config(page_title="BioResearch Copilot", page_icon=":material/biotech:", layout="wide")
+st.set_page_config(
+    page_title=f"{content.PRODUCT_NAME} — {content.TAGLINE}",
+    page_icon=":material/biotech:",
+    layout="wide",
+)
+styles.apply()
 state = st.session_state
 state.setdefault("reports", {})  # request key -> ResearchReport, for this browser session
 state.setdefault("current", None)
 state.setdefault("generation_count", 0)  # LLM pipeline runs started in this session
+state.setdefault("question_text", DEFAULT_QUESTION)
+state.setdefault("question_nonce", 0)  # bumped to re-seed the input with a suggestion
+state.setdefault("show_intro", True)
 
 params = st.query_params
 
+
+def use_suggestion(question: str) -> None:
+    """Put a suggested question in the input. Never calls Gemini.
+
+    A form widget keeps its own value once created, so the key is re-seeded to make
+    the box show the suggestion.
+    """
+    state.question_text = question
+    state.question_nonce += 1
+
+
 # ----------------------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.title("BioResearch Copilot")
+    st.markdown(f"### {content.PRODUCT_NAME}")
+    st.caption(content.TAGLINE)
     mode = st.radio(
         "Mode",
         [EXAMPLE, LIVE],
         index=1 if params.get("mode") == "live" else 0,
+        key="mode",
         help="The example needs no API key, network or model download.",
     )
     status = resources.live_status()
@@ -62,22 +81,49 @@ with st.sidebar:
         if status.index_present
         else "Index: not found"
     )
-    k = st.slider("Abstracts given to the LLM", 4, 20, 12, disabled=mode == EXAMPLE)
-    fetch = st.toggle("Search Europe PMC for new papers", value=True, disabled=mode == EXAMPLE)
-    save = st.toggle(
-        "Save new papers to the shared index",
-        value=False,
-        disabled=mode == EXAMPLE or not fetch,
-        help="Off: new papers are used for this report only and the index on disk is unchanged.",
-    )
-    if state.reports and st.button("Clear generated reports", icon=":material/delete:"):
+    with st.expander("Advanced settings", icon=":material/tune:"):
+        st.caption("Defaults suit most questions. These apply to live reports only.")
+        k = st.slider(
+            "Abstracts given to the LLM",
+            4,
+            20,
+            12,
+            key="k",
+            disabled=mode == EXAMPLE,
+            help="How many of the highest-ranked papers are put in the prompt.",
+        )
+        fetch = st.toggle(
+            "Search Europe PMC for new papers",
+            value=True,
+            key="fetch",
+            disabled=mode == EXAMPLE,
+            help="Off: only papers already in the local index are considered.",
+        )
+        save = st.toggle(
+            "Save new papers to the shared index",
+            value=False,
+            key="save",
+            disabled=mode == EXAMPLE or not fetch,
+            help="Off: new papers are used for this report only and the index on disk is "
+            "unchanged.",
+        )
+    if state.reports and st.button(
+        "Clear generated reports", icon=":material/delete:", key="clear_reports"
+    ):
         state.reports.clear()
         state.current = None
         st.rerun()
 
 # ----------------------------------------------------------------------------- header
 predictions, provenance = resources.prediction()
-st.title("Literature-grounded research report")
+views.header()
+
+report = state.reports.get(state.current) if state.current else None
+showing_report = report is not None or mode == EXAMPLE
+if not showing_report or state.show_intro:
+    views.intro()
+    views.mode_cards()
+views.how_it_works(expanded=not showing_report)
 views.prediction_banner(MYC_K562_CONTEXT, provenance)
 
 
@@ -131,10 +177,11 @@ def generate(question: str, settings: dict, key: str) -> None:
         )
     state.reports[key] = report
     state.current = key
+    state.show_intro = False
 
 
 # ----------------------------------------------------------------------------- body
-report, extra_md = None, ""
+extra_md = ""
 if mode == EXAMPLE:
     example = resources.example()
     views.example_banner(example)
@@ -148,13 +195,32 @@ if mode == EXAMPLE:
 else:
     for problem in status.problems:
         st.warning(problem, icon=":material/key_off:")
+    st.markdown("**Suggested questions**")
+    st.caption("These fill in the box below. Nothing is sent until you press Generate report.")
+    cols = st.columns(len(content.SUGGESTED_QUESTIONS))
+    for col, (label, text) in zip(cols, content.SUGGESTED_QUESTIONS, strict=True):
+        col.button(
+            label,
+            key=f"suggest_{label}",
+            on_click=use_suggestion,
+            args=(text,),
+            width="stretch",
+            disabled=not status.ready,
+        )
     with st.form("question"):
-        question = st.text_area("Research question", DEFAULT_QUESTION, height=100)
+        question = st.text_area(
+            "Research question",
+            value=state.question_text,
+            key=f"question_input_{state.question_nonce}",
+            height=100,
+        )
         c1, c2 = st.columns([1, 1])
         submitted = c1.form_submit_button(
             "Generate report", type="primary", disabled=not status.ready
         )
-        regenerate = c2.checkbox("Regenerate even if this question was already answered")
+        regenerate = c2.checkbox(
+            "Regenerate even if this question was already answered", key="regenerate"
+        )
     settings = {"k": k, "fetch": fetch, "save": save, "model": status.model}
     if submitted and question.strip():
         key = vm.request_key(question, settings)
@@ -182,3 +248,5 @@ if report is not None:
         views.prediction_tab(predictions)
     with t_prov:
         views.provenance_tab(report)
+
+views.about()
