@@ -25,10 +25,12 @@ Notable changes to BioResearch Copilot. The format follows
   Europe PMC, what not to submit, and Google's data-use terms for free and paid keys.
 - A file-by-file redistribution inventory and a git-history review in
   [`docs/licensing.md`](docs/licensing.md), including two committed arrays whose
-  redistribution rights are unresolved and flagged as a public-release blocker.
+  redistribution rights were traced: `NOTICE` carries the required attributions, and
+  `scripts/verify_reference_provenance.py` re-checks the committed arrays against
+  upstream.
 - Release materials for v0.1.0 in [`docs/release/`](docs/release/): draft release notes,
   a draft announcement, and a completed run of the release checklist recording what was
-  verified and the one remaining blocker.
+  verified.
 - A final screenshot set at a consistent 1440 x 1620 in
   [`docs/screenshots/`](docs/screenshots/), an 89-second screen recording with its
   narration script in [`docs/media/`](docs/media/), a condensed README demonstration GIF,

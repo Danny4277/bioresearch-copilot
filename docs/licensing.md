@@ -86,9 +86,9 @@ the underlying material.
 | `src/`, `app/`, `scripts/`, `tests/`, docs, diagrams, screenshots | Original | Apache-2.0, clear |
 | `benchmarks/gpu_reference/*/generated_text.txt`, `drug_response.txt` | CellGemma **output** (ranked gene tokens) | Derived; see "Model outputs" below |
 | `benchmarks/gpu_reference/*/predicted_expr.npy`, `predicted_lfc.npy` | CellGemma output through the ExpressionDecoder, 18,238 float32 each | Derived; same analysis |
-| `benchmarks/gpu_reference/k562_baseline.npy` | `max(0, control + mean_delta_global)`: a function of the model's shipped `mean_delta_global.json` **and** the control cell | Derived from third-party model assets **and** third-party data |
-| `benchmarks/gpu_reference/greedy/control_expr.npy`, `sampled/control_expr.npy` | **Measured** expression of one K562 control cell, read from CellGemma's `controls_sample.json` | Derived from third-party data — **unresolved** |
-| `benchmarks/gpu_reference/genes.npy` | The 18,238-symbol gene axis of that dataset (HGNC symbols in dataset order) | Gene symbols are facts, but the *ordered list* is taken from a third-party file — low risk, see below |
+| `benchmarks/gpu_reference/k562_baseline.npy` | `max(0, control + mean_delta_global)`: a function of the model's shipped `mean_delta_global.json` **and** the control cell | Apache-2.0 upstream; attributed in `NOTICE` |
+| `benchmarks/gpu_reference/greedy/control_expr.npy`, `sampled/control_expr.npy` | **Measured** expression of one K562 control cell, byte-identical to `cells[0]` of the `k562` entry of CellGemma's `controls_sample.json` | Apache-2.0 upstream, CC BY 4.0 at the origin dataset; attributed in `NOTICE` — **resolved**, see below |
+| `benchmarks/gpu_reference/genes.npy` | The 18,238-symbol gene axis of that dataset (HGNC symbols in upstream order) | Same grant as above; symbols are facts in any case — low risk |
 | `benchmarks/tpu_smoke/tpu_smoke.json` | Original timing output | Apache-2.0, clear |
 | `app/examples/*.json`, `docs/examples/*.md` | Gemini output, plus third-party bibliographic metadata and short verbatim quotations from abstracts | Mixed; see "Publication quotations" |
 | `notebooks/01_cellgemma_inference.ipynb` | Adapted from Google's published CellGemma inference notebook | Derived from third-party code — **check before publication** |
@@ -107,35 +107,62 @@ outputs; neither grants redistribution in so many words.
 
 ### Control-cell expression (`control_expr.npy`, and `k562_baseline.npy` through it)
 
-This is the one genuinely open question. These arrays are **measured data**, not model
-output: the expression profile of a single K562 control cell, read from
-`controls_sample.json`, a file distributed with CellGemma for its getting-started code.
-The model card does not name that file, give its licence, or state its provenance. The
-underlying measurements come from publicly available CRISPRi screens (the card names
-Nadig & Replogle Perturb-seq among its fine-tuning data), but **public availability is
-not a licence**: those screens have their own terms, which we have not established, and
-the card's statement that "all fine tuning perturbation datasets are publicly available"
-is a statement about access, not about redistribution.
+This was the one open question at Step 5B. It was traced and closed on 2026-12-05.
 
-**Status: unresolved. This is a public-release blocker for these two files.**
+**What the files are, exactly.** `benchmarks/gpu_reference/greedy/control_expr.npy` and
+`sampled/control_expr.npy` are byte-identical to each other and to
+`cells[0]["expression"]` of the `k562` entry of `controls_sample.json` in the
+`google/cellgemma-e4b` repository, read as float32 — one cell, `cell_id`
+`GGGACCTGTCATGGCC-1`, 18,238 values, already pseudobulked, library-size normalised and
+log1p transformed by Google. `genes.npy` is that file's gene axis in upstream order.
+`k562_baseline.npy` is `max(0, control + mean_delta_global)` computed from that array and
+from `decoders/k562/mean_delta_global.json` in the same repository. All three reproduce
+exactly from upstream; `scripts/verify_reference_provenance.py` downloads the upstream
+file and checks it.
 
-Resolution options, in order of preference:
+**Layer 1 — the distribution we actually copied from.** The CellGemma repository declares
+`license: apache-2.0` with `license_link: https://ai.google.dev/gemma/apache_2`, which
+resolves to the unmodified Apache License 2.0. The declaration is repository-wide: there
+is no `LICENSE` or `NOTICE` file in the repository, no per-file carve-out, and
+`controls_sample.json` is one of its files (revision
+`6212145e0131d3744171739ea5232afc6aaa7c76`, read 2026-12-05). Apache-2.0 §4 grants
+permission to "reproduce and distribute copies of the Work or Derivative Works thereof in
+any medium", subject to carrying the licence and the attribution notices. **So the
+upstream permission does explicitly cover redistribution**, which is what Step 5B could
+not establish. What it does not do is warrant Google's own title: §7 and §8 disclaim
+warranties, including of title and non-infringement, so the grant is only as good as
+Google's rights. That is the same footing on which the weights, the decoders and the
+notebook are used.
 
-1. **Establish the terms.** Identify the source dataset and its licence (many
-   single-cell atlases are CC-BY, which would permit redistribution with attribution).
-   If CC-BY or similar, add the attribution and close this out.
-2. **Stop committing the arrays and fetch them at run time.** The notebook already loads
-   `controls_sample.json` from Hugging Face; a small script could reconstruct
-   `control_expr.npy` and `k562_baseline.npy` locally, with their sha256 checksums
-   committed so provenance still verifies. Cost: the committed reference stops being
-   self-contained, and offline verification would need the checksums only, not the
-   arrays.
-3. **Commit only the 25 values the reports use**, plus checksums of the full arrays.
-   That is a very small extract of a single cell, far easier to defend, and enough for
-   everything the app displays.
+**Layer 2 — the underlying measurement.** The model card names "Nadig & Replogle
+Perturb-seq" as the source of its K562 CRISPRi data. The K562 genome-scale screen is
+Replogle et al., *Cell* 2022; its **processed Perturb-seq datasets are published under
+CC BY 4.0** (<https://doi.org/10.25452/figshare.plus.20029387>, licence read from the
+figshare API on 2026-12-05), and the raw reads are in NCBI SRA under BioProject
+PRJNA831566. CC BY 4.0 permits redistribution and adaptation with attribution. Google
+does not say which deposit each control cell came from, so this is the most likely origin
+rather than a documented one; the attribution in `NOTICE` names it as such.
 
-Option 2 or 3 keeps the audit trail. Until one is done, the repository should stay
-private, or these two files should be removed from the published tree.
+**Layer 3 — proportionality.** What is committed is one cell out of roughly two million
+in that screen, already transformed, with no perturbation and no sequencing data. Under
+US law the measurements themselves are facts rather than expression; under the EU
+database right, a single cell is not a substantial part of the database.
+
+**Verdict: redistribution is permitted, with attribution.** Two independent permissive
+grants cover it — Apache-2.0 from the distributor we copied from, and CC BY 4.0 on the
+most likely origin dataset — and the extract is de minimis in any case. The requirement
+both licences impose is attribution, which is now in `NOTICE` and in the notebook.
+
+**Residual risk, stated rather than hidden.** Google's Apache-2.0 grant cannot convey
+rights Google does not hold, and the chain from `controls_sample.json` back to a specific
+deposit is inferred from the model card, not documented by Google. If that inference is
+ever shown to be wrong, the fallback is unchanged and cheap: delete the three arrays and
+re-derive them at run time from the upstream file, whose sha256 checksums are already
+recorded in every report's provenance block. `scripts/verify_reference_provenance.py`
+exists so that this fallback is one script away rather than a rewrite.
+
+**No change was made to the reference bytes.** The arrays are unchanged; what changed is
+that their provenance is now documented, attributed and verifiable.
 
 ### Gene list (`genes.npy`)
 
@@ -146,10 +173,16 @@ same public source if ever challenged.
 
 ### Notebook
 
-`notebooks/01_cellgemma_inference.ipynb` is adapted from Google's published CellGemma
-inference notebook. Before publication, confirm which parts are copied, keep the
-upstream attribution and link, and state the upstream licence in the notebook's first
-cell. **Status: to check before publication.**
+`notebooks/01_cellgemma_inference.ipynb` is a modified copy of
+`docs/notebooks/cellgemma-inference.ipynb` from <https://github.com/google-gemma/docs> at
+revision `13cc94d8f2be` (2026-12-01), published at
+<https://gemma.ai/models/cellgemma/inference/>, Copyright 2026 Google LLC, Apache-2.0.
+The upstream copyright and licence cells are kept unchanged. A cell-by-cell comparison
+against that revision (2026-12-05) shows exactly two differences: `do_sample=True` becomes
+`do_sample=False` in the generation cell, and three cells are appended (two inspection
+cells and `save_reference`, which writes the committed GPU reference files). Both the
+attribution and this list of modifications are now in the notebook's third cell, and the
+same attribution is in `NOTICE`. **Status: resolved.**
 
 ### Publication quotations
 
@@ -170,18 +203,23 @@ committed example at the cost of making it less useful.
 | CellGemma generated text, predicted expression, LFC | Low risk, terms silent on outputs |
 | `genes.npy` | Low risk |
 | Publication excerpts (no full abstracts) | Low risk |
-| Notebook adapted from Google's | Attribution to confirm before publication |
-| `control_expr.npy`, `k562_baseline.npy` | **Unresolved — blocks public release** |
+| Notebook adapted from Google's | Resolved — attribution and modification list in the notebook and `NOTICE` |
+| `control_expr.npy`, `k562_baseline.npy`, `genes.npy` | Resolved — Apache-2.0 upstream, CC BY 4.0 at origin, attributed in `NOTICE` |
 
-Unresolved items are acceptable while the repository is private. They must be closed, or
-the files removed, before it is made public.
+**No item is unresolved as of 2026-12-05.** The attribution that both licences require is
+in `NOTICE`; `scripts/verify_reference_provenance.py` re-checks that the committed arrays
+still match upstream.
 
 ## Git history
 
-The history was reviewed for material removed from the current tree (2026-12-05):
+The history was reviewed for material removed from the current tree (2026-12-05, and
+re-run after the Step 5C commit):
 
-- No file has ever been deleted in any commit (`git log --diff-filter=D` is empty), so
-  nothing sensitive is hiding in an earlier revision of a path that no longer exists.
+- Exactly one commit has ever deleted a file: the Step 5C commit `2e2f34a`, which removed
+  five of this project's own screenshots (`docs/screenshots/example_*.png`,
+  `live_no_key.png`) when the final captures replaced them. They are screenshots of this
+  app taken by us; they remain reachable in history and carry the same status as what
+  they show, which is now cleared. Nothing third-party has ever been deleted.
 - No credential patterns appear in any commit's content (`git log -p --all` scanned for
   API-key, Hugging Face token, OpenAI-style key and private-key headers; the only match
   is the regex inside the test that checks for them).
@@ -191,6 +229,21 @@ The history was reviewed for material removed from the current tree (2026-12-05)
 - The largest blob ever committed is `genes.npy` (1.0 MB); no model weights, index or
   dataset has ever been added and later removed.
 - Notebook outputs contain no key-like strings and no embedded images.
+
+### Artifacts derived from the control cell
+
+Because the status of the control cell carries to anything computed from it, the
+dependency was mapped rather than assumed (2026-12-05):
+
+| Artifact | How much of the control cell it carries |
+|---|---|
+| `greedy/`, `sampled/predicted_expr.npy` | 18,213 of 18,238 values are exactly `k562_baseline`; only the 25 predicted genes differ |
+| `greedy/`, `sampled/predicted_lfc.npy` | the same 18,213 values equal `baseline - control`, i.e. the model's own mean shift |
+| `k562_baseline.npy` | `max(0, control + mean_delta_global)`; the control is recoverable wherever the result is positive (14,855 of 18,238 genes) |
+| `app/examples/*.json`, `docs/examples/*.md`, the app and its screenshots | only the 25 genes a report discusses |
+
+All of these inherit the Apache-2.0 / CC BY 4.0 position above, and all are listed in
+`NOTICE`.
 
 ## Training data named by the model card
 

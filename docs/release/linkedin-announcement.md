@@ -1,8 +1,8 @@
 # LinkedIn announcement — draft
 
-> **Draft, not posted.** Post only after the release materials are approved, the repository
-> is public and the unresolved redistribution questions in
-> [`docs/licensing.md`](../licensing.md) are settled. Attach `docs/media/demo.mp4` (89 s) or
+> **Draft, not posted.** Post only after the release materials are approved and the
+> repository is public. The redistribution review in
+> [`docs/licensing.md`](../licensing.md) is complete. Attach `docs/media/demo.mp4` (89 s) or
 > the GIF, and check that the repository link resolves publicly before posting.
 
 ---

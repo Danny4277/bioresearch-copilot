@@ -180,8 +180,10 @@ src/pipelines/ perturbation.py, evidence.py, research_pipeline.py, schemas.py,
                validation.py, render.py, examples.py
 src/utils/     citations.py, compare.py
 scripts/       literature_index.py, research_report.py, verify_offline.py,
-               export_example_report.py, check_decoder_signs.py, record_demo.mjs
+               export_example_report.py, check_decoder_signs.py, record_demo.mjs,
+               verify_reference_provenance.py
 benchmarks/    gpu_reference/ (committed, read-only), tpu_smoke/
+NOTICE         third-party attributions (CellGemma repository, Perturb-seq data)
 docs/          architecture, reproducibility, limitations, licensing, data-privacy,
                release-checklist, demos, diagrams/, screenshots/, media/, examples/
 notebooks/     CellGemma inference (Colab), TPU check
@@ -223,9 +225,12 @@ Apache-2.0 — see [LICENSE](LICENSE). No model weights and no literature index 
 redistributed here. CellGemma and EmbeddingGemma are governed by their own terms, Gemini
 by Google's API terms, and Europe PMC content by its publishers' copyright; the review
 behind those statements, including a file-by-file redistribution inventory, is in
-[docs/licensing.md](docs/licensing.md). Two committed arrays (a single K562 control
-cell's expression and the baseline derived from it) have **unresolved redistribution
-rights** and are flagged there as a blocker for making this repository public.
+[docs/licensing.md](docs/licensing.md), with the required attributions in
+[NOTICE](NOTICE). The committed reference arrays (one K562 control cell's expression, the
+gene axis and the baseline derived from them) come from the CellGemma repository, which
+Google distributes under Apache-2.0, and originate in Perturb-seq data published under
+CC BY 4.0; `python scripts/verify_reference_provenance.py` re-checks that they still
+reproduce from upstream byte for byte.
 
 **Not for clinical use.** This is a research prototype. The CellGemma model card states
 that the model must not be used for clinical diagnosis, patient care or medical
