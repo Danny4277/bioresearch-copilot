@@ -74,17 +74,123 @@ Those excerpts are short quotations used for citation and verification. The same
 to the Markdown reports in `docs/examples/`. A test asserts that the committed example
 carries no abstracts.
 
-## Prediction outputs committed here
+## Asset inventory: what is committed, and under what
 
-`benchmarks/gpu_reference/greedy/` holds CellGemma outputs — generated text, decoded
-LFC, and run metadata — produced from the model's own sample control cells
-(`controls_sample.json`, loaded by the notebook's getting-started code). The model card
-does not state a licence or provenance for that sample file, and does not address
-redistribution of outputs; the model itself is Apache-2.0 and the Gemma Terms disclaim
-rights in outputs for the models they cover. The outputs are small, derived, and
-committed so that reports can be reproduced and checked against a fixed artefact. If
-Google states conditions on CellGemma outputs or on `controls_sample.json`, this
-position should be revisited before any further distribution.
+Reviewed file by file. "Original" means written for this project and covered by its
+Apache-2.0 licence. "Derived from third-party" means it was produced by, or extracted
+from, someone else's model or data, and this project's licence cannot grant rights over
+the underlying material.
+
+| Asset | Origin | Status |
+|---|---|---|
+| `src/`, `app/`, `scripts/`, `tests/`, docs, diagrams, screenshots | Original | Apache-2.0, clear |
+| `benchmarks/gpu_reference/*/generated_text.txt`, `drug_response.txt` | CellGemma **output** (ranked gene tokens) | Derived; see "Model outputs" below |
+| `benchmarks/gpu_reference/*/predicted_expr.npy`, `predicted_lfc.npy` | CellGemma output through the ExpressionDecoder, 18,238 float32 each | Derived; same analysis |
+| `benchmarks/gpu_reference/k562_baseline.npy` | `max(0, control + mean_delta_global)`: a function of the model's shipped `mean_delta_global.json` **and** the control cell | Derived from third-party model assets **and** third-party data |
+| `benchmarks/gpu_reference/greedy/control_expr.npy`, `sampled/control_expr.npy` | **Measured** expression of one K562 control cell, read from CellGemma's `controls_sample.json` | Derived from third-party data — **unresolved** |
+| `benchmarks/gpu_reference/genes.npy` | The 18,238-symbol gene axis of that dataset (HGNC symbols in dataset order) | Gene symbols are facts, but the *ordered list* is taken from a third-party file — low risk, see below |
+| `benchmarks/tpu_smoke/tpu_smoke.json` | Original timing output | Apache-2.0, clear |
+| `app/examples/*.json`, `docs/examples/*.md` | Gemini output, plus third-party bibliographic metadata and short verbatim quotations from abstracts | Mixed; see "Publication quotations" |
+| `notebooks/01_cellgemma_inference.ipynb` | Adapted from Google's published CellGemma inference notebook | Derived from third-party code — **check before publication** |
+| `docs/screenshots/*.png` | Screenshots of this app, which display the above | Inherit the status of what they show |
+
+### Model outputs (generated text, predicted expression, LFC)
+
+The CellGemma card gives the model as Apache-2.0 and says nothing about outputs. The
+Gemma Terms, which cover other Gemma models, say "Google claims no rights in Outputs you
+generate using Gemma" and that outputs "are not deemed Model Derivatives"
+(<https://gemma.ai/resources/terms/>) — but their appendix does not list CellGemma.
+So the most directly applicable statement (Apache-2.0 on the card) does not address
+outputs, and the statement that does address outputs does not clearly cover this model.
+**Assessment: low risk, not certain.** Nothing in either document asserts a claim over
+outputs; neither grants redistribution in so many words.
+
+### Control-cell expression (`control_expr.npy`, and `k562_baseline.npy` through it)
+
+This is the one genuinely open question. These arrays are **measured data**, not model
+output: the expression profile of a single K562 control cell, read from
+`controls_sample.json`, a file distributed with CellGemma for its getting-started code.
+The model card does not name that file, give its licence, or state its provenance. The
+underlying measurements come from publicly available CRISPRi screens (the card names
+Nadig & Replogle Perturb-seq among its fine-tuning data), but **public availability is
+not a licence**: those screens have their own terms, which we have not established, and
+the card's statement that "all fine tuning perturbation datasets are publicly available"
+is a statement about access, not about redistribution.
+
+**Status: unresolved. This is a public-release blocker for these two files.**
+
+Resolution options, in order of preference:
+
+1. **Establish the terms.** Identify the source dataset and its licence (many
+   single-cell atlases are CC-BY, which would permit redistribution with attribution).
+   If CC-BY or similar, add the attribution and close this out.
+2. **Stop committing the arrays and fetch them at run time.** The notebook already loads
+   `controls_sample.json` from Hugging Face; a small script could reconstruct
+   `control_expr.npy` and `k562_baseline.npy` locally, with their sha256 checksums
+   committed so provenance still verifies. Cost: the committed reference stops being
+   self-contained, and offline verification would need the checksums only, not the
+   arrays.
+3. **Commit only the 25 values the reports use**, plus checksums of the full arrays.
+   That is a very small extract of a single cell, far easier to defend, and enough for
+   everything the app displays.
+
+Option 2 or 3 keeps the audit trail. Until one is done, the repository should stay
+private, or these two files should be removed from the published tree.
+
+### Gene list (`genes.npy`)
+
+18,238 HGNC gene symbols in the dataset's own order. The symbols themselves are facts
+and not protectable individually; the ordered list is a thin extract of a third-party
+file. **Assessment: low risk**, and it is replaceable by regenerating the order from the
+same public source if ever challenged.
+
+### Notebook
+
+`notebooks/01_cellgemma_inference.ipynb` is adapted from Google's published CellGemma
+inference notebook. Before publication, confirm which parts are copied, keep the
+upstream attribution and link, and state the upstream licence in the notebook's first
+cell. **Status: to check before publication.**
+
+### Publication quotations
+
+The committed example and the Markdown reports contain short verbatim quotations from
+Europe PMC abstracts — one or two sentences each, each shown with its citation,
+identifiers and a link to the source. Europe PMC states that copyright holders retain
+reproduction and redistribution rights (<https://europepmc.org/Copyright>), so these are
+short quotations used for citation and verification rather than redistributed abstracts.
+Full abstracts are stripped from everything committed, and a test enforces that.
+**Assessment: low risk**; a reviewer who disagrees can remove the excerpts from the
+committed example at the cost of making it less useful.
+
+### Summary for the release checklist
+
+| Item | Verdict |
+|---|---|
+| Original code and documentation | Clear (Apache-2.0) |
+| CellGemma generated text, predicted expression, LFC | Low risk, terms silent on outputs |
+| `genes.npy` | Low risk |
+| Publication excerpts (no full abstracts) | Low risk |
+| Notebook adapted from Google's | Attribution to confirm before publication |
+| `control_expr.npy`, `k562_baseline.npy` | **Unresolved — blocks public release** |
+
+Unresolved items are acceptable while the repository is private. They must be closed, or
+the files removed, before it is made public.
+
+## Git history
+
+The history was reviewed for material removed from the current tree (2026-12-05):
+
+- No file has ever been deleted in any commit (`git log --diff-filter=D` is empty), so
+  nothing sensitive is hiding in an earlier revision of a path that no longer exists.
+- No credential patterns appear in any commit's content (`git log -p --all` scanned for
+  API-key, Hugging Face token, OpenAI-style key and private-key headers; the only match
+  is the regex inside the test that checks for them).
+- `.env` has never been tracked; only `.env.example`, which has an empty key field.
+- The committed example report has carried **zero** non-empty abstracts in every commit
+  it has existed in, not just the current one.
+- The largest blob ever committed is `genes.npy` (1.0 MB); no model weights, index or
+  dataset has ever been added and later removed.
+- Notebook outputs contain no key-like strings and no embedded images.
 
 ## Training data named by the model card
 

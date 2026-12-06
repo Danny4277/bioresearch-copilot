@@ -83,6 +83,7 @@ def mode_cards() -> None:
             st.caption(f"**Needs.** {card.needs}")
             st.caption(f"**Cost.** {card.cost}")
     st.caption(content.FIRST_STEPS)
+    st.caption(content.PRIVACY_NOTE)
 
 
 def how_it_works(expanded: bool = False) -> None:
@@ -106,6 +107,11 @@ def about() -> None:
         st.markdown("**Built on**")
         for name, who, url in content.ACKNOWLEDGMENTS:
             st.caption(f"- [{name}]({url}) — {who}")
+        st.markdown("**Research data privacy**")
+        st.caption(content.PRIVACY_NOTE)
+        st.caption(
+            f"Details: [docs/data-privacy.md]({content.REPO_URL}/blob/main/docs/data-privacy.md)"
+        )
         st.markdown("**Scientific limitations**")
         for item in content.SCIENTIFIC_LIMITATIONS:
             st.caption(f"- {item}")

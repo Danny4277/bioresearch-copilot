@@ -13,6 +13,43 @@ Two different things can be reproduced, and they are not the same:
 If you only want to see what the tool produces, reproduce the example. Generate a live
 report when you want to ask your own question.
 
+## What is reproducible, and what is not
+
+**The stored historical example is fixed.** `app/examples/myc_k562_step3_report.json` is
+the report generated on 2026-12-05 with prompt `research-report-v1`, committed as a
+file. Opening it in example mode re-renders those bytes: the same twelve papers, the
+same evidence labels, the same wording, every time, on any machine, with no network.
+Its two annotations explain what later changed around it. Nothing about it is
+regenerated, and prompt v1 is not used for anything else.
+
+**A live report is a fresh run of prompt `research-report-v2` and cannot be reproduced
+word for word.** Four things move underneath it:
+
+1. **Europe PMC changes.** The index grows daily. The same query run a week later
+   returns different papers, in a different order, so the evidence set itself differs.
+   Retrieval is deterministic only in the sense that the *queries and ranking texts* are
+   a pure function of the prediction, the context and your question — not that they
+   return the same papers.
+2. **Hosted models are revised.** `gemini-3.8-flash` names a model that Google may
+   update server-side; the returned `model_version` is recorded in every report, but two
+   runs of the "same" model need not behave identically, and generation is not
+   deterministic in any case (no temperature is set, so the API default applies).
+   Reports therefore differ in wording, in which papers get cited, and sometimes in
+   relationship labels.
+3. **Your environment differs.** The embedding model version, the sentence-transformers
+   and torch versions, the hardware and the floating-point path all affect embeddings
+   slightly, which can reorder papers with near-identical scores and change which ones
+   make the top `k`.
+4. **Your local index differs.** Ranking is over whatever is in `data/index`, which
+   depends on which queries you have run before and whether you saved their results.
+
+What *is* guaranteed for a live report is the audit trail, not the text: the prediction
+files and their checksums, the queries actually run and how many results each returned,
+the requested and returned model, the prompt version and its sha256, the settings, the
+latency, the token usage and the validation counts are all recorded in the report and in
+both exports. Two different reports can therefore be compared precisely, even though
+neither can be re-created exactly.
+
 ## Install
 
 **Portable (any platform).** The source of truth for dependencies is `pyproject.toml`:

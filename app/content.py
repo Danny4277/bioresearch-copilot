@@ -247,6 +247,16 @@ ACKNOWLEDGMENTS = (
     ("Streamlit", "the Streamlit project", "https://streamlit.io/"),
 )
 
+PRIVACY_NOTE = (
+    "**What a live report sends.** Your question, the experimental context, the ranked "
+    "gene tokens and the retrieved abstracts are sent to the Gemini API; the Europe PMC "
+    "queries are built from the prediction, not from your question. Do not submit "
+    "patient data, confidential research material or unpublished findings. On a free "
+    "API key, Google's terms say submitted content may be used to improve its products "
+    "and may be read by human reviewers, and tell you not to send sensitive or "
+    "confidential information."
+)
+
 ABOUT = (
     f"{PRODUCT_NAME} is an open research prototype, released under the {LICENSE} licence. "
     "It is a tool for reading predictions against the literature, not a source of "

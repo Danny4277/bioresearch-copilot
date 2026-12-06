@@ -132,6 +132,14 @@ The short list; the full one is [docs/limitations.md](docs/limitations.md).
 - **Evidence labels are the model's judgment** and skew generous; a verified excerpt
   shows that the paper says it, not that it supports the claim.
 - **Titles and abstracts only**, from the queries that were run.
+- **Live reports are not reproducible word for word.** Europe PMC results, hosted model
+  revisions and your environment all change underneath them; the audit trail is what is
+  guaranteed, not the text. The stored historical example *is* fixed.
+
+**Privacy.** A live report sends your question, the prediction context and the retrieved
+abstracts to the Gemini API. Do not submit patient data, confidential research material
+or unpublished findings — see [docs/data-privacy.md](docs/data-privacy.md), which also
+summarises Google's data-use terms for free and paid API keys.
 
 ## Repository layout
 
@@ -186,7 +194,10 @@ orchestration.
 Apache-2.0 — see [LICENSE](LICENSE). No model weights and no literature index are
 redistributed here. CellGemma and EmbeddingGemma are governed by their own terms, Gemini
 by Google's API terms, and Europe PMC content by its publishers' copyright; the review
-behind those statements is in [docs/licensing.md](docs/licensing.md).
+behind those statements, including a file-by-file redistribution inventory, is in
+[docs/licensing.md](docs/licensing.md). Two committed arrays (a single K562 control
+cell's expression and the baseline derived from it) have **unresolved redistribution
+rights** and are flagged there as a blocker for making this repository public.
 
 **Not for clinical use.** This is a research prototype. The CellGemma model card states
 that the model must not be used for clinical diagnosis, patient care or medical

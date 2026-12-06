@@ -38,6 +38,8 @@ that a person confirms each line.
       (`git ls-files | xargs du -h | sort -h | tail`).
 - [ ] Screenshots and the demo video show no API key, no personal data and no private
       paths.
+- [ ] [`data-privacy.md`](data-privacy.md) still matches Google's current Gemini API
+      terms and the abuse-monitoring page; update the quoted effective date.
 
 ## 4. Licensing
 
@@ -45,6 +47,13 @@ that a person confirms each line.
       PMC pages it cites; update the review date.
 - [ ] `LICENSE` present, and `pyproject.toml` still declares Apache-2.0.
 - [ ] Third-party notices in the app's About section are accurate.
+- [ ] The asset inventory in [`licensing.md`](licensing.md#asset-inventory-what-is-committed-and-under-what)
+      has no item still marked **unresolved**. As of 2026-12-05 `control_expr.npy` and
+      `k562_baseline.npy` are unresolved and **block public release**.
+- [ ] `notebooks/01_cellgemma_inference.ipynb` carries attribution to Google's upstream
+      notebook and states its licence.
+- [ ] Git history re-checked for credentials and removed third-party assets
+      (`git log -p --all`, `git log --diff-filter=D --name-only --all`).
 
 ## 5. Documentation
 

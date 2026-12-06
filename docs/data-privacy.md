@@ -1,0 +1,96 @@
+# Research data privacy
+
+Generating a **live report** sends data to two third parties: Europe PMC and the Gemini
+API. The offline historical example sends nothing anywhere.
+
+## What leaves your machine
+
+| Destination | What is sent | When |
+|---|---|---|
+| Europe PMC (`ebi.ac.uk`) | Four generated search queries: the perturbation target, cell line, knockdown terms and the predicted gene symbols. Your question text is **not** sent. | Each live report, unless "Search Europe PMC for new papers" is off |
+| Gemini API (Google) | **Your question, verbatim**; the experimental context (cell line, perturbation, dataset, notes); the 25 ranked signed gene tokens and their ranks; and the top-ranked retrieved abstracts (up to `k`, truncated to 3,000 characters each) | Once per report, when you press Generate |
+| Hugging Face | A model download on first use of EmbeddingGemma, and your HF credentials for the gated repository | First run only |
+
+Not sent anywhere: decoded expression values (excluded from the prompt since prompt
+`research-report-v2`), the contents of your filesystem, and your API key — the key
+authenticates the request and is never placed in the prompt or in a report.
+
+Embedding runs **locally**. Abstracts are embedded on your machine; no text is sent to a
+hosted embedding service.
+
+## Do not submit
+
+**Your question is sent verbatim to a third-party API.** Do not put any of the following
+in it:
+
+- patient data or anything identifying a person, including indirect identifiers;
+- confidential or proprietary research data, internal protocols or collaborator material
+  under embargo or NDA;
+- unpublished findings, grant text, manuscript drafts or anything whose disclosure would
+  compromise priority;
+- credentials, internal URLs or infrastructure details.
+
+Write questions about the public literature and the public prediction. If a question
+cannot be asked without confidential content, do not ask it here.
+
+## Gemini API data-use terms
+
+Read from the **Gemini API Additional Terms of Service, effective 23 March 2026**
+(<https://aistudio.google.com/docs/terms>) and the **Abuse monitoring** page
+(<https://aistudio.google.com/docs/usage-policies>), which carries no date. Verify them
+yourself before relying on them; terms change.
+
+**Unpaid services** (AI Studio, and unpaid Gemini API quota — which is what a free API
+key gives you):
+
+- "Google uses the content you submit to the Services and any generated responses to
+  provide, improve, and develop Google products and services and machine learning
+  technologies".
+- "human reviewers may read, annotate, and process your API input and output". Google
+  states that it disconnects this data from the Google Account, API key and Cloud
+  project first.
+- The same terms say, of unpaid services: **"Do not submit sensitive, confidential, or
+  personal information to the Unpaid Services."**
+
+**Paid services** (used through an active Cloud Billing account):
+
+- "Google doesn't use your prompts (including associated system instructions, cached
+  content, and files such as images, videos, or documents) or responses to improve our
+  products".
+- Google "logs prompts and responses for a limited period of time, solely for detecting
+  and preventing violations of the Prohibited Use Policy". No number is given in that
+  sentence.
+
+**Retention.** The abuse-monitoring page states that "Google retains the following data
+for fifty-five (55) days" — prompts, contextual information and output — and 30 days for
+Search and Maps grounding. That page does not say whether the 55 days applies to paid
+use, and it is not reconciled with the paid tier's "limited period of time".
+
+**Regional note.** The terms state that in the EEA, Switzerland and the UK the paid-tier
+data-use terms apply to all services, including free ones.
+
+### What this means in practice
+
+If you are using a free API key, assume your question and the retrieved abstracts may be
+used to improve Google's products and may be read by a human reviewer, and that Google's
+own terms tell you not to send anything sensitive or confidential. A paid key removes
+the product-improvement use but not the abuse logging.
+
+## Europe PMC
+
+Queries are generated from the public prediction, not from your question, so your
+wording is not sent to Europe PMC. Requests identify themselves with a
+`bioresearch-copilot/0.1` user agent and fetch at most 25 results per query through the
+public REST API, which Europe PMC provides for automated access
+(<https://europepmc.org/developers>).
+
+## What this project stores
+
+- Reports generated in the app live in your **browser session** only. Closing the tab
+  discards them; nothing is written to disk unless you press a download button.
+- `scripts/research_report.py` writes reports to `data/reports/`, which is git-ignored.
+- Saving newly retrieved papers into `data/index` is **off by default** in the app and
+  also git-ignored.
+- No telemetry: `.streamlit/config.toml` sets `gatherUsageStats = false`.
+- API keys are read from the environment by the SDK. The app never asks for a key, never
+  displays one, and no key appears in a report, an export or a log.

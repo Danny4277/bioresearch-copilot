@@ -21,6 +21,14 @@ Notable changes to BioResearch Copilot. The format follows
 - `requirements-lock-arm64.txt`: a platform-specific (macOS arm64) pin of the
   environment v0.1.0 was developed and demonstrated in. `pyproject.toml` remains the
   portable path.
+- [`docs/data-privacy.md`](docs/data-privacy.md): what a live report sends to Gemini and
+  Europe PMC, what not to submit, and Google's data-use terms for free and paid keys.
+- A file-by-file redistribution inventory and a git-history review in
+  [`docs/licensing.md`](docs/licensing.md), including two committed arrays whose
+  redistribution rights are unresolved and flagged as a public-release blocker.
+- An explicit account of what is and is not reproducible in
+  [`docs/reproducibility.md`](docs/reproducibility.md): the stored prompt-v1 example is
+  fixed, live prompt-v2 reports are not.
 
 ## [0.1.0] — unreleased
 
