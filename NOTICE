@@ -1,0 +1,83 @@
+BioResearch Copilot
+Copyright 2026 the BioResearch Copilot authors
+
+This product includes software and data developed by third parties. The notices
+below are required attributions; the full review is in docs/licensing.md.
+
+-------------------------------------------------------------------------------
+1. CellGemma model repository (Apache License 2.0)
+-------------------------------------------------------------------------------
+
+Files under benchmarks/gpu_reference/ were produced with, or are copies of data
+from, the CellGemma model repository:
+
+    google/cellgemma-e4b
+    https://huggingface.co/google/cellgemma-e4b
+    Revision 6212145e0131d3744171739ea5232afc6aaa7c76
+    Copyright 2026 Google LLC
+    Licensed under the Apache License, Version 2.0
+    https://ai.google.dev/gemma/apache_2
+
+Specifically:
+
+  benchmarks/gpu_reference/greedy/control_expr.npy
+  benchmarks/gpu_reference/sampled/control_expr.npy
+      Byte-identical to cells[0]["expression"] of the "k562" entry of that
+      repository's controls_sample.json (cell_id GGGACCTGTCATGGCC-1), stored as
+      float32.
+
+  benchmarks/gpu_reference/genes.npy
+      The 18,238 uppercase HGNC symbols of that file's "k562" gene axis, in
+      upstream order.
+
+  benchmarks/gpu_reference/k562_baseline.npy
+      max(0, control + mean_delta_global), computed from the above and from
+      decoders/k562/mean_delta_global.json in the same repository.
+
+  benchmarks/gpu_reference/*/generated_text.txt, drug_response.txt,
+  predicted_expr.npy, predicted_lfc.npy
+      Outputs of that model and of its k562 ExpressionDecoder.
+
+notebooks/01_cellgemma_inference.ipynb is a modified copy of
+docs/notebooks/cellgemma-inference.ipynb from https://github.com/google-gemma/docs
+at revision 13cc94d8f2be, Copyright 2026 Google LLC, Apache License 2.0. The
+upstream copyright and licence cells are preserved in the notebook, and the
+modifications are listed in its "Attribution and modifications" cell.
+
+-------------------------------------------------------------------------------
+2. Perturb-seq source measurements (CC BY 4.0)
+-------------------------------------------------------------------------------
+
+The measured K562 control-cell expression above originates in the CRISPRi
+Perturb-seq screens named on the CellGemma model card ("Nadig & Replogle
+Perturb-seq"). The K562 genome-scale screen and its processed datasets are:
+
+    Replogle JM, Saunders RA, Pogson AN, et al.
+    "Mapping information-rich genotype-phenotype landscapes with genome-scale
+    Perturb-seq." Cell 185(14):2559-2575 (2022).
+    Processed Perturb-seq datasets: https://doi.org/10.25452/figshare.plus.20029387
+    Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0)
+    https://creativecommons.org/licenses/by/4.0/
+    Raw sequencing data: NCBI SRA BioProject PRJNA831566
+
+Google does not state which deposit each cell in controls_sample.json came from;
+this attribution follows the datasets its model card names. The value here is one
+pseudobulked, library-size-normalised, log1p-transformed cell, not raw counts.
+
+-------------------------------------------------------------------------------
+3. Literature metadata and quotations
+-------------------------------------------------------------------------------
+
+app/examples/*.json and docs/examples/*.md contain bibliographic metadata from
+Europe PMC (https://europepmc.org/) and short verbatim quotations from the
+abstracts of the cited publications, each shown with its citation. Copyright in
+those publications remains with their respective holders. No abstracts are
+redistributed. See https://europepmc.org/Copyright.
+
+-------------------------------------------------------------------------------
+4. Models used at run time, not redistributed
+-------------------------------------------------------------------------------
+
+No model weights are included in this repository. google/cellgemma-e4b and
+google/embeddinggemma-300m are downloaded by the user under their own terms, and
+the Gemini API is used under Google's API terms.

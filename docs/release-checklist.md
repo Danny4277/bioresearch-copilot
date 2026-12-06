@@ -3,6 +3,9 @@
 Run through this before tagging a version. Nothing here is automated away: the point is
 that a person confirms each line.
 
+The completed run for v0.1.0, with what each line actually returned, is
+[`release/v0.1.0-checklist.md`](release/v0.1.0-checklist.md).
+
 ## 1. Code and tests
 
 - [ ] `ruff check . && ruff format --check .` clean.
@@ -48,10 +51,15 @@ that a person confirms each line.
 - [ ] `LICENSE` present, and `pyproject.toml` still declares Apache-2.0.
 - [ ] Third-party notices in the app's About section are accurate.
 - [ ] The asset inventory in [`licensing.md`](licensing.md#asset-inventory-what-is-committed-and-under-what)
-      has no item still marked **unresolved**. As of 2026-12-05 `control_expr.npy` and
-      `k562_baseline.npy` are unresolved and **block public release**.
+      has no item still marked **unresolved**. As of 2026-12-05 none is: the control-cell
+      arrays were traced to `controls_sample.json` in the Apache-2.0 CellGemma repository
+      and to CC BY 4.0 Perturb-seq data, and both licences' attribution requirement is met
+      by `NOTICE`. Re-run `python scripts/verify_reference_provenance.py` (needs network).
 - [ ] `notebooks/01_cellgemma_inference.ipynb` carries attribution to Google's upstream
-      notebook and states its licence.
+      notebook, names its revision, states its licence and lists this copy's
+      modifications; the upstream copyright and licence cells are unchanged.
+- [ ] `NOTICE` is present, is shipped with the source, and its attributions still match
+      the asset inventory.
 - [ ] Git history re-checked for credentials and removed third-party assets
       (`git log -p --all`, `git log --diff-filter=D --name-only --all`).
 
