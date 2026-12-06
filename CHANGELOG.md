@@ -26,6 +26,13 @@ Notable changes to BioResearch Copilot. The format follows
 - A file-by-file redistribution inventory and a git-history review in
   [`docs/licensing.md`](docs/licensing.md), including two committed arrays whose
   redistribution rights are unresolved and flagged as a public-release blocker.
+- Release materials for v0.1.0 in [`docs/release/`](docs/release/): draft release notes,
+  a draft announcement, and a completed run of the release checklist recording what was
+  verified and the one remaining blocker.
+- A final screenshot set at a consistent 1440 x 1620 in
+  [`docs/screenshots/`](docs/screenshots/), an 89-second screen recording with its
+  narration script in [`docs/media/`](docs/media/), a condensed README demonstration GIF,
+  a deep-blue banner, and `scripts/record_demo.mjs`, which reproduces the recording.
 - An explicit account of what is and is not reproducible in
   [`docs/reproducibility.md`](docs/reproducibility.md): the stored prompt-v1 example is
   fixed, live prompt-v2 reports are not.

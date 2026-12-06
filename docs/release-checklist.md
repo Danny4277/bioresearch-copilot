@@ -3,6 +3,9 @@
 Run through this before tagging a version. Nothing here is automated away: the point is
 that a person confirms each line.
 
+The completed run for v0.1.0, with what each line actually returned, is
+[`release/v0.1.0-checklist.md`](release/v0.1.0-checklist.md).
+
 ## 1. Code and tests
 
 - [ ] `ruff check . && ruff format --check .` clean.

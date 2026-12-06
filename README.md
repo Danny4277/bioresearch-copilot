@@ -1,3 +1,15 @@
+<p align="center">
+  <img src="docs/media/banner.svg" alt="BioResearch Copilot — literature-grounded interpretation of CellGemma perturbation predictions" width="100%">
+</p>
+
+<p align="center">
+  <img alt="version" src="https://img.shields.io/badge/version-v0.1.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="tests" src="https://img.shields.io/badge/tests-67%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="status" src="https://img.shields.io/badge/status-research%20prototype-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+</p>
+
 # BioResearch Copilot
 
 **Literature-grounded interpretation of CellGemma perturbation predictions.**
@@ -12,11 +24,19 @@ It is built for computational and wet-lab researchers reading perturbation scree
 people who want to know whether a model's prediction is consistent with what has already
 been published, and what experiment would settle it.
 
+**What it is:** a literature-grounded AI research assistant for interpreting cellular
+perturbation predictions. **What it is not:** a live virtual-cell simulation platform, and
+not a clinically validated tool.
+
 > **Status.** v0.1.0 in preparation. Predictions are **precomputed**: the app interprets
 > one committed CellGemma prediction (MYC CRISPRi knockdown, K562 control cell 0) and
 > does not run CellGemma. TPU verification of CellGemma is blocked on v6e capacity.
 
-![The app in example mode](docs/screenshots/example_report.png)
+![The app, from the introduction through the four report tabs to live mode](docs/media/demo.gif)
+
+*The historical example, end to end. Full 89-second recording:
+[`docs/media/demo.mp4`](docs/media/demo.mp4); narration script and how it was made:
+[`docs/media/narration.md`](docs/media/narration.md).*
 
 ## What makes a report different from chat output
 
@@ -106,12 +126,20 @@ trust boundaries and the request-flow diagram: [docs/architecture.md](docs/archi
   (files and checksums, model and prompt versions, latency, tokens, queries, validation).
 - **Deep links** — `?mode=example|live` and `?tab=Report|Publications|Prediction|Provenance`.
 
-Screenshots: [report](docs/screenshots/example_report.png),
-[publications](docs/screenshots/example_publications.png),
-[prediction](docs/screenshots/example_prediction.png),
-[provenance](docs/screenshots/example_provenance.png),
+Screenshots (1440 x 1620, captured 2026-12-05 on the v0.1.0 interface):
+
+| | |
+|---|---|
+| [Overview and modes](docs/screenshots/01-overview.png) | [Report tab](docs/screenshots/02-report.png) |
+| [Publications tab](docs/screenshots/03-publications.png) | [Prediction tab](docs/screenshots/04-prediction.png) |
+| [Provenance tab](docs/screenshots/05-provenance.png) | [Live mode, no key set](docs/screenshots/06-live-mode.png) |
+
+Earlier captures of the first live Gemini run are kept with that write-up:
 [live report](docs/screenshots/live_report_top.png),
-[live mode without a key](docs/screenshots/live_no_key.png).
+[hypotheses](docs/screenshots/live_report_hypotheses.png).
+
+Release materials for v0.1.0 — draft release notes, a draft announcement and a completed
+run of the release checklist — are in [docs/release/](docs/release/).
 
 Live runs are recorded in [docs/step3-live-demo.md](docs/step3-live-demo.md) and
 [docs/step4-live-demo.md](docs/step4-live-demo.md), with full exports in
@@ -152,10 +180,10 @@ src/pipelines/ perturbation.py, evidence.py, research_pipeline.py, schemas.py,
                validation.py, render.py, examples.py
 src/utils/     citations.py, compare.py
 scripts/       literature_index.py, research_report.py, verify_offline.py,
-               export_example_report.py, check_decoder_signs.py
+               export_example_report.py, check_decoder_signs.py, record_demo.mjs
 benchmarks/    gpu_reference/ (committed, read-only), tpu_smoke/
-docs/          architecture, reproducibility, limitations, licensing, demos,
-               diagrams/, screenshots/, examples/
+docs/          architecture, reproducibility, limitations, licensing, data-privacy,
+               release-checklist, demos, diagrams/, screenshots/, media/, examples/
 notebooks/     CellGemma inference (Colab), TPU check
 data/          index/ and reports/ (git-ignored)
 ```
