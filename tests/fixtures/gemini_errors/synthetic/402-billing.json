@@ -1,0 +1,15 @@
+{
+  "error": {
+    "code": 402,
+    "message": "Billing is required to use this model.",
+    "status": "FAILED_PRECONDITION",
+    "details": [
+      {
+        "@type": "type.googleapis.com/google.rpc.ErrorInfo",
+        "reason": "BILLING_DISABLED",
+        "domain": "googleapis.com",
+        "metadata": {"consumer": "projects/000000000000"}
+      }
+    ]
+  }
+}

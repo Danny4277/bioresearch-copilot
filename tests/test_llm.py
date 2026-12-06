@@ -1,4 +1,5 @@
 import json
+import pathlib
 from types import SimpleNamespace
 
 import pytest
@@ -115,6 +116,35 @@ def test_gemini_gives_up_after_max_retries():
     with pytest.raises(LLMError) as info:
         provider.generate_json(system="s", prompt="p", schema={})
     assert info.value.retryable
+
+
+def test_gemini_does_not_retry_confirmed_daily_exhaustion():
+    # The same 429 the retry test above does retry — the envelope is what differs.
+    daily = APIError(429)
+    daily.details = json.loads(
+        (
+            pathlib.Path(__file__).parent
+            / "fixtures/gemini_errors/synthetic/429-daily-quota-failure.json"
+        ).read_text()
+    )
+    provider, models = _provider([daily, _response()], max_retries=3)
+    with pytest.raises(LLMError) as info:
+        provider.generate_json(system="s", prompt="p", schema={})
+    assert len(models.calls) == 1
+    assert not info.value.retryable
+    assert info.value.failure.kind == "daily_quota"
+    assert info.value.failure.shows_reset_time
+    assert provider.last_failure is info.value.failure
+
+
+def test_gemini_failure_messages_are_redacted_and_bounded():
+    leaky = APIError(429, "quota exceeded for key AIzaSyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+    provider, _ = _provider([leaky], max_retries=0)
+    with pytest.raises(LLMError) as info:
+        provider.generate_json(system="s", prompt="p", schema={})
+    message = str(info.value)
+    assert "AIzaSy" not in message and "[redacted]" in message
+    assert len(message) < 400
 
 
 def test_gemini_empty_text_is_an_error():

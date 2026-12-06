@@ -167,6 +167,17 @@ like. The SDK does not parse them — `google-genai` 3.7.0 contains no reference
 throwaway free-tier key, redact it, and commit it as a test fixture. The classifier is
 built against recorded reality, not against a guess.
 
+> **Step 1 outcome (2026-12-05).** The two real bodies above are committed under
+> `tests/fixtures/gemini_errors/real/`. No real 429 was captured, because obtaining one
+> would have meant deliberately exhausting the free-tier quota, which is ruled out. The
+> 429 fixtures are therefore synthetic, kept in a separate `synthetic/` directory with a
+> README stating which is which, and the residual uncertainty above stands: the per-day
+> `quotaId` strings a real 429 carries are still unverified. The classifier does not
+> depend on a particular string — it looks for a per-day marker in `QuotaFailure`,
+> then `ErrorInfo`, then the message, and records which one decided in
+> `ApiFailure.detail_source` — but a real body remains the thing that would confirm it.
+> See [`step1-quota-classifier.md`](step1-quota-classifier.md).
+
 ### 4.2 Classification
 
 ```
@@ -192,11 +203,17 @@ Rules that follow from your modifications:
   unavailable and offers the other three doors.
 - **No retries after confirmed daily exhaustion.** `quota_exceeded`/`kind=daily` fails
   immediately.
-- **No nested retry loops.** `google-genai` retries transient errors itself — its
-  `HttpRetryOptions` defaults to 5 attempts, 1 s initial delay, 60 s maximum, base 2, on
-  408/429/5xx — while `GeminiProvider` adds its own three retries at 2/4/8 s. The two
-  compound today. Fix: pass `HttpOptions(retry_options=HttpRetryOptions(attempts=1))` and
-  keep retry policy in one place, ours, where classification happens.
+- **No nested retry loops.** *Corrected in Step 1 by measurement.* The Gemini
+  documentation says the Python SDK retries transient errors up to four times, and this
+  plan originally repeated that. Driving `google-genai` 3.7.0 through an
+  `httpx2.MockTransport` shows it makes **one** outbound HTTP call per
+  `generate_content` by default; `HttpRetryOptions(attempts=3)` produces 3 and
+  `attempts=1` produces 1. So the retries do **not** compound today, and there was no
+  nesting to undo. We still pass
+  `HttpOptions(retry_options=HttpRetryOptions(attempts=1))` on the clients we build —
+  defensive pinning, so a future SDK default cannot quietly multiply calls against the
+  quota — and keep one retry policy, ours, next to the classification. Counts are
+  asserted in `tests/test_llm_transport.py` rather than inferred.
 
 ### 4.3 What the user sees
 
@@ -236,6 +253,26 @@ quiet middle ground to drift into.
 
 The daily budget is ours and self-imposed; it is not a claim about Google's limits, which
 are not published per model any more.
+
+**What these counters are not.** Every limit in the table above is a process-wide counter
+held in memory. Streamlit Community Cloud restarts, redeploys and sleeps the app, and each
+restart resets all of them to zero: the daily budget is a courtesy brake on our own
+traffic, not a financial safeguard, and nothing stops the day's effective total from
+exceeding the budget across several restarts. The safeguard that actually holds is
+structural and stated above — **the dedicated project has no Cloud billing account
+linked**, so there is no payment instrument for an overrun to reach. That remains
+mandatory for every stage of v0.1.1; if it were ever relaxed, these counters would not
+substitute for it. A durable counter would need storage the free tier does not give us,
+and is out of scope for v0.1.1.
+
+**Gated model access.** EmbeddingGemma is a gated Hugging Face repository, so the hosted
+app needs a read token to download it. The token is a deployment secret
+(`HF_TOKEN` in Streamlit's secrets store, never committed, never in the image, never
+logged), it is read once at model load and never placed in a report, export or provenance
+block, and it is a read-only fine-grained token scoped to that repository so it cannot be
+used for anything else. The redaction in `src/models/api_errors.py` already masks
+`hf_…`-shaped strings, so a token echoed in an error message does not reach the user.
+Under Plan C, where no model is loaded, no token is needed at all.
 
 **Personal keys.**
 

@@ -19,20 +19,32 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from src.models.api_errors import NEVER_RETRY, ApiFailure, classify, redact
+
 ENV_PROVIDER = "BIOCOPILOT_LLM_PROVIDER"
 ENV_MODEL = "BIOCOPILOT_LLM_MODEL"
 API_KEY_ENV_VARS = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
 DEFAULT_PROVIDER = "gemini"
 DEFAULT_MODELS = {"gemini": "gemini-3.8-flash", "mock": "mock-model"}
+#: Kept for callers that import it. ``GeminiProvider`` no longer decides by status code:
+#: :func:`src.models.api_errors.classify` reads the google.rpc envelope, so a 429 that is
+#: established daily exhaustion is not retried even though 429 appears here.
 RETRY_STATUS = {408, 429, 500, 502, 503, 504}
 
 
 class LLMError(RuntimeError):
-    """A provider call failed. ``retryable`` marks transient errors (rate limits, 5xx)."""
+    """A provider call failed. ``retryable`` marks transient errors (rate limits, 5xx).
 
-    def __init__(self, message: str, *, retryable: bool = False):
+    ``failure`` carries the classified :class:`~src.models.api_errors.ApiFailure` when the
+    error came from the Gemini API, so callers can tell daily exhaustion from a temporary
+    rate limit without parsing this message. The message is already redacted and bounded:
+    it is written into the report, the provenance block and both exports.
+    """
+
+    def __init__(self, message: str, *, retryable: bool = False, failure: ApiFailure | None = None):
         super().__init__(message)
         self.retryable = retryable
+        self.failure = failure
 
 
 @dataclass
@@ -87,6 +99,27 @@ def _short(exc: BaseException, limit: int = 300) -> str:
     return msg[:limit] + ("…" if len(msg) > limit else "")
 
 
+def _client_kwargs() -> dict[str, Any]:
+    """Arguments for ``genai.Client()`` that pin the SDK's own retries off.
+
+    One retry policy, ours, lives in :meth:`GeminiProvider.generate_json`. Measured against
+    a mocked transport, ``google-genai`` 3.7.0 already makes a single outbound HTTP call per
+    ``generate_content`` by default — the documented "retries transient errors up to four
+    times" is not what the installed version does. ``attempts=1`` is therefore defensive
+    pinning rather than a fix: it keeps a future SDK default from quietly nesting retries
+    inside ours, which would multiply calls against a quota we are trying not to exhaust.
+
+    Returns ``{}`` when the installed SDK has no ``HttpRetryOptions``, so an older version
+    still works; the application-level policy is unaffected either way.
+    """
+    try:
+        from google.genai.types import HttpOptions, HttpRetryOptions
+
+        return {"http_options": HttpOptions(retry_options=HttpRetryOptions(attempts=1))}
+    except Exception:  # pragma: no cover - depends on the installed SDK
+        return {}
+
+
 def _usage(meta: Any) -> dict[str, int]:
     if meta is None:
         return {}
@@ -117,12 +150,16 @@ class GeminiProvider:
         client: Any = None,
         max_retries: int = 3,
         backoff: float = 2.0,
+        max_retry_delay: float = 30.0,
         sleep: Callable[[float], None] = time.sleep,
     ):
         self.model_id = model_id
         self.max_retries = max_retries
         self.backoff = backoff
+        self.max_retry_delay = max_retry_delay
         self._sleep = sleep
+        #: The last classified failure, for the UI. Reset on every failed call.
+        self.last_failure: ApiFailure | None = None
         if client is None:
             if not any(os.environ.get(v) for v in API_KEY_ENV_VARS):
                 raise LLMError(
@@ -133,8 +170,19 @@ class GeminiProvider:
                 from google import genai  # optional dependency
             except ImportError as e:
                 raise LLMError('google-genai is not installed: pip install -e ".[llm]"') from e
-            client = genai.Client()  # reads the key from the environment
+            client = genai.Client(**_client_kwargs())  # reads the key from the environment
         self._client = client
+
+    def _delay(self, attempt: int, failure: ApiFailure) -> float:
+        """Seconds to wait before the next attempt.
+
+        An upstream ``RetryInfo`` delay wins when there is one — it is the server telling us
+        when to come back — bounded by ``max_retry_delay`` so a long delay cannot hang the
+        app. Otherwise exponential backoff, the behaviour this provider has always had.
+        """
+        if failure.retry_after is not None:
+            return min(max(failure.retry_after, 0.0), self.max_retry_delay)
+        return min(self.backoff * 2**attempt, self.max_retry_delay)
 
     def generate_json(
         self,
@@ -161,14 +209,23 @@ class GeminiProvider:
                 resp = self._client.models.generate_content(
                     model=self.model_id, contents=prompt, config=config
                 )
-            except Exception as e:  # SDK and transport errors vary; classify by status code
-                code = getattr(e, "code", None) or getattr(e, "status_code", None)
-                transient = code in RETRY_STATUS or isinstance(e, (ConnectionError, TimeoutError))
-                if transient and attempt < self.max_retries:
-                    self._sleep(self.backoff * 2**attempt)
+            except Exception as e:  # SDK and transport errors vary; the envelope decides
+                failure = classify(e)
+                self.last_failure = failure
+                retry = (
+                    failure.retryable
+                    and failure.kind not in NEVER_RETRY
+                    and attempt < self.max_retries
+                )
+                if retry:
+                    self._sleep(self._delay(attempt, failure))
                     continue
-                label = f" {code}" if code else ""
-                raise LLMError(f"Gemini API error{label}: {_short(e)}", retryable=transient) from e
+                label = f" {failure.http_status}" if failure.http_status else ""
+                raise LLMError(
+                    f"Gemini API error{label}: {redact(failure.message)}",
+                    retryable=failure.retryable and failure.kind not in NEVER_RETRY,
+                    failure=failure,
+                ) from e
             latency = time.perf_counter() - start
             finish = None
             candidates = getattr(resp, "candidates", None) or []
