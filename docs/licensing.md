@@ -97,11 +97,13 @@ redistribute any of those datasets.
 
 ## Software dependencies
 
-Streamlit (Apache-2.0), Altair (BSD-3-Clause), pandas (BSD-3-Clause), NumPy
-(BSD-3-Clause), Pydantic (MIT), Requests (Apache-2.0), sentence-transformers
-(Apache-2.0), google-genai (Apache-2.0), pytest (MIT), ruff (MIT). These are the licences
-those projects publish for the versions in `requirements-lock-arm64.txt`; none is vendored
-into this repository, and all are installed from PyPI.
+Read from the installed package metadata of the versions in
+`requirements-lock-arm64.txt`: Streamlit, Requests, sentence-transformers and google-genai
+are Apache-2.0; pandas is BSD-3-Clause; NumPy declares
+`BSD-3-Clause AND 0BSD AND MIT AND Zlib` and more; Altair is classified as a BSD licence;
+Pydantic, pytest and ruff are MIT. None is vendored into this repository; all are
+installed from PyPI. Re-read them with
+`python -c "from importlib.metadata import metadata; print(metadata('streamlit')['License-Expression'])"`.
 
 ## Before publishing
 

@@ -4,6 +4,8 @@ Status: open. This is a follow-up investigation, separate from Steps 3 and 4. No
 here changes the committed GPU reference outputs, and the decoder flags are not reversed
 anywhere in this repository.
 
+See also the consolidated [scientific limitations](limitations.md).
+
 ## What CellGemma predicts
 
 CellGemma's primary output is a ranked list of signed gene tokens (`+GYPB -VIM ...`). A
