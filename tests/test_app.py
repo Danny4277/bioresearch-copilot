@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from app import content
 from app import view_models as vm
 from src.models.embeddings import HashingEmbedder
 from src.pipelines.examples import DEFAULT_EXAMPLE, load_example, strip_abstracts
@@ -90,6 +91,21 @@ def test_request_key_ignores_whitespace_but_not_settings():
 # ----------------------------------------------------------------------------- app
 
 
+def widget(at, kind: str, key: str):
+    """Select a widget by key: indices shift whenever the layout gains a control."""
+    matches = [w for w in at.get(kind) if (w.key or "").endswith(key)]
+    assert matches, f"no {kind} with key ending {key!r}"
+    return matches[0]
+
+
+def generate_button(at):
+    return next(b for b in at.get("button") if b.label == "Generate report")
+
+
+def question_box(at):
+    return next(t for t in at.text_area if t.label == "Research question")
+
+
 @pytest.fixture
 def app_test():
     from streamlit.testing.v1 import AppTest
@@ -139,7 +155,8 @@ def test_live_mode_without_key_is_disabled(app_test, monkeypatch):
     at.run()
     assert not at.exception
     assert any("No Gemini API key" in w.value for w in at.warning)
-    assert at.button[0].disabled if at.button else True
+    assert generate_button(at).disabled
+    assert all(b.disabled for b in at.get("button") if (b.key or "").startswith("suggest_"))
     assert not at.tabs  # no report without a key
 
 
@@ -149,23 +166,108 @@ def test_live_mode_generates_once_and_reuses_the_report(app_test, monkeypatch, h
     at = app_test()
     at.query_params["mode"] = "live"
     at.run()
-    at.sidebar.toggle[0].set_value(False).run()  # no Europe PMC (offline)
-    at.text_area[0].set_value("Does MYC knockdown change erythroid genes?")
-    at.button[0].click().run()
+    widget(at, "toggle", "fetch").set_value(False).run()  # no Europe PMC (offline)
+    question_box(at).set_value("Does MYC knockdown change erythroid genes?")
+    generate_button(at).click().run()
     assert not at.exception
     assert at.session_state.generation_count == 1
     assert [t.label for t in at.tabs] == ["Report", "Publications", "Prediction", "Provenance"]
 
-    at.sidebar.slider[0].set_value(12).run()  # unrelated interaction: no new LLM call
+    widget(at, "slider", "k").set_value(12).run()  # unrelated interaction: no new LLM call
     assert at.session_state.generation_count == 1 and at.tabs
 
-    at.button[0].click().run()  # same question and settings: reuse
+    generate_button(at).click().run()  # same question and settings: reuse
     assert at.session_state.generation_count == 1
 
-    at.checkbox[0].check()
-    at.button[0].click().run()  # explicit regenerate
+    widget(at, "checkbox", "regenerate").check()
+    generate_button(at).click().run()  # explicit regenerate
     assert at.session_state.generation_count == 2
     assert not at.exception
     report = next(iter(at.session_state.reports.values()))
     assert report.generation.prompt_version == "research-report-v2"
     assert json.loads(report.model_dump_json())["retrieval"]["added_to_index"] == 0
+
+
+# ----------------------------------------------------------------------------- product copy
+
+
+def test_glossary_covers_every_term_the_views_explain():
+    import re
+
+    used = set(re.findall(r'explain\(\s*"([a-z_]+)"', Path("app/views.py").read_text()))
+    assert used, "no glossary terms are surfaced in the UI"
+    assert used <= set(content.GLOSSARY)
+    assert all(content.GLOSSARY[t].strip() for t in used)
+
+
+def test_how_it_works_names_the_four_components_with_sources():
+    names = [s.name for s in content.HOW_IT_WORKS]
+    assert names == ["CellGemma", "EmbeddingGemma", "Europe PMC", "Gemini"]
+    assert all(s.source.startswith("https://") and s.detail for s in content.HOW_IT_WORKS)
+    assert all(h for h in content.TAB_HELP.values())
+    assert set(content.TAB_HELP) == {"Report", "Publications", "Prediction", "Provenance"}
+
+
+def test_copy_states_that_predictions_are_precomputed():
+    assert "no live CellGemma inference" in content.NO_LIVE_INFERENCE
+    joined = " ".join(content.SCIENTIFIC_LIMITATIONS)
+    assert "not a measurement" in joined and "residuals" in joined
+    assert len(content.SUGGESTED_QUESTIONS) == 4
+    assert all(len(q) > 40 for _, q in content.SUGGESTED_QUESTIONS)
+
+
+def test_example_mode_shows_onboarding_and_about(app_test, monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    at = app_test().run()
+    assert not at.exception
+    text = " ".join(m.value for m in at.markdown) + " ".join(c.value for c in at.caption)
+    assert content.TAGLINE in text and content.NO_LIVE_INFERENCE in text
+    assert "Grounded, not free-form" in text  # value proposition
+    labels = [e.label for e in at.get("expander")]
+    assert "How it works" in labels and "About, licence and limitations" in labels
+    assert "Advanced settings" in labels
+    # The onboarding never adds a Gemini call or disturbs the report.
+    assert at.session_state.generation_count == 0
+    assert [t.label for t in at.tabs] == ["Report", "Publications", "Prediction", "Provenance"]
+
+
+def test_suggested_question_fills_the_box_without_calling_gemini(
+    app_test, monkeypatch, hashing_index
+):
+    monkeypatch.setenv("BIOCOPILOT_LLM_PROVIDER", "mock")
+    monkeypatch.setenv("BIOCOPILOT_INDEX", str(hashing_index))
+    at = app_test()
+    at.query_params["mode"] = "live"
+    at.run()
+    label, text = content.SUGGESTED_QUESTIONS[2]
+    widget(at, "button", f"suggest_{label}").click().run()
+    assert not at.exception
+    assert question_box(at).value == text
+    assert at.session_state.generation_count == 0
+    assert not at.tabs  # still no report
+
+
+def test_advanced_settings_still_drive_the_pipeline(app_test, monkeypatch, hashing_index):
+    monkeypatch.setenv("BIOCOPILOT_LLM_PROVIDER", "mock")
+    monkeypatch.setenv("BIOCOPILOT_INDEX", str(hashing_index))
+    at = app_test()
+    at.query_params["mode"] = "live"
+    at.run()
+    widget(at, "toggle", "fetch").set_value(False).run()
+    widget(at, "slider", "k").set_value(5).run()
+    generate_button(at).click().run()
+    assert not at.exception
+    report = next(iter(at.session_state.reports.values()))
+    assert report.generation.settings["k"] == 5
+    assert report.retrieval.added_to_index == 0
+
+
+def test_live_requirements_and_pipeline_wording_are_accurate():
+    live = next(c for c in content.MODE_CARDS if c.title.startswith("Live"))
+    for needed in ("GEMINI_API_KEY", "embeddings", "embeddinggemma-300m", "index"):
+        assert needed in live.needs
+    # The live run does retrieval, ranking, synthesis and validation; CellGemma does not run.
+    for stage in ("retrieval", "ranking", "synthesis", "validation"):
+        assert stage in content.LIVE_PIPELINE
+    assert "CellGemma does not run" in content.LIVE_PIPELINE

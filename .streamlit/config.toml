@@ -1,8 +1,21 @@
 [browser]
 gatherUsageStats = false
 
+# Deep-blue base with bold white accents. The chart hues are steps picked for this
+# surface rather than the light ones reused (#f4696a positive, #4d9bf0 negative,
+# #8b6ef0 decoded); checked with the dataviz palette validator against #0b1b33, where
+# the polarity pair separates under CVD and every mark clears 4.5:1. White is reserved
+# for interface accents, so no control can be mistaken for data.
 [theme]
-base = "light"
+base = "dark"
+primaryColor = "#ffffff"
+backgroundColor = "#0b1b33"
+secondaryBackgroundColor = "#132b4a"
+textColor = "#f2f6fc"
+linkColor = "#8ec5ff"
+borderColor = "#24436f"
+codeBackgroundColor = "#132b4a"
+baseRadius = "0.5rem"
 
 [client]
 toolbarMode = "minimal"
