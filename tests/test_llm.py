@@ -143,7 +143,8 @@ def test_gemini_failure_messages_are_redacted_and_bounded():
     with pytest.raises(LLMError) as info:
         provider.generate_json(system="s", prompt="p", schema={})
     message = str(info.value)
-    assert "AIzaSy" not in message and "[redacted]" in message
+    assert "AIzaSy" not in message and "quota exceeded for key" not in message
+    assert message.startswith("Gemini API error 429: ")
     assert len(message) < 400
 
 

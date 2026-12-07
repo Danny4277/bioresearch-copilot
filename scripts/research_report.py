@@ -44,6 +44,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--no-fetch", action="store_true", help="use the existing index only")
     p.add_argument("--no-save-index", action="store_true", help="don't add fetched papers")
     p.add_argument("--out", type=Path, default=Path("data/reports"))
+    p.add_argument(
+        "--show-error-detail",
+        action="store_true",
+        help="on a Gemini API error, also print the upstream message (credential shapes "
+        "masked) to stderr. Local diagnostics only: it is never written to the report.",
+    )
     args = p.parse_args(argv)
 
     try:
@@ -88,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"model: {g.requested_model} -> {g.returned_model_version}; usage {g.usage}")
         if g.error:
             print(f"error: {g.error}")
+            failure = getattr(provider, "last_failure", None)
+            if args.show_error_detail and failure is not None and failure.detail:
+                print(f"upstream detail (local only): {failure.detail}", file=sys.stderr)
     for err in report.retrieval.errors:
         print(f"warning: {err}")
     print(f"wrote {base}.md and {base}.json")

@@ -37,8 +37,9 @@ class LLMError(RuntimeError):
 
     ``failure`` carries the classified :class:`~src.models.api_errors.ApiFailure` when the
     error came from the Gemini API, so callers can tell daily exhaustion from a temporary
-    rate limit without parsing this message. The message is already redacted and bounded:
-    it is written into the report, the provenance block and both exports.
+    rate limit without parsing this message. For API errors the message is allowlisted —
+    fixed text, the HTTP status and a known reason code, never upstream text — because it
+    is written into the report, the provenance block and both exports.
     """
 
     def __init__(self, message: str, *, retryable: bool = False, failure: ApiFailure | None = None):
@@ -94,9 +95,9 @@ def inline_json_schema(schema: dict[str, Any]) -> dict[str, Any]:
     return resolve(schema)
 
 
-def _short(exc: BaseException, limit: int = 300) -> str:
-    msg = " ".join(str(exc).split())
-    return msg[:limit] + ("…" if len(msg) > limit else "")
+def _short(exc: BaseException, limit: int = 160) -> str:
+    """A local SDK exception (not an API body), credential shapes masked and bounded."""
+    return redact(exc, limit)
 
 
 def _client_kwargs() -> dict[str, Any]:
@@ -222,7 +223,7 @@ class GeminiProvider:
                     continue
                 label = f" {failure.http_status}" if failure.http_status else ""
                 raise LLMError(
-                    f"Gemini API error{label}: {redact(failure.message)}",
+                    f"Gemini API error{label}: {failure.message}",
                     retryable=failure.retryable and failure.kind not in NEVER_RETRY,
                     failure=failure,
                 ) from e

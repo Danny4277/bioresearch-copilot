@@ -24,14 +24,25 @@ Two rules this module exists to enforce:
 - A retry delay is never invented. ``retry_after`` is set only when the upstream error
   stated one, so an unclassified 429 carries ``None`` and the caller must not guess.
 
-Every string this module produces is redacted and bounded, because failure messages reach
-the report, the provenance block and both exports.
+Every message this module produces is **allowlisted**: it is assembled only from the fixed
+strings below, an HTTP status and an ``ErrorInfo.reason`` drawn from a known set. No text
+from the upstream body reaches ``ApiFailure.message``, because that message is written into
+the report, the provenance block and both exports. The upstream message survives only in
+``ApiFailure.detail`` — credential-shaped substrings masked, bounded, excluded from
+``repr`` — for a developer to print deliberately on a local machine.
+
+Daily exhaustion is classified conservatively. Structured detail decides first: a
+``QuotaFailure`` violation naming a per-day quota establishes it, and violations that name
+only other quotas rule it out whatever the message says. ``ErrorInfo`` quota metadata is
+read the same way. The message alone establishes it only when it names a per-day request
+or token quota and mentions no other window; "you exceeded your current quota", "check
+quota" or "daily" on its own stay ``quota_unknown``.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
@@ -57,7 +68,17 @@ ERROR_INFO = "google.rpc.ErrorInfo"
 
 PACIFIC = "America/Los_Angeles"
 
-_PER_DAY = re.compile(r"per[\s_-]?day", re.IGNORECASE)
+# "PerDay", "per_day", "per-day", "per day" — not "per daylight". The trailing lookahead is
+# case-sensitive on purpose so that "PerDayPerProject" matches.
+_PER_DAY = re.compile(r"(?i:per[\s_-]?day)(?![a-z])")
+_OTHER_WINDOW = re.compile(r"(?i:per[\s_-]?(?:minute|min|second|sec|hour))(?![a-z])")
+# A message names a per-day quota only like this: "requests per day", "tokens_per_day",
+# "GenerateRequestsPerDay…". Anything vaguer is not evidence of a daily quota.
+_MESSAGE_PER_DAY = re.compile(
+    r"(?i:requests?|tokens?|calls?|generations?)[\s_-]*(?i:per[\s_-]?day)(?![a-z])"
+)
+_REASON_SHAPE = re.compile(r"^[A-Z][A-Z0-9_]{1,63}$")
+_QUOTA_ID_SHAPE = re.compile(r"^[A-Za-z0-9_.:/\-]{1,160}$")
 _DURATION = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*s(?:ec(?:onds?)?)?\s*$", re.IGNORECASE)
 
 # Credential-shaped strings are masked before any message leaves this module.
@@ -69,22 +90,51 @@ _SECRET_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(?i)(bearer)\s+[A-Za-z0-9._\-]{8,}"),
     re.compile(r"(?i)([?&](?:key|api_?key|access_token)=)[^&\s\"']+"),
     re.compile(r"(?i)((?:x-goog-api-)?key[\"']?\s*[:=]\s*[\"']?)[A-Za-z0-9._\-]{8,}"),
+    re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}"),
 )
 
 MAX_MESSAGE = 200
 
 _HEADLINES: dict[str, str] = {
     "daily_quota": "The daily Gemini quota for this project is used up.",
-    "rate_limit": "Gemini is rate limiting this project.",
-    "quota_unknown": "Gemini returned a quota error that could not be identified.",
-    "auth": "The Gemini credentials were rejected.",
+    "rate_limit": "Gemini is temporarily rate limiting this project.",
+    "quota_unknown": "Gemini returned a quota error whose cause could not be identified.",
+    "auth": "The Gemini API key was rejected. Check that it is valid and active.",
     "permission": "Gemini denied access for this project or key.",
     "billing": "Gemini reports a billing problem for this project.",
-    "server": "Gemini had a server error.",
+    "server": "Gemini had a temporary server error.",
     "timeout": "The Gemini request timed out.",
     "network": "The Gemini request could not be sent.",
     "other": "The Gemini request failed.",
 }
+
+#: Messages for ``kind == "other"`` by HTTP status. Fixed text only.
+_OTHER_BY_STATUS: dict[int, str] = {
+    400: "Gemini rejected the request as invalid.",
+    404: "The requested Gemini model was not found. Check BIOCOPILOT_LLM_MODEL.",
+    413: "The request was too large for Gemini.",
+}
+
+#: ``ErrorInfo.reason`` values that may appear in a message. Others are kept on the
+#: failure only if they are enum-shaped, and never shown.
+KNOWN_REASONS: frozenset[str] = frozenset(
+    {
+        "ACCESS_DENIED",
+        "API_KEY_EXPIRED",
+        "API_KEY_INVALID",
+        "API_KEY_SERVICE_BLOCKED",
+        "BILLING_DISABLED",
+        "CONSUMER_INVALID",
+        "CREDENTIALS_MISSING",
+        "PAYMENT_REQUIRED",
+        "RATE_LIMIT_EXCEEDED",
+        "RESOURCE_EXHAUSTED",
+        "SERVICE_DISABLED",
+    }
+)
+
+_BILLING_REASONS = {"BILLING_DISABLED", "PAYMENT_REQUIRED", "CREDITS_DEPLETED"}
+_AUTH_REASONS = {"API_KEY_INVALID", "API_KEY_MISSING", "API_KEY_EXPIRED", "CREDENTIALS_MISSING"}
 
 
 def redact(text: Any, limit: int = MAX_MESSAGE) -> str:
@@ -143,6 +193,7 @@ class ApiFailure:
     """What a failed Gemini call was, in terms the app can act on."""
 
     kind: ErrorKind
+    #: Allowlisted, user-facing. Never contains upstream text.
     message: str
     http_status: int | None = None
     retryable: bool = False
@@ -150,10 +201,14 @@ class ApiFailure:
     retry_after: float | None = None
     #: Only ever set for ``daily_quota``.
     resets_at: datetime | None = None
+    #: ``ErrorInfo.reason``, kept only when enum-shaped.
     reason: str | None = None
     quota_id: str | None = None
     #: Which part of the envelope decided ``kind``, for tests and for the UI's honesty.
     detail_source: str = "exception"
+    #: The upstream message, redacted and bounded. For deliberate local diagnostics only:
+    #: never rendered by the app, never written to a report, provenance block or export.
+    detail: str | None = field(default=None, repr=False, compare=False)
 
     @property
     def is_quota(self) -> bool:
@@ -212,99 +267,147 @@ def _is_network_error(exc: BaseException) -> bool:
     )
 
 
-def _quota_failure_is_daily(violations: list[dict[str, Any]]) -> tuple[bool, str | None]:
-    for violation in violations:
-        if not isinstance(violation, dict):
-            continue
-        for field in ("quotaId", "quota_id", "quotaMetric", "quota_metric", "subject"):
-            value = violation.get(field)
-            if isinstance(value, str) and _PER_DAY.search(value):
-                return True, redact(value, 80)
-    # A QuotaFailure with no per-day marker: a quota problem, but not an established daily one.
-    for violation in violations:
-        if isinstance(violation, dict):
-            for field in ("quotaId", "quota_id", "quotaMetric", "quota_metric"):
-                value = violation.get(field)
-                if isinstance(value, str) and value:
-                    return False, redact(value, 80)
-    return False, None
+def _reason(body: dict[str, Any]) -> str | None:
+    for info in _members(body, ERROR_INFO):
+        value = info.get("reason")
+        if isinstance(value, str) and _REASON_SHAPE.match(value):
+            return value
+    return None
 
 
-def _error_info_is_daily(infos: list[dict[str, Any]]) -> bool:
-    for info in infos:
+def _clean_quota_id(value: str) -> str | None:
+    return value if _QUOTA_ID_SHAPE.match(value) else None
+
+
+def _quota_strings(violation: dict[str, Any]) -> list[str]:
+    return [
+        v
+        for k in ("quotaId", "quota_id", "quotaMetric", "quota_metric")
+        if isinstance(v := violation.get(k), str) and v
+    ]
+
+
+def _daily_from_quota_failure(violations: list[Any]) -> tuple[bool | None, str | None]:
+    """``True``/``False`` when the violations decide it, ``None`` when there are none.
+
+    Any violation naming a per-day quota establishes daily exhaustion (the day's quota is
+    gone even if a per-minute one is too). Violations that name only other quotas rule it
+    out. Violations that name no quota at all decide nothing.
+    """
+    named = [(v, _quota_strings(v)) for v in violations if isinstance(v, dict)]
+    named = [(v, strings) for v, strings in named if strings]
+    for _, strings in named:
+        for value in strings:
+            if _PER_DAY.search(value):
+                return True, _clean_quota_id(strings[0])
+    if named:
+        return False, _clean_quota_id(named[0][1][0])
+    return None, None
+
+
+def _daily_from_error_info(body: dict[str, Any]) -> bool | None:
+    """Read only quota-named metadata; a per-day value with no other window decides it."""
+    values: list[str] = []
+    for info in _members(body, ERROR_INFO):
         metadata = info.get("metadata")
         if isinstance(metadata, dict):
-            for value in metadata.values():
-                if isinstance(value, str) and _PER_DAY.search(value):
-                    return True
-        reason = info.get("reason")
-        if isinstance(reason, str) and _PER_DAY.search(reason.replace("_", " ")):
-            return True
-    return False
+            values += [
+                v for k, v in metadata.items() if "quota" in str(k).lower() and isinstance(v, str)
+            ]
+    if not values:
+        return None
+    if any(_OTHER_WINDOW.search(v) for v in values):
+        return False
+    return True if any(_PER_DAY.search(v) for v in values) else None
+
+
+def _daily_from_message(message: str) -> bool:
+    return bool(_MESSAGE_PER_DAY.search(message)) and not _OTHER_WINDOW.search(message)
+
+
+def _compose(kind: ErrorKind, reason: str | None, status: int | None = None) -> str:
+    text = _HEADLINES[kind]
+    if kind == "other" and status in _OTHER_BY_STATUS:
+        text = _OTHER_BY_STATUS[status]
+    if reason in KNOWN_REASONS:
+        text = f"{text} ({reason})"
+    return text
 
 
 def _classify_quota(
-    exc: BaseException, body: dict[str, Any], status: int | None, now: datetime | None
+    body: dict[str, Any], status: int | None, now: datetime | None, detail: str
 ) -> ApiFailure:
-    message = body.get("message") or str(exc)
-    infos = _members(body, ERROR_INFO)
-    reason = next(
-        (i.get("reason") for i in infos if isinstance(i.get("reason"), str)),
-        None,
-    )
+    reason = _reason(body)
     retry_after = None
     for member in _members(body, RETRY_INFO):
         retry_after = parse_duration(member.get("retryDelay", member.get("retry_delay")))
         if retry_after is not None:
             break
 
-    violations: list[dict[str, Any]] = []
+    violations: list[Any] = []
     for member in _members(body, QUOTA_FAILURE):
         found = member.get("violations")
         if isinstance(found, list):
             violations.extend(found)
-    daily_by_quota, quota_id = _quota_failure_is_daily(violations)
-    daily_by_info = _error_info_is_daily(infos)
-    daily_by_message = bool(_PER_DAY.search(str(message)))
 
-    if daily_by_quota or daily_by_info or daily_by_message:
-        if daily_by_quota:
-            source = "quota_failure"
-        elif daily_by_info:
-            source = "error_info"
+    by_quota, quota_id = _daily_from_quota_failure(violations)
+    by_info = None
+    if by_quota is not None:
+        daily, source = by_quota, "quota_failure"
+    else:
+        by_info = _daily_from_error_info(body)
+        if by_info is not None:
+            daily, source = by_info, "error_info"
         else:
-            source = "message"
+            daily, source = _daily_from_message(str(body.get("message") or "")), "message"
+    # Structured evidence of a shorter window: a named non-daily quota.
+    other_window = by_quota is False or by_info is False
+
+    if daily:
         return ApiFailure(
             kind="daily_quota",
-            message=f"{_HEADLINES['daily_quota']} {redact(message)}".strip(),
+            message=_compose("daily_quota", reason),
             http_status=status,
             retryable=False,
             retry_after=None,
             resets_at=next_pacific_midnight(now),
-            reason=redact(reason, 60) if reason else None,
+            reason=reason,
             quota_id=quota_id,
             detail_source=source,
+            detail=detail,
         )
 
-    if retry_after is not None or violations or reason:
+    # A temporary limit needs evidence: the server stated a delay, or the violated quota is
+    # named and is not a daily one. A reason code alone (RATE_LIMIT_EXCEEDED is also sent
+    # with daily exhaustion) does not distinguish them, so it stays quota_unknown.
+    if retry_after is not None or other_window:
+        if retry_after is not None:
+            source = "retry_info"
+        elif by_quota is False:
+            source = "quota_failure"
+        else:
+            source = "error_info"
         return ApiFailure(
             kind="rate_limit",
-            message=f"{_HEADLINES['rate_limit']} {redact(message)}".strip(),
+            message=_compose("rate_limit", reason),
             http_status=status,
             retryable=True,
             retry_after=retry_after,
-            reason=redact(reason, 60) if reason else None,
+            reason=reason,
             quota_id=quota_id,
-            detail_source="retry_info" if retry_after is not None else "quota_failure",
+            detail_source=source,
+            detail=detail,
         )
 
     return ApiFailure(
         kind="quota_unknown",
-        message=f"{_HEADLINES['quota_unknown']} {redact(message)}".strip(),
+        message=_compose("quota_unknown", reason),
         http_status=status,
         retryable=True,
         retry_after=None,  # never invented
+        reason=reason,
         detail_source="http_status",
+        detail=detail,
     )
 
 
@@ -313,41 +416,27 @@ def classify(exc: BaseException, *, now: datetime | None = None) -> ApiFailure:
     try:
         body = _error_body(exc)
         status = _status_code(exc, body)
-        message = body.get("message") or str(exc)
+        raw_message = body.get("message") or str(exc)
+        detail = redact(raw_message)
         rpc_status = body.get("status") if isinstance(body.get("status"), str) else None
-        reason = next(
-            (
-                info.get("reason")
-                for info in _members(body, ERROR_INFO)
-                if isinstance(info.get("reason"), str)
-            ),
-            None,
-        )
+        reason = _reason(body)
 
         if status is None and _is_network_error(exc):
             return ApiFailure(
                 kind="network",
-                message=f"{_HEADLINES['network']} {redact(message)}".strip(),
+                message=_compose("network", None),
                 retryable=True,
                 detail_source="exception",
+                detail=detail,
             )
 
         if status == 429 or rpc_status == "RESOURCE_EXHAUSTED":
-            return _classify_quota(exc, body, status or 429, now)
+            return _classify_quota(body, status or 429, now, detail)
 
         kind: ErrorKind
-        if status == 402 or (reason or "").upper() in {
-            "BILLING_DISABLED",
-            "PAYMENT_REQUIRED",
-            "CREDITS_DEPLETED",
-        }:
+        if status == 402 or reason in _BILLING_REASONS:
             kind = "billing"
-        elif status == 401 or (reason or "").upper() in {
-            "API_KEY_INVALID",
-            "API_KEY_MISSING",
-            "API_KEY_EXPIRED",
-            "CREDENTIALS_MISSING",
-        }:
+        elif status == 401 or reason in _AUTH_REASONS:
             kind = "auth"
         elif status == 403 or rpc_status == "PERMISSION_DENIED":
             kind = "permission"
@@ -355,8 +444,6 @@ def classify(exc: BaseException, *, now: datetime | None = None) -> ApiFailure:
             kind = "timeout"
         elif status is not None and 500 <= status < 600:
             kind = "server"
-        elif status == 400 and re.search(r"(?i)\bbilling\b", str(message)):
-            kind = "billing"
         elif _is_network_error(exc):
             kind = "network"
         else:
@@ -364,16 +451,12 @@ def classify(exc: BaseException, *, now: datetime | None = None) -> ApiFailure:
 
         return ApiFailure(
             kind=kind,
-            message=f"{_HEADLINES[kind]} {redact(message)}".strip(),
+            message=_compose(kind, reason, status),
             http_status=status,
             retryable=kind in {"server", "timeout", "network"},
-            reason=redact(reason, 60) if reason else None,
+            reason=reason,
             detail_source="error_info" if reason else ("status" if rpc_status else "http_status"),
+            detail=detail,
         )
     except Exception:  # classification must never be the thing that fails a request
-        return ApiFailure(
-            kind="other",
-            message=_HEADLINES["other"],
-            retryable=False,
-            detail_source="exception",
-        )
+        return ApiFailure(kind="other", message=_HEADLINES["other"], detail_source="exception")

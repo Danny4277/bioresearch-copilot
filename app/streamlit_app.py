@@ -24,6 +24,7 @@ from app import (  # noqa: E402
     views,
 )
 from app import view_models as vm  # noqa: E402
+from src.models.api_errors import redact  # noqa: E402
 from src.models.llm import LLMError  # noqa: E402
 from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
 from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
@@ -137,7 +138,7 @@ def generate(question: str, settings: dict, key: str) -> None:
         st.error(f"Live mode is not available: {e}")
         return
     except Exception as e:  # missing optional packages, model access, corrupt index
-        st.error(f"Could not load the live resources ({type(e).__name__}): {str(e)[:300]}")
+        st.error(f"Could not load the live resources ({type(e).__name__}): {redact(e, 300)}")
         return
 
     state.generation_count += 1
@@ -167,7 +168,7 @@ def generate(question: str, settings: dict, key: str) -> None:
                     store.save(handle.path)
         except Exception as e:  # the pipeline handles API errors itself; this is a backstop
             box.update(label="Report generation failed", state="error")
-            st.error(f"Unexpected error ({type(e).__name__}): {str(e)[:300]}")
+            st.error(f"Unexpected error ({type(e).__name__}): {redact(e, 300)}")
             return
         ok = report.status in ("complete", "insufficient_evidence")
         box.update(

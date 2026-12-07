@@ -5,18 +5,27 @@ every assertion below is a count of requests that actually left the client. Noth
 touches the network: the transport answers from the fixtures in
 ``tests/fixtures/gemini_errors/`` and the key is a fake string.
 
-They are skipped where the optional ``[llm]`` extra is not installed (CI installs
-``[dev,app]``), which is also why the classifier's own tests use a stand-in exception
-instead of the SDK's.
+CI installs the ``[llm]`` extra and sets ``BIOCOPILOT_REQUIRE_LLM_TESTS=1``, so there a
+missing SDK is a failure, not a silent skip. On a local clone without the extra they are
+skipped. Two guards make the offline claim checkable rather than asserted: every socket
+connection is refused for the duration of each test, and the Gemini key variables are
+removed from the environment, so a test that tried to reach Google, or needed a real key,
+would fail.
 """
 
 import json
+import os
+import socket
 from pathlib import Path
 
 import pytest
 
-genai = pytest.importorskip("google.genai", reason='requires pip install -e ".[llm]"')
-httpx2 = pytest.importorskip("httpx2", reason="the google-genai HTTP client")
+if os.environ.get("BIOCOPILOT_REQUIRE_LLM_TESTS") == "1":
+    import httpx2
+    from google import genai
+else:
+    genai = pytest.importorskip("google.genai", reason='requires pip install -e ".[llm]"')
+    httpx2 = pytest.importorskip("httpx2", reason="the google-genai HTTP client")
 
 from google.genai.types import HttpOptions  # noqa: E402
 
@@ -24,6 +33,26 @@ from src.models.llm import GeminiProvider, LLMError, _client_kwargs  # noqa: E40
 
 FIXTURES = Path(__file__).parent / "fixtures" / "gemini_errors"
 FAKE_KEY = "AIzaNOTAREALKEY0000000000000000000000000"
+
+
+@pytest.fixture(autouse=True)
+def offline(monkeypatch):
+    """No real network and no real key: either would make a test fail, not pass quietly."""
+
+    def refuse(*args, **kwargs):
+        raise AssertionError(f"a test tried to open a real network connection: {args!r}")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)
+    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_the_offline_guard_is_active():
+    with pytest.raises(AssertionError, match="real network"):
+        socket.create_connection(("generativelanguage.googleapis.com", 443))
 
 
 def body(kind: str, name: str) -> dict:
@@ -181,4 +210,4 @@ def test_the_api_key_never_reaches_the_error_message():
         generate(p)
     text = str(info.value)
     assert FAKE_KEY not in text and "AIzaSy" not in text and "ya29." not in text
-    assert "[redacted]" in text
+    assert leaky["error"]["message"][:30] not in text  # no upstream text at all
