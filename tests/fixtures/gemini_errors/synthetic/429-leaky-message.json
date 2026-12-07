@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": 429,
+    "message": "Quota exceeded for request https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=AIzaSyFAKEFAKEFAKEFAKEFAKEFAKEFAKE1234 (authorization: Bearer ya29.a0FAKEFAKEFAKEFAKEFAKE)",
+    "status": "RESOURCE_EXHAUSTED",
+    "details": [
+      {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "12s"}
+    ]
+  }
+}
