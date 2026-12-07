@@ -2,14 +2,17 @@
 
     streamlit run app/streamlit_app.py
 
-Two modes: a historical example report (offline, no API key) and live reports with
-Gemini. CellGemma predictions are precomputed; questions never create new predictions.
-Deep links: ``?mode=example|live`` and ``?tab=Report|Publications|Prediction|Provenance``.
+Four access modes: a historical example report (offline, no API key), live reports with
+the Gemini key configured on the server, a personal-key mode that is shown but not yet
+available, and local installation instructions. CellGemma predictions are precomputed;
+questions never create new predictions. Deep links:
+``?mode=example|live|personal|local`` and ``?tab=Report|Publications|Prediction|Provenance``.
 """
 
 from __future__ import annotations
 
 import copy
+import os
 import sys
 from pathlib import Path
 
@@ -18,6 +21,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app import (  # noqa: E402
+    access,
     content,
     resources,
     styles,
@@ -29,7 +33,8 @@ from src.models.llm import LLMError  # noqa: E402
 from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
 from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
 
-EXAMPLE, LIVE = "Historical example (offline)", "Live report (Gemini)"
+EXAMPLE, LIVE, PERSONAL, LOCAL = access.EXAMPLE, access.LIVE, access.PERSONAL, access.LOCAL
+HOSTED = access.is_hosted(os.environ)
 TABS = ["Report", "Publications", "Prediction", "Provenance"]
 DEFAULT_QUESTION = content.SUGGESTED_QUESTIONS[0][1]
 
@@ -46,6 +51,9 @@ state.setdefault("generation_count", 0)  # LLM pipeline runs started in this ses
 state.setdefault("question_text", DEFAULT_QUESTION)
 state.setdefault("question_nonce", 0)  # bumped to re-seed the input with a suggestion
 state.setdefault("show_intro", True)
+state.setdefault("failures", {})  # request key -> (ApiFailure | None, allowlisted message)
+state.setdefault("blocked_until", None)  # established daily exhaustion, this session only
+state.setdefault("block_key", None)
 
 params = st.query_params
 
@@ -60,16 +68,29 @@ def use_suggestion(question: str) -> None:
     state.question_nonce += 1
 
 
+def open_example() -> None:
+    state.mode = EXAMPLE
+
+
+def browser_timezone() -> str | None:
+    try:
+        return st.context.timezone
+    except Exception:  # older Streamlit, or no browser (tests)
+        return None
+
+
 # ----------------------------------------------------------------------------- sidebar
 with st.sidebar:
     st.markdown(f"### {content.PRODUCT_NAME}")
     st.caption(content.TAGLINE)
     mode = st.radio(
         "Mode",
-        [EXAMPLE, LIVE],
-        index=1 if params.get("mode") == "live" else 0,
+        access.MODE_IDS,
+        index=access.MODE_IDS.index(access.mode_from_param(params.get("mode"))),
+        format_func=lambda m: access.mode_label(m, HOSTED),
         key="mode",
-        help="The example needs no API key, network or model download.",
+        help="The example needs no API key, network or model download. Personal API keys "
+        "are not available yet.",
     )
     status = resources.live_status()
     st.divider()
@@ -90,21 +111,21 @@ with st.sidebar:
             20,
             12,
             key="k",
-            disabled=mode == EXAMPLE,
+            disabled=mode != LIVE,
             help="How many of the highest-ranked papers are put in the prompt.",
         )
         fetch = st.toggle(
             "Search Europe PMC for new papers",
             value=True,
             key="fetch",
-            disabled=mode == EXAMPLE,
+            disabled=mode != LIVE,
             help="Off: only papers already in the local index are considered.",
         )
         save = st.toggle(
             "Save new papers to the shared index",
             value=False,
             key="save",
-            disabled=mode == EXAMPLE or not fetch,
+            disabled=mode != LIVE or not fetch,
             help="Off: new papers are used for this report only and the index on disk is "
             "unchanged.",
         )
@@ -120,18 +141,29 @@ predictions, provenance = resources.prediction()
 views.header()
 
 report = state.reports.get(state.current) if state.current else None
-showing_report = report is not None or mode == EXAMPLE
-if not showing_report or state.show_intro:
+showing_report = (report is not None and mode == LIVE) or mode == EXAMPLE
+# The personal-key and install modes put their own panel first: the page has to change
+# visibly when one is picked, not below a screen of onboarding.
+focused = mode in (PERSONAL, LOCAL)
+if focused:
+    st.subheader(access.mode_label(mode, HOSTED))
+    if mode == PERSONAL:
+        views.personal_key_panel(HOSTED, open_example)
+    else:
+        views.local_install_panel()
+    st.divider()
+elif not showing_report or state.show_intro:
     views.intro()
-    views.mode_cards()
-views.how_it_works(expanded=not showing_report)
+    views.mode_cards(HOSTED)
+views.how_it_works(expanded=not showing_report and not focused)
 views.prediction_banner(MYC_K562_CONTEXT, provenance)
 
 
 def generate(question: str, settings: dict, key: str) -> None:
     """Run the existing pipeline once and keep the report in the session."""
     try:
-        llm = resources.provider(status.provider, status.model)
+        # Per request, so a failure recorded here belongs to this session only.
+        llm = access.FailureRecorder(resources.provider(status.provider, status.model))
         handle = resources.index(str(status.index_path))
         emb = resources.embedder(handle.store.model_id)
     except (LLMError, ValueError) as e:
@@ -179,6 +211,12 @@ def generate(question: str, settings: dict, key: str) -> None:
     state.reports[key] = report
     state.current = key
     state.show_intro = False
+    if report.status == "llm_error":
+        state.failures[key] = (llm.failure, llm.error_message)
+        failure = llm.failure
+        if failure is not None and failure.shows_reset_time:
+            state.blocked_until, state.block_key = failure.resets_at, key
+            st.rerun()  # redraw with Generate paused; the report is kept, nothing is re-sent
 
 
 # ----------------------------------------------------------------------------- body
@@ -193,9 +231,18 @@ if mode == EXAMPLE:
         + "\n".join(f"> Annotation ({a.date}): {a.text}" for a in example.annotations)
         + "\n\n"
     )
+elif focused:
+    report = None  # their panel is drawn above; no report tabs in these modes
 else:
+    paused = access.blocked(state.blocked_until)
+    if not paused:
+        state.blocked_until = None
     for problem in status.problems:
         st.warning(problem, icon=":material/key_off:")
+    if paused and state.current != state.block_key:
+        failure, message = state.failures[state.block_key]
+        notice = access.quota_notice(failure, hosted=HOSTED, browser_tz=browser_timezone())
+        views.failure_panel(notice, HOSTED, open_example)
     st.markdown("**Suggested questions**")
     st.caption("These fill in the box below. Nothing is sent until you press Generate report.")
     cols = st.columns(len(content.SUGGESTED_QUESTIONS))
@@ -206,7 +253,7 @@ else:
             on_click=use_suggestion,
             args=(text,),
             width="stretch",
-            disabled=not status.ready,
+            disabled=not status.ready or paused,
         )
     with st.form("question"):
         question = st.text_area(
@@ -217,7 +264,7 @@ else:
         )
         c1, c2 = st.columns([1, 1])
         submitted = c1.form_submit_button(
-            "Generate report", type="primary", disabled=not status.ready
+            "Generate report", type="primary", disabled=not status.ready or paused
         )
         regenerate = c2.checkbox(
             "Regenerate even if this question was already answered", key="regenerate"
@@ -233,8 +280,14 @@ else:
     elif submitted:
         st.warning("Enter a research question first.")
     report = state.reports.get(state.current) if state.current else None
-    if report is None and status.ready:
+    if report is None and status.ready and not paused:
         st.caption("Ask a question to generate a report. Each report makes one Gemini request.")
+    if report is not None and report.status == "llm_error" and state.current in state.failures:
+        failure, message = state.failures[state.current]
+        notice = access.quota_notice(
+            failure, hosted=HOSTED, browser_tz=browser_timezone(), message=message
+        )
+        views.failure_panel(notice, HOSTED, open_example)
 
 if report is not None:
     default_tab = params.get("tab") if params.get("tab") in TABS else "Report"

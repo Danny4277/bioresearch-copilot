@@ -120,11 +120,16 @@ trust boundaries and the request-flow diagram: [docs/architecture.md](docs/archi
   `research-report-v1`, with the annotations added since. Abstracts are removed from the
   committed copy; metadata, links and the short verified excerpts are kept.
 - **Live report (Gemini)** — your own question against the same precomputed prediction.
+  When it fails, the app says which failure it was: established daily exhaustion (with the
+  next midnight-Pacific reset), a temporary rate limit (with Gemini's stated delay, if it
+  gave one), an unidentified quota error (with no time), or a rejected key.
+- **Personal API key (coming soon)** — shown, not yet available: there is no key field.
+- **Install locally** — the quickstart below, inside the app.
 - **Tabs** — Report (evidence by label, interpretations, hypotheses, limitations,
   downloads), Publications (cards with links, scores and verified quotes), Prediction
   (ranked tokens, with decoded values in a separate experimental section), Provenance
   (files and checksums, model and prompt versions, latency, tokens, queries, validation).
-- **Deep links** — `?mode=example|live` and `?tab=Report|Publications|Prediction|Provenance`.
+- **Deep links** — `?mode=example|live|personal|local` and `?tab=Report|Publications|Prediction|Provenance`.
 
 Screenshots (1440 x 1620, captured 2026-12-05 on the v0.1.0 interface):
 
@@ -133,6 +138,9 @@ Screenshots (1440 x 1620, captured 2026-12-05 on the v0.1.0 interface):
 | [Overview and modes](docs/screenshots/01-overview.png) | [Report tab](docs/screenshots/02-report.png) |
 | [Publications tab](docs/screenshots/03-publications.png) | [Prediction tab](docs/screenshots/04-prediction.png) |
 | [Provenance tab](docs/screenshots/05-provenance.png) | [Live mode, no key set](docs/screenshots/06-live-mode.png) |
+
+v0.1.1 access modes and failure panels (captured 2026-12-06): see
+[docs/step2-access-modes.md](docs/step2-access-modes.md#screenshots).
 
 Earlier captures of the first live Gemini run are kept with that write-up:
 [live report](docs/screenshots/live_report_top.png),

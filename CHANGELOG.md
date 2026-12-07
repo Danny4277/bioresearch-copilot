@@ -8,6 +8,14 @@ Notable changes to BioResearch Copilot. The format follows
 
 ### Added
 
+- v0.1.1 Step 2: four access modes — historical example, live report, personal API key
+  (shown as coming soon, with no key field) and install locally — and a failure panel
+  that distinguishes established daily exhaustion, temporary rate limits, unidentified
+  quota errors and rejected keys, with links to Google AI Studio and the GitHub
+  quickstart. See [`docs/step2-access-modes.md`](docs/step2-access-modes.md).
+- v0.1.1 Step 1: Gemini errors classified from the google.rpc envelope, one bounded
+  retry policy, allowlisted error messages. See
+  [`docs/step1-quota-classifier.md`](docs/step1-quota-classifier.md).
 - Documentation and reproducibility for the first release: this changelog,
   [`CONTRIBUTING.md`](CONTRIBUTING.md), [`docs/architecture.md`](docs/architecture.md)
   with Mermaid sources and rendered SVG diagrams, consolidated

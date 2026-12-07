@@ -58,7 +58,8 @@ VALUE = [
 FIRST_STEPS = (
     "New here? Stay in **Historical example** mode: it opens a complete report that was "
     "generated on 2026-12-05, works with no API key and no network, and shows exactly what "
-    "a live run produces. Switch to **Live report** once the requirements below are met."
+    "a live run produces. Switch to **Live report** once the requirements below are met, or "
+    "to **Install locally** to run it with your own key."
 )
 
 
@@ -101,7 +102,49 @@ MODE_CARDS = (
         ),
         icon=":material/bolt:",
     ),
+    ModeCard(
+        title="Personal API key (coming soon)",
+        needs="Not available yet: there is no key field in this version.",
+        cost="Arrives in a later update.",
+        body=(
+            "Continue in this app with your own Gemini key when shared capacity runs out. "
+            "Until then, install locally with your own key, or open the historical example."
+        ),
+        icon=":material/key_off:",
+    ),
+    ModeCard(
+        title="Install locally",
+        needs="Python 3.10+, git, and a free Gemini API key for live reports.",
+        cost="A few minutes to install; your own key's quota.",
+        body=(
+            "Run the app on your own machine. The historical example works with no key; "
+            "the quickstart on GitHub covers live reports."
+        ),
+        icon=":material/terminal:",
+    ),
 )
+
+
+#: The live card as the hosted app shows it: there the key is ours, not the visitor's.
+HOSTED_LIVE_CARD = ModeCard(
+    title="Live report (shared free-tier key)",
+    needs=(
+        "Nothing from you: the app uses a shared Gemini free-tier key. Its capacity is "
+        "limited and shared by every visitor, so it can run out; the app says so when it does."
+    ),
+    cost="One Gemini request per report, usually 1–2 minutes.",
+    body=(
+        "Ask your own question about the same precomputed prediction. The question "
+        "changes which papers are retrieved and how the report is written."
+    ),
+    icon=":material/bolt:",
+)
+
+
+def mode_cards(hosted: bool) -> tuple[ModeCard, ...]:
+    if not hosted:
+        return MODE_CARDS
+    return tuple(HOSTED_LIVE_CARD if c.title.startswith("Live report") else c for c in MODE_CARDS)
 
 
 @dataclass(frozen=True)
