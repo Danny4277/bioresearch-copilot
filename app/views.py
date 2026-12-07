@@ -6,7 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app import content
+from app import access, content
 from app import view_models as vm
 from src.pipelines.examples import HistoricalExample
 from src.pipelines.perturbation import DECODER_CAVEAT
@@ -73,10 +73,11 @@ def intro() -> None:
             st.caption(body)
 
 
-def mode_cards() -> None:
-    """Side-by-side onboarding for the two modes: what each needs and what it costs."""
-    cols = st.columns(len(content.MODE_CARDS))
-    for col, card in zip(cols, content.MODE_CARDS, strict=True):
+def mode_cards(hosted: bool = False) -> None:
+    """Side-by-side onboarding for the access modes: what each needs and what it costs."""
+    cards = content.mode_cards(hosted)
+    cols = st.columns(len(cards))
+    for col, card in zip(cols, cards, strict=True):
         with col, st.container(border=True, height="stretch"):
             st.markdown(f"{card.icon} **{card.title}**")
             st.write(card.body)
@@ -480,3 +481,57 @@ def provenance_tab(report: ResearchReport) -> None:
     )
     if v.issues:
         st.dataframe(pd.DataFrame([i.model_dump() for i in v.issues]), hide_index=True)
+
+
+# ----------------------------------------------------------------------------- access modes
+
+
+def _alternatives(hosted: bool, on_example) -> None:
+    """The other ways in. Always offered after a failure and in the non-live modes."""
+    st.markdown("**Other ways to continue**")
+    for alt_ in access.alternatives(hosted):
+        with st.container(border=True):
+            if alt_.url:
+                st.markdown(f"[{alt_.label}]({alt_.url}) — {alt_.detail}")
+            elif alt_.available:
+                left, right = st.columns([1, 3], vertical_alignment="center")
+                left.button(
+                    alt_.label,
+                    icon=":material/history:",
+                    on_click=on_example,
+                    key=f"alt_example_{alt_.label}",
+                )
+                right.markdown(alt_.detail)
+            else:
+                st.markdown(f":material/schedule: **{alt_.label}** — {alt_.detail}")
+
+
+def failure_panel(notice: access.Notice, hosted: bool, on_example) -> None:
+    """A failed live report: what happened, when to retry if known, and what else to do."""
+    show = st.warning if notice.severity == "warning" else st.error
+    icon = ":material/hourglass_top:" if notice.kind in ("daily_quota", "rate_limit") else None
+    lines = [f"**{notice.title}**", notice.body]
+    lines += [t for t in (notice.retry_text, notice.reset_text, notice.local_reset_text) if t]
+    show("\n\n".join(lines), icon=icon or ":material/error:")
+    if notice.caveat:
+        st.caption(f"{notice.caveat} [Gemini rate limits]({access.RATE_LIMITS_URL})")
+    _alternatives(hosted, on_example)
+
+
+def personal_key_panel(hosted: bool, on_example) -> None:
+    st.info(access.PERSONAL_UNAVAILABLE, icon=":material/key_off:")
+    st.caption(access.PERSONAL_FUTURE_DISCLOSURE)
+    _alternatives(hosted, on_example)
+
+
+def local_install_panel() -> None:
+    st.markdown(access.LOCAL_INSTALL_INTRO)
+    st.markdown("**Offline, no API key** — opens the historical example")
+    st.code(access.LOCAL_OFFLINE_COMMANDS, language="bash")
+    st.markdown("**Live reports** — your own key, the embedding extras, a literature index")
+    st.code(access.LOCAL_LIVE_COMMANDS, language="bash")
+    st.caption(access.LOCAL_KEY_NOTE)
+    st.markdown(
+        f"[Full quickstart on GitHub]({access.QUICKSTART_URL}) · "
+        f"[Create a Gemini API key in Google AI Studio]({access.AI_STUDIO_KEY_URL})"
+    )
