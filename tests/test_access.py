@@ -389,13 +389,129 @@ def test_no_canary_reaches_the_page(app_test, monkeypatch, hashing_index):
         assert canary not in page
 
 
-def test_the_daily_pause_ends_at_the_reset(app_test, monkeypatch, hashing_index):
+def expire(at, seconds_ago=1):
+    """Move the shared pause's reset into the past, as the clock passing midnight would."""
+    from dataclasses import replace
+
+    pause = at.session_state.pauses[access.SHARED]
+    past = datetime.now(timezone.utc) - timedelta(seconds=seconds_ago)
+    at.session_state.pauses = {access.SHARED: replace(pause, until=past)}
+
+
+def daily_paused_app(app_test, monkeypatch, hashing_index):
     error = fixture_error("synthetic", "429-daily-quota-failure.json")
-    at, _ = failing_live_app(app_test, monkeypatch, hashing_index, error)
+    at, models = failing_live_app(app_test, monkeypatch, hashing_index, error)
     assert generate_button(at).disabled
-    at.session_state.blocked_until = datetime.now(timezone.utc) - timedelta(seconds=1)
+    return at, models
+
+
+def switch(at, mode):
+    widget(at, "radio", "mode").set_value(mode).run()
+    assert not at.exception
+
+
+def test_the_daily_pause_ends_at_the_reset(app_test, monkeypatch, hashing_index):
+    at, _ = daily_paused_app(app_test, monkeypatch, hashing_index)
+    expire(at)
+    at.run()  # any interaction re-evaluates it
+    assert not generate_button(at).disabled
+    assert access.SHARED not in at.session_state.pauses  # dropped, not merely ignored
+
+
+def test_the_pause_lasts_exactly_until_the_scheduled_pacific_reset(
+    app_test, monkeypatch, hashing_index
+):
+    at, _ = daily_paused_app(app_test, monkeypatch, hashing_index)
+    pause = at.session_state.pauses[access.SHARED]
+    pacific = pause.until.astimezone(PACIFIC)
+    assert (pacific.hour, pacific.minute, pacific.second) == (0, 0, 0)
+    assert pause.until == pause.failure.resets_at
+    assert timedelta(0) < pause.until - datetime.now(timezone.utc) <= timedelta(hours=25)
+
+
+def test_the_pause_covers_only_the_mode_whose_quota_ran_out():
+    assert access.scope_for("live") == access.SHARED
+    for mode in ("example", "personal", "local"):
+        assert access.scope_for(mode) is None  # never calls Gemini, never paused
+    daily = failure("synthetic", "429-daily-quota-failure.json")
+    pauses = {access.SHARED: access.pause_for(daily, "k")}
+    assert access.active_pause(pauses, access.SHARED, now=NOW) is not None
+    assert access.active_pause(pauses, "personal", now=NOW) is None
+    assert access.active_pause(pauses, None, now=NOW) is None
+
+
+@pytest.mark.parametrize(
+    "kind,name",
+    [
+        ("synthetic", "429-per-minute-with-retry-info.json"),
+        ("synthetic", "429-bare.json"),
+        ("synthetic", "429-malformed-details.json"),
+        ("synthetic", "429-leaky-message.json"),
+        ("synthetic", "503-unavailable.json"),
+        ("synthetic", "402-billing.json"),
+        ("real", "400-api-key-invalid.json"),
+        ("real", "403-permission-denied-no-key.json"),
+    ],
+)
+def test_only_established_daily_exhaustion_creates_a_pause(kind, name):
+    assert access.pause_for(failure(kind, name), "k") is None
+    assert access.pause_for(None, "k") is None
+    assert access.pause_for(failure("synthetic", "429-daily-quota-failure.json"), "k")
+
+
+@pytest.mark.parametrize(
+    "name", ["429-per-minute-with-retry-info.json", "429-bare.json", "429-malformed-details.json"]
+)
+def test_temporary_and_unknown_quota_failures_never_pause_the_app(
+    app_test, monkeypatch, hashing_index, name
+):
+    at, _ = failing_live_app(app_test, monkeypatch, hashing_index, fixture_error("synthetic", name))
+    assert not at.session_state.pauses
+    assert not generate_button(at).disabled
     at.run()
     assert not generate_button(at).disabled
+
+
+def test_while_paused_the_report_downloads_example_and_install_stay_available(
+    app_test, monkeypatch, hashing_index
+):
+    at, models = daily_paused_app(app_test, monkeypatch, hashing_index)
+    # The failed report itself is still shown, with its tabs and both downloads.
+    assert [t.label for t in at.tabs] == ["Report", "Publications", "Prediction", "Provenance"]
+    assert len(at.get("download_button")) == 2
+    switch(at, "example")
+    assert [t.label for t in at.tabs] == ["Report", "Publications", "Prediction", "Provenance"]
+    assert len(at.get("download_button")) == 2
+    assert not any("quota is used up" in w.value for w in at.warning)
+    switch(at, "local")
+    assert any("verify_offline.py" in c.value for c in at.code)
+    switch(at, "personal")
+    assert any("not available yet" in i.value for i in at.info)
+    assert len(models.calls) == 1  # none of that called Gemini
+
+
+def test_switching_modes_neither_clears_nor_extends_the_pause(app_test, monkeypatch, hashing_index):
+    at, _ = daily_paused_app(app_test, monkeypatch, hashing_index)
+    before = at.session_state.pauses[access.SHARED]
+    for mode in ("example", "personal", "local", "live", "example", "live"):
+        switch(at, mode)
+        assert at.session_state.pauses[access.SHARED] == before
+    assert generate_button(at).disabled
+
+    # A reset that passes while the visitor is in another mode ends the pause on return.
+    switch(at, "example")
+    expire(at)
+    switch(at, "live")
+    assert not generate_button(at).disabled
+    assert not at.session_state.pauses
+
+
+def test_a_cleared_report_list_keeps_the_pause_and_its_notice(app_test, monkeypatch, hashing_index):
+    at, _ = daily_paused_app(app_test, monkeypatch, hashing_index)
+    next(b for b in at.button if b.key == "clear_reports").click().run()
+    assert not at.exception
+    assert generate_button(at).disabled
+    assert sum("Next scheduled reset" in w.value for w in at.warning) == 1
 
 
 def test_hosted_mode_cards_describe_the_shared_key_not_a_local_setup():

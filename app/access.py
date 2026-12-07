@@ -354,3 +354,47 @@ def blocked(until: datetime | None, now: datetime | None = None) -> bool:
     if until is None:
         return False
     return (now or datetime.now(timezone.utc)) < until
+
+
+#: The quota a generation mode draws on. Pauses are kept per scope, so exhausting one
+#: key's daily quota never pauses a mode that uses a different key.
+SHARED = "shared"
+_SCOPES = {LIVE: SHARED}
+
+
+def scope_for(mode_id: str) -> str | None:
+    """The quota scope of a generation mode; ``None`` for modes that never call Gemini."""
+    return _SCOPES.get(mode_id)
+
+
+@dataclass(frozen=True)
+class Pause:
+    """Established daily exhaustion of one scope's quota, for one browser session."""
+
+    until: datetime
+    key: str  # the request whose failure established it
+    failure: ApiFailure
+
+
+def pause_for(failure: ApiFailure | None, key: str) -> Pause | None:
+    """A pause only for established daily exhaustion with a computed reset; else none."""
+    if failure is None or not failure.shows_reset_time:
+        return None
+    return Pause(until=failure.resets_at, key=key, failure=failure)
+
+
+def active_pause(
+    pauses: dict[str, Pause], scope: str | None, now: datetime | None = None
+) -> Pause | None:
+    """The scope's pause if it has not reached its reset; an expired one is dropped.
+
+    Called on every script run, so the pause is re-evaluated on each interaction and ends
+    at the reset without anything having to clear it.
+    """
+    pause = pauses.get(scope) if scope else None
+    if pause is None:
+        return None
+    if blocked(pause.until, now):
+        return pause
+    del pauses[scope]
+    return None

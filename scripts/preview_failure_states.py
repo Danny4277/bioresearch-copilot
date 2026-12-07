@@ -5,7 +5,8 @@
 Review aid only: it renders ``app.views.failure_panel`` exactly as the app does, from a real
 classification of the fixture in ``tests/fixtures/gemini_errors/``, with "now" fixed at
 2026-12-06 15:30 PST and the visitor's zone at Europe/London so the reset text is
-reproducible. It never calls Gemini. ``docs/screenshots/09``–``12`` were captured from it;
+reproducible. It never calls Gemini, and every page says *Simulated error state*.
+``docs/screenshots/09-simulated-*``–``12-simulated-*`` were captured from it;
 in the app itself these panels appear after a failed Generate press.
 """
 
@@ -46,6 +47,11 @@ kind = st.query_params.get("kind", "daily")
 folder, name = CASES.get(kind, CASES["daily"])
 failure = classify(FixtureError(json.loads((FIXTURES / folder / name).read_text())), now=NOW)
 views.header()
-st.caption(f"Review gallery · fixture {folder}/{name} · now fixed at {NOW:%Y-%m-%d %H:%M %Z}")
+st.info(
+    f"**Simulated error state.** Rendered from the {folder} test fixture `{name}`, not from "
+    f'a live Gemini request; "now" is fixed at {NOW:%Y-%m-%d %H:%M %Z} and the visitor\'s '
+    "zone at Europe/London.",
+    icon=":material/science:",
+)
 notice = access.quota_notice(failure, hosted=True, browser_tz="Europe/London")
 views.failure_panel(notice, True, lambda: None)

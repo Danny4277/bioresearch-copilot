@@ -12,7 +12,9 @@ Notable changes to BioResearch Copilot. The format follows
   (shown as coming soon, with no key field) and install locally — and a failure panel
   that distinguishes established daily exhaustion, temporary rate limits, unidentified
   quota errors and rejected keys, with links to Google AI Studio and the GitHub
-  quickstart. See [`docs/step2-access-modes.md`](docs/step2-access-modes.md).
+  quickstart. After established daily exhaustion, Generate is paused in that browser
+  session for the affected quota scope only, until the midnight-Pacific reset. See
+  [`docs/step2-access-modes.md`](docs/step2-access-modes.md).
 - v0.1.1 Step 1: Gemini errors classified from the google.rpc envelope, one bounded
   retry policy, allowlisted error messages. See
   [`docs/step1-quota-classifier.md`](docs/step1-quota-classifier.md).

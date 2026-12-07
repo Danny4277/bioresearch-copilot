@@ -66,7 +66,19 @@ the report tabs, in the existing warning/error styles.
 - **After established daily exhaustion, Generate is paused for that browser session**
   until the reset, so a visitor cannot send requests that are certain to fail. This is a
   session-scoped convenience, not a usage limit: the process-wide budget, concurrency
-  limit and kill switch are Step 4.
+  limit and kill switch are Step 4. The pause:
+  - is created only by `access.pause_for`, which returns one only for established daily
+    exhaustion with a computed reset — rate limits, unknown quota errors and every other
+    failure never pause;
+  - belongs to the **quota scope** of the mode that failed (`access.scope_for`: the live
+    mode draws on the `shared` scope; the example, personal and install modes have none),
+    so it disables only that mode's Generate and suggestion buttons;
+  - lasts until exactly the scheduled midnight-Pacific reset, and is re-evaluated by
+    `access.active_pause` on every script run, which drops it once the reset has passed;
+  - is neither cleared nor extended by switching modes or clearing the report list; a reset
+    that passes while the visitor is in another mode ends it on their return;
+  - leaves the failed report, its tabs and both downloads, the historical example and the
+    install instructions available.
 
 Every panel ends with the same **other ways to continue**: create a key in
 [Google AI Studio](https://aistudio.google.com/apikey); *use your own key in this app —
@@ -86,19 +98,26 @@ and belongs to that session alone.
 - [08 — Install locally](screenshots/08-install-locally.png)
 - [13 — Hosted overview with the four mode cards](screenshots/13-hosted-overview.png)
 
-The four failure panels were captured from `scripts/preview_failure_states.py`, which
-renders the real `views.failure_panel` from a real classification of each committed
-fixture with "now" fixed at 2026-12-06 15:30 PST and the visitor in Europe/London. In the
-app they appear after a failed Generate press, which these captures did not make:
+### Simulated error states
 
-- [09 — Daily exhaustion](screenshots/09-daily-quota.png) (synthetic fixture)
-- [10 — Temporary rate limit](screenshots/10-rate-limit.png) (synthetic fixture)
-- [11 — Unknown quota error](screenshots/11-unknown-quota.png) (synthetic fixture)
-- [12 — Authentication failure](screenshots/12-auth-failure.png) (real fixture)
+The four failure panels below are **simulated error states**, not captures of failed live
+requests. No Gemini request was made for them and no quota was used. They come from
+`scripts/preview_failure_states.py`, which renders the real `views.failure_panel` from a
+real classification of each committed fixture, with "now" fixed at 2026-12-06 15:30 PST and
+the visitor in Europe/London. Each image says *Simulated error state* at the top and names
+its fixture, and each file name carries `simulated`. Three of the fixtures are synthetic
+(hand-written from documented structures); the authentication one is a real response
+captured without a working key. In the app these panels appear after a failed Generate
+press.
+
+- [09 — Daily exhaustion (simulated)](screenshots/09-simulated-daily-quota.png), synthetic fixture
+- [10 — Temporary rate limit (simulated)](screenshots/10-simulated-rate-limit.png), synthetic fixture
+- [11 — Unknown quota error (simulated)](screenshots/11-simulated-unknown-quota.png), synthetic fixture
+- [12 — Authentication failure (simulated)](screenshots/12-simulated-auth-failure.png), real fixture
 
 ## Tests
 
-`tests/test_access.py` (36). The notice rules on pure functions — every kind, hosted and
+`tests/test_access.py` (52). The notice rules on pure functions — every kind, hosted and
 local wording, the browser-zone fallbacks, the no-digit check for unknown errors, the
 reset-only-for-daily sweep, and that canary text in `ApiFailure.detail` never reaches a
 notice. Then the real Streamlit script under `AppTest`, with a `GeminiProvider` whose fake
@@ -108,9 +127,14 @@ makes exactly one request, pauses Generate and the suggestion buttons, survives 
 without duplicating the panel, and un-pauses once the reset has passed; a rate limit shows
 39 seconds and does not pause; an unknown quota error shows no time; authentication
 failures differ hosted and local; and no canary from a leaky error body appears anywhere on
-the page.
+the page. The pause has its own tests: only established daily exhaustion creates one (every
+other fixture is swept); it covers only the live mode's scope; it ends exactly at the
+Pacific midnight reset and is dropped on the next run after it; temporary and unknown
+quota errors leave Generate enabled; mode switches and clearing the report list neither
+clear nor extend it; and while paused, the failed report with both downloads, the example
+and the install instructions stay available without another Gemini call.
 
-178 tests pass in total, with the mocked-transport tests required in CI.
+194 tests pass in total, with the mocked-transport tests required in CI.
 
 ## Not in Step 2
 

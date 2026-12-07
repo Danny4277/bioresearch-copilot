@@ -52,8 +52,7 @@ state.setdefault("question_text", DEFAULT_QUESTION)
 state.setdefault("question_nonce", 0)  # bumped to re-seed the input with a suggestion
 state.setdefault("show_intro", True)
 state.setdefault("failures", {})  # request key -> (ApiFailure | None, allowlisted message)
-state.setdefault("blocked_until", None)  # established daily exhaustion, this session only
-state.setdefault("block_key", None)
+state.setdefault("pauses", {})  # quota scope -> access.Pause, this session only
 
 params = st.query_params
 
@@ -159,7 +158,7 @@ views.how_it_works(expanded=not showing_report and not focused)
 views.prediction_banner(MYC_K562_CONTEXT, provenance)
 
 
-def generate(question: str, settings: dict, key: str) -> None:
+def generate(question: str, settings: dict, key: str, scope: str) -> None:
     """Run the existing pipeline once and keep the report in the session."""
     try:
         # Per request, so a failure recorded here belongs to this session only.
@@ -213,9 +212,9 @@ def generate(question: str, settings: dict, key: str) -> None:
     state.show_intro = False
     if report.status == "llm_error":
         state.failures[key] = (llm.failure, llm.error_message)
-        failure = llm.failure
-        if failure is not None and failure.shows_reset_time:
-            state.blocked_until, state.block_key = failure.resets_at, key
+        pause = access.pause_for(llm.failure, key)
+        if pause is not None:  # established daily exhaustion only
+            state.pauses[scope] = pause
             st.rerun()  # redraw with Generate paused; the report is kept, nothing is re-sent
 
 
@@ -234,14 +233,15 @@ if mode == EXAMPLE:
 elif focused:
     report = None  # their panel is drawn above; no report tabs in these modes
 else:
-    paused = access.blocked(state.blocked_until)
-    if not paused:
-        state.blocked_until = None
+    # Re-evaluated on every run: the pause covers this mode's quota scope only and ends at
+    # the scheduled reset. Other modes, existing reports and downloads stay available.
+    scope = access.scope_for(mode)
+    pause = access.active_pause(state.pauses, scope)
+    paused = pause is not None
     for problem in status.problems:
         st.warning(problem, icon=":material/key_off:")
-    if paused and state.current != state.block_key:
-        failure, message = state.failures[state.block_key]
-        notice = access.quota_notice(failure, hosted=HOSTED, browser_tz=browser_timezone())
+    if paused and state.current != pause.key:
+        notice = access.quota_notice(pause.failure, hosted=HOSTED, browser_tz=browser_timezone())
         views.failure_panel(notice, HOSTED, open_example)
     st.markdown("**Suggested questions**")
     st.caption("These fill in the box below. Nothing is sent until you press Generate report.")
@@ -276,7 +276,7 @@ else:
             state.current = key
             st.toast("Showing the report already generated for this question and settings.")
         else:
-            generate(question.strip(), settings, key)
+            generate(question.strip(), settings, key, scope)
     elif submitted:
         st.warning("Enter a research question first.")
     report = state.reports.get(state.current) if state.current else None
