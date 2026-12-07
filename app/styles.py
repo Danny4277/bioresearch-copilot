@@ -30,6 +30,12 @@ CSS = f"""
   background: rgba(255, 255, 255, 0.08);
 }}
 section.main h2, section.main h3 {{ letter-spacing: -0.01em; }}
+/* Primary buttons are the white accent; Streamlit draws their label white too, which made
+   an enabled "Generate report" unreadable. Deep-blue ink on the white accent instead. */
+button[kind="primary"]:not(:disabled), button[kind="primaryFormSubmit"]:not(:disabled),
+button[kind="primary"]:not(:disabled) *, button[kind="primaryFormSubmit"]:not(:disabled) * {{
+  color: {SURFACE} !important;
+}}
 /* Altair draws on its own canvas: keep it on the page's deep blue. */
 .stVegaLiteChart, .stVegaLiteChart canvas {{ background: {SURFACE} !important; }}
 </style>

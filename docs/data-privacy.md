@@ -92,5 +92,29 @@ public REST API, which Europe PMC provides for automated access
 - Saving newly retrieved papers into `data/index` is **off by default** in the app and
   also git-ignored.
 - No telemetry: `.streamlit/config.toml` sets `gatherUsageStats = false`.
-- API keys are read from the environment by the SDK. The app never asks for a key, never
-  displays one, and no key appears in a report, an export or a log.
+- The server's own key is read from the environment by the SDK. No key — the server's or
+  a personal one — appears in a report, an export, its provenance or a log.
+
+## Personal API keys
+
+The **Personal API key** mode asks for your own Gemini key, in a masked field. What
+happens to it:
+
+- **It is transmitted to the server hosting the app.** Your browser sends it to the
+  Streamlit server, which sends it to Google with each report you generate. On a hosted
+  copy that server is not your machine; on a local install it is.
+- **It is held in that browser session's memory only**, in Streamlit's per-session state,
+  wrapped so that printing or serialising the session cannot show it. It is not written to
+  disk, to the environment, to a log, to any cache shared between sessions, or into a
+  report, its provenance or an export. A report records only `key_source: "personal"` in
+  its generation settings — the fact, not the key.
+- **Each report builds its own Gemini client** from the key and drops it when the request
+  ends. Nothing made with your key is reused for another visitor or for the shared-key mode.
+- **It is gone** when you press *Remove key*, when Google rejects it (the app removes a
+  rejected key itself), or when the session ends.
+- **Your own project's terms and billing apply.** Requests made with your key are governed
+  by Google's Gemini API data-use terms for your key's project, summarised above — unpaid
+  and paid use differ — and count against your project's quota and, if billing is enabled
+  on it, its costs. You are responsible for that project's billing configuration.
+- **No fallback.** If your key fails for any reason, the report fails; it is never retried
+  with the shared key.

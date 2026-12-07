@@ -86,6 +86,9 @@ class PipelineConfig:
     temperature: float | None = None
     max_output_tokens: int | None = 8192
     max_attempts: int = 2  # extra attempts only after invalid structured output
+    #: Which key wrote the report, recorded in its generation settings: "shared" (the key
+    #: configured on the server) or "personal" (a visitor's own). The fact, never the key.
+    key_source: str | None = None
 
 
 def _sanitize(text: str) -> str:
@@ -228,7 +231,8 @@ def run_research(
             "k": config.k,
             "max_abstract_chars": config.max_abstract_chars,
             "decoded_lfc_in_prompt": False,
-        },
+        }
+        | ({"key_source": config.key_source} if config.key_source else {}),
     )
 
     llm_report: LLMReport | None = None

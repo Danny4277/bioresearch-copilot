@@ -123,7 +123,11 @@ trust boundaries and the request-flow diagram: [docs/architecture.md](docs/archi
   When it fails, the app says which failure it was: established daily exhaustion (with the
   next midnight-Pacific reset), a temporary rate limit (with Gemini's stated delay, if it
   gave one), an unidentified quota error (with no time), or a rejected key.
-- **Personal API key (coming soon)** — shown, not yet available: there is no key field.
+- **Personal API key** — your own Gemini key in a masked field, held for that browser
+  session only and used for that session's requests alone, with its own quota state and no
+  fallback to the shared key. The key is sent to the server hosting the app; your own
+  project's Google terms and billing apply. See
+  [docs/step3-personal-keys.md](docs/step3-personal-keys.md).
 - **Install locally** — the quickstart below, inside the app.
 - **Tabs** — Report (evidence by label, interpretations, hypotheses, limitations,
   downloads), Publications (cards with links, scores and verified quotes), Prediction
@@ -140,7 +144,8 @@ Screenshots (1440 x 1620, captured 2026-12-05 on the v0.1.0 interface):
 | [Provenance tab](docs/screenshots/05-provenance.png) | [Live mode, no key set](docs/screenshots/06-live-mode.png) |
 
 v0.1.1 access modes and failure panels (captured 2026-12-06): see
-[docs/step2-access-modes.md](docs/step2-access-modes.md#screenshots).
+[docs/step2-access-modes.md](docs/step2-access-modes.md#screenshots) and, for personal keys,
+[docs/step3-personal-keys.md](docs/step3-personal-keys.md).
 
 Earlier captures of the first live Gemini run are kept with that write-up:
 [live report](docs/screenshots/live_report_top.png),

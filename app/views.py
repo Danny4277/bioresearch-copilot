@@ -486,27 +486,33 @@ def provenance_tab(report: ResearchReport) -> None:
 # ----------------------------------------------------------------------------- access modes
 
 
-def _alternatives(hosted: bool, on_example) -> None:
-    """The other ways in. Always offered after a failure and in the non-live modes."""
+_ACTION_ICONS = {access.EXAMPLE: ":material/history:", access.PERSONAL: ":material/key:"}
+
+
+def _alternatives(hosted: bool, on_switch, mode: str | None = None) -> None:
+    """The other ways in. Always offered after a failure and in the non-live modes.
+
+    ``on_switch(mode_id)`` changes the app's mode; it is the only thing an in-app option
+    does, so none of them sends a request.
+    """
     st.markdown("**Other ways to continue**")
-    for alt_ in access.alternatives(hosted):
+    for alt_ in access.alternatives(hosted, mode):
         with st.container(border=True):
             if alt_.url:
                 st.markdown(f"[{alt_.label}]({alt_.url}) — {alt_.detail}")
-            elif alt_.available:
+            else:
                 left, right = st.columns([1, 3], vertical_alignment="center")
                 left.button(
                     alt_.label,
-                    icon=":material/history:",
-                    on_click=on_example,
-                    key=f"alt_example_{alt_.label}",
+                    icon=_ACTION_ICONS.get(alt_.action),
+                    on_click=on_switch,
+                    args=(alt_.action,),
+                    key=f"alt_{alt_.action}",
                 )
                 right.markdown(alt_.detail)
-            else:
-                st.markdown(f":material/schedule: **{alt_.label}** — {alt_.detail}")
 
 
-def failure_panel(notice: access.Notice, hosted: bool, on_example) -> None:
+def failure_panel(notice: access.Notice, hosted: bool, on_switch, mode: str | None = None) -> None:
     """A failed live report: what happened, when to retry if known, and what else to do."""
     show = st.warning if notice.severity == "warning" else st.error
     icon = ":material/hourglass_top:" if notice.kind in ("daily_quota", "rate_limit") else None
@@ -515,13 +521,61 @@ def failure_panel(notice: access.Notice, hosted: bool, on_example) -> None:
     show("\n\n".join(lines), icon=icon or ":material/error:")
     if notice.caveat:
         st.caption(f"{notice.caveat} [Gemini rate limits]({access.RATE_LIMITS_URL})")
-    _alternatives(hosted, on_example)
+    _alternatives(hosted, on_switch, mode)
 
 
-def personal_key_panel(hosted: bool, on_example) -> None:
-    st.info(access.PERSONAL_UNAVAILABLE, icon=":material/key_off:")
-    st.caption(access.PERSONAL_FUTURE_DISCLOSURE)
-    _alternatives(hosted, on_example)
+def personal_key_panel(*, has_key: bool, problems: list[str], form_nonce: int, on_remove):
+    """The personal-key field, its instructions and disclosure, or the key's status.
+
+    Returns the raw text submitted this run, or ``None``. The field is a password input in
+    a form that clears itself on submit, so the value is not kept in the widget's state;
+    the caller validates it and holds it as an ``access.PersonalKey``.
+    """
+    st.markdown(access.PERSONAL_INTRO)
+    if problems:
+        st.warning(access.PERSONAL_NOT_READY, icon=":material/key_off:")
+        for problem in problems:
+            st.caption(problem)
+        return None
+    if has_key:
+        c1, c2 = st.columns([3, 1], vertical_alignment="center")
+        c1.success(
+            "A personal API key is set for this browser session. Reports below use it, and "
+            "only it.",
+            icon=":material/key:",
+        )
+        c2.button(
+            "Remove key",
+            icon=":material/key_off:",
+            on_click=on_remove,
+            key="remove_personal_key",
+            help="Forget the key in this session now. It is not stored anywhere else.",
+        )
+        st.caption(
+            f"[Google's Gemini API terms]({access.GEMINI_TERMS_URL}) · "
+            f"[What this app sends, and to whom]({access.DATA_PRIVACY_URL})"
+        )
+        return None
+    with st.expander("How to get a key in Google AI Studio", icon=":material/help:"):
+        st.markdown(access.PERSONAL_KEY_STEPS)
+    st.info(access.PERSONAL_DISCLOSURE, icon=":material/shield:")
+    st.caption(
+        f"[Google's Gemini API terms]({access.GEMINI_TERMS_URL}) · "
+        f"[What this app sends, and to whom]({access.DATA_PRIVACY_URL})"
+    )
+    with st.form(f"personal_key_form_{form_nonce}", clear_on_submit=True):
+        value = st.text_input(
+            "Your Gemini API key",
+            type="password",
+            key=f"personal_key_input_{form_nonce}",
+            placeholder="Paste your key",
+            autocomplete="off",
+            help="Masked. Held in this browser session only; remove it at any time.",
+        )
+        submitted = st.form_submit_button(
+            "Use this key for this session", icon=":material/key:", type="primary"
+        )
+    return value if submitted else None
 
 
 def local_install_panel() -> None:

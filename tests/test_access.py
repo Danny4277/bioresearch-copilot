@@ -60,10 +60,11 @@ def text(notice):
 # ----------------------------------------------------------------------------- modes
 
 
-def test_four_modes_and_only_personal_is_unavailable():
+def test_four_modes_all_available():
     assert access.MODE_IDS == ("example", "live", "personal", "local")
-    assert [m.id for m in access.MODES if not m.available] == ["personal"]
-    assert "coming soon" in access.mode_label("personal", hosted=False).lower()
+    assert all(m.available for m in access.MODES)
+    assert access.mode_label("personal", hosted=False) == "Personal API key"
+    assert "coming soon" not in access.mode_label("personal", hosted=True).lower()
 
 
 def test_hosted_flag_changes_only_the_live_label():
@@ -83,9 +84,15 @@ def test_alternatives_always_offer_the_four_ways_in():
     alts = access.alternatives(hosted=True)
     urls = {a.url for a in alts if a.url}
     assert access.AI_STUDIO_KEY_URL in urls and access.QUICKSTART_URL in urls
-    assert any("historical example" in a.label.lower() and a.available for a in alts)
+    assert any(a.action == "example" for a in alts)
     personal = [a for a in alts if "own key" in a.label]
-    assert personal and not personal[0].available and personal[0].url is None
+    assert personal and personal[0].action == "personal" and personal[0].url is None
+
+
+def test_a_failed_personal_key_is_never_pointed_at_the_shared_key():
+    alts = access.alternatives(hosted=True, mode="personal")
+    assert not any(a.action in ("personal", "live") for a in alts)
+    assert not any("shared" in (a.label + a.detail).lower() for a in alts)
 
 
 def test_links_point_where_they_say():
@@ -218,10 +225,14 @@ def test_failure_recorder_keeps_the_classification_and_reraises():
     assert recorder.error_message.startswith("Gemini API error 429: ")
 
 
-def test_personal_mode_copy_has_no_key_field_and_discloses_the_future_terms():
-    assert "not available yet" in access.PERSONAL_UNAVAILABLE.lower()
-    assert "transmitted to the server" in access.PERSONAL_FUTURE_DISCLOSURE
-    assert "billing" in access.PERSONAL_FUTURE_DISCLOSURE
+def test_personal_mode_discloses_transmission_terms_and_billing():
+    d = access.PERSONAL_DISCLOSURE
+    assert "transmitted to the server hosting this app" in d
+    assert "Google's Gemini API data-use terms" in d
+    assert "responsible for your own project's billing configuration and any costs" in d
+    assert "never logged, written to disk, cached across sessions" in d
+    assert access.AI_STUDIO_KEY_URL in access.PERSONAL_KEY_STEPS
+    assert access.GEMINI_TERMS_URL == "https://aistudio.google.com/docs/terms"
 
 
 # ----------------------------------------------------------------------------- the app
@@ -242,17 +253,17 @@ def all_text(at) -> str:
     return "\n".join(parts)
 
 
-def test_personal_mode_is_marked_unavailable_and_has_no_key_field(app_test, monkeypatch):
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+def test_personal_mode_offers_no_field_when_the_server_cannot_complete_a_report(
+    app_test, monkeypatch, tmp_path
+):
+    monkeypatch.setenv("BIOCOPILOT_INDEX", str(tmp_path / "no-index"))
     at = app_test()
     at.query_params["mode"] = "personal"
     at.run()
     assert not at.exception
-    assert any("not available yet" in i.value for i in at.info)
-    assert not at.text_input  # no key field of any kind
+    assert any("cannot complete a live report" in w.value for w in at.warning)
+    assert not at.text_input  # Plan C: no field when a report cannot be completed
     assert not at.tabs
-    page = all_text(at)
-    assert access.AI_STUDIO_KEY_URL in page and access.QUICKSTART_URL in page
 
 
 def test_local_mode_shows_the_quickstart(app_test, monkeypatch):
@@ -267,14 +278,18 @@ def test_local_mode_shows_the_quickstart(app_test, monkeypatch):
     assert at.session_state.generation_count == 0
 
 
-def test_the_example_alternative_switches_mode(app_test, monkeypatch):
-    at = app_test()
-    at.query_params["mode"] = "personal"
+def test_the_in_app_alternatives_switch_mode(app_test, monkeypatch, hashing_index):
+    error = fixture_error("synthetic", "429-bare.json")
+    at, models = failing_live_app(app_test, monkeypatch, hashing_index, error)
+    next(b for b in at.button if b.label == "Use your own key in this app").click().run()
+    assert not at.exception
+    assert at.session_state.mode == "personal"
+    at.session_state.mode = "live"
     at.run()
     next(b for b in at.button if b.label == "Open the historical example").click().run()
-    assert not at.exception
     assert at.session_state.mode == "example"
     assert [t.label for t in at.tabs] == ["Report", "Publications", "Prediction", "Provenance"]
+    assert len(models.calls) == 1  # switching never sends anything
 
 
 def failing_live_app(app_test, monkeypatch, hashing_index, error, hosted=True):
@@ -342,7 +357,7 @@ def test_daily_exhaustion_shows_the_reset_and_pauses_generation(
     assert all(b.disabled for b in at.get("button") if (b.key or "").startswith("suggest_"))
     page = all_text(at)
     assert access.AI_STUDIO_KEY_URL in page and access.QUICKSTART_URL in page
-    assert "Use your own key in this app" in page and "not available yet" in page
+    assert "Use your own key in this app" in page
 
     at.run()  # still paused on a rerun, and the report's own panel is not duplicated
     assert generate_button(at).disabled
@@ -431,12 +446,13 @@ def test_the_pause_lasts_exactly_until_the_scheduled_pacific_reset(
 
 def test_the_pause_covers_only_the_mode_whose_quota_ran_out():
     assert access.scope_for("live") == access.SHARED
-    for mode in ("example", "personal", "local"):
+    assert access.scope_for("personal") == access.PERSONAL_SCOPE != access.SHARED
+    for mode in ("example", "local"):
         assert access.scope_for(mode) is None  # never calls Gemini, never paused
     daily = failure("synthetic", "429-daily-quota-failure.json")
     pauses = {access.SHARED: access.pause_for(daily, "k")}
     assert access.active_pause(pauses, access.SHARED, now=NOW) is not None
-    assert access.active_pause(pauses, "personal", now=NOW) is None
+    assert access.active_pause(pauses, access.PERSONAL_SCOPE, now=NOW) is None
     assert access.active_pause(pauses, None, now=NOW) is None
 
 
@@ -485,8 +501,9 @@ def test_while_paused_the_report_downloads_example_and_install_stay_available(
     assert not any("quota is used up" in w.value for w in at.warning)
     switch(at, "local")
     assert any("verify_offline.py" in c.value for c in at.code)
-    switch(at, "personal")
-    assert any("not available yet" in i.value for i in at.info)
+    switch(at, "personal")  # a different quota scope: its own key form, not the pause
+    assert any(t.label == "Your Gemini API key" for t in at.text_input)
+    assert not any("quota is used up" in w.value for w in at.warning)
     assert len(models.calls) == 1  # none of that called Gemini
 
 

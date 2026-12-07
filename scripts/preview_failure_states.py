@@ -54,4 +54,4 @@ st.info(
     icon=":material/science:",
 )
 notice = access.quota_notice(failure, hosted=True, browser_tz="Europe/London")
-views.failure_panel(notice, True, lambda: None)
+views.failure_panel(notice, True, lambda mode: None)

@@ -21,6 +21,7 @@ from src.models.llm import (
     DEFAULT_PROVIDER,
     ENV_MODEL,
     ENV_PROVIDER,
+    GeminiProvider,
     LLMProvider,
     get_provider,
 )
@@ -66,8 +67,22 @@ def embedder(model_id: str) -> Embedder:
 
 @st.cache_resource(show_spinner=False)
 def provider(name: str, model: str) -> LLMProvider:
-    # Exceptions (e.g. no API key) are not cached, so fixing the setup and retrying works.
+    """The shared provider, with the key from the server's environment. Process-wide.
+
+    Exceptions (e.g. no API key) are not cached, so fixing the setup and retrying works.
+    """
     return get_provider(name, model)
+
+
+def personal_provider(model: str, api_key: str) -> LLMProvider:
+    """A provider for **one request** made with a visitor's own key.
+
+    Deliberately not cached: ``st.cache_resource`` is shared by every session in the
+    process, and its arguments would become a cache key. The caller builds this per
+    Generate press and drops it; the key goes to this provider's own client and nowhere
+    else, and the environment is neither read nor written.
+    """
+    return GeminiProvider(model, api_key=api_key)
 
 
 @dataclass
@@ -84,6 +99,7 @@ class LiveStatus:
 
     @property
     def problems(self) -> list[str]:
+        """What stops a report with the server's own (shared) provider."""
         out = []
         if self.provider == "gemini":
             if not self.key_present:
@@ -93,6 +109,12 @@ class LiveStatus:
                 )
             if not self.sdk_installed:
                 out.append('The Gemini SDK is missing: `pip install -e ".[llm]"`.')
+        return out + self.pipeline_problems
+
+    @property
+    def pipeline_problems(self) -> list[str]:
+        """What stops retrieval, whichever key writes the report."""
+        out = []
         if not self.index_present:
             out.append(
                 f"No literature index at `{self.index_path}`. Build one with "
@@ -105,6 +127,23 @@ class LiveStatus:
     @property
     def ready(self) -> bool:
         return not self.problems
+
+    @property
+    def personal_model(self) -> str:
+        """Personal keys are Gemini keys, whatever the shared provider is configured as."""
+        return os.environ.get(ENV_MODEL) or DEFAULT_MODELS["gemini"]
+
+    @property
+    def personal_problems(self) -> list[str]:
+        """What stops a personal-key report here. The shared key is irrelevant to it."""
+        out = []
+        if not self.sdk_installed:
+            out.append('The Gemini SDK is missing: `pip install -e ".[llm]"`.')
+        return out + self.pipeline_problems
+
+    @property
+    def personal_ready(self) -> bool:
+        return not self.personal_problems
 
 
 def live_status() -> LiveStatus:
