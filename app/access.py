@@ -11,15 +11,17 @@ The wording follows two rules from ``src.models.api_errors``:
 Messages are built from fixed text and parsed numbers only; ``ApiFailure.detail`` (the
 upstream text) is never read here.
 
-Personal API keys are **not implemented**. The personal-key mode exists so visitors can
-see it is coming and what to do meanwhile; it has no input field and no key plumbing.
+Personal API keys (Step 3) live only in this session's ``st.session_state``, wrapped in
+:class:`PersonalKey` so that printing, logging or serialising the session never shows the
+value. The provider that uses one is built for a single request and dropped; it never
+enters ``st.cache_resource``, the environment, a log, a report or an export.
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Any
 
@@ -32,6 +34,8 @@ ENV_HOSTED = "BIOCOPILOT_HOSTED"
 AI_STUDIO_KEY_URL = "https://aistudio.google.com/apikey"
 QUICKSTART_URL = f"{REPO_URL}#quickstart"
 RATE_LIMITS_URL = "https://ai.google.dev/gemini-api/docs/rate-limits"
+GEMINI_TERMS_URL = "https://aistudio.google.com/docs/terms"
+DATA_PRIVACY_URL = f"{REPO_URL}/blob/main/docs/data-privacy.md"
 
 EXAMPLE, LIVE, PERSONAL, LOCAL = "example", "live", "personal", "local"
 
@@ -65,10 +69,13 @@ MODES: tuple[AccessMode, ...] = (
     ),
     AccessMode(
         id=PERSONAL,
-        label="Personal API key (coming soon)",
-        hosted_label="Personal API key (coming soon)",
-        available=False,
-        summary="Not available yet. Arrives in a later update.",
+        label="Personal API key",
+        hosted_label="Personal API key",
+        available=True,
+        summary=(
+            "Your question, written by Gemini with your own API key, held for this browser "
+            "session only. Its quota is your project's, separate from the shared key."
+        ),
     ),
     AccessMode(
         id=LOCAL,
@@ -99,17 +106,105 @@ def mode_from_param(value: str | None) -> str:
     return value if value in MODE_IDS else EXAMPLE
 
 
-PERSONAL_UNAVAILABLE = (
-    "**Personal API keys are not available yet.** Entering your own Gemini key here will "
-    "come in a later update, together with the safeguards it needs: the key held for your "
-    "session only, never logged, stored, cached or written into a report. There is no key "
-    "field in this version, so nothing you type here is sent anywhere."
+PERSONAL_INTRO = (
+    "Use your own Gemini API key for live reports. Requests made with it count against your "
+    "own Google project's quota, not the shared free-tier key, and a failure with your key "
+    "never falls back to the shared one."
 )
-PERSONAL_FUTURE_DISCLOSURE = (
-    "When it arrives, a key you enter will be transmitted to the server hosting this app "
-    "for the requests you make, and your own Google project's billing configuration will "
-    "apply to them."
+PERSONAL_KEY_STEPS = (
+    f"1. Open [Google AI Studio]({AI_STUDIO_KEY_URL}) and sign in with your Google account.\n"
+    "2. Choose **Create API key** and pick, or create, a Google Cloud project for it.\n"
+    "3. Copy the key and paste it below. A project without a billing account stays on the "
+    "free tier."
 )
+#: Shown beside the field, before a key is entered. Each sentence is a test assertion.
+PERSONAL_DISCLOSURE = (
+    "**Before you enter a key.** Your key is **transmitted to the server hosting this app** "
+    "and sent from there to Google with each report you generate. It is held in this "
+    "browser session's memory only: never logged, written to disk, cached across sessions, "
+    "or placed in a report, its provenance or an export, and it is gone when you remove it "
+    "or close the session. Your question and the retrieved abstracts go to Google under "
+    "**Google's Gemini API data-use terms** for your key's project, which differ between "
+    "unpaid and paid use. **You are responsible for your own project's billing "
+    "configuration and any costs** — whether the key is free-tier or paid is decided in "
+    "your Google project, not by this app. Whatever the key, **do not submit patient "
+    "information, confidential research or unpublished sensitive data**."
+)
+PERSONAL_NOT_READY = (
+    "This server cannot complete a live report at the moment (see below), so a personal key "
+    "could not be used here. Nothing has been asked for or sent."
+)
+
+#: Prefix of the key field's widget keys (the suffix is a nonce bumped on every change).
+KEY_WIDGET_PREFIX = "personal_key_input_"
+
+
+def key_source(mode_id: str, hosted: bool) -> str:
+    """What a report records about the key that wrote it — the kind, never the value.
+
+    ``personal``: a visitor's own key. ``shared``: the hosted app's shared free-tier key.
+    ``local_environment``: the key in the environment of a local install, which belongs to
+    whoever started it and must not be described as the hosted shared key.
+    """
+    if mode_id == PERSONAL:
+        return "personal"
+    return "shared" if hosted else "local_environment"
+
+
+#: Longest string accepted as a key. Real keys are far shorter; this only bounds input.
+MAX_KEY_LENGTH = 200
+
+
+class PersonalKey:
+    """A personal API key, held for one browser session.
+
+    The value is reachable only through :meth:`reveal`, which is called once per request
+    to build that request's provider. ``repr``/``str`` never show it, so a session-state
+    dump or a log line that formats this object cannot leak it, and it refuses to be
+    pickled, so it cannot be written to disk or into a cross-session cache by accident.
+    """
+
+    __slots__ = ("_value",)
+
+    def __init__(self, value: str):
+        self._value = value
+
+    def reveal(self) -> str:
+        return self._value
+
+    def __repr__(self) -> str:
+        return "PersonalKey(<hidden>)"
+
+    __str__ = __repr__
+
+    def __reduce__(self):
+        raise TypeError("a personal API key is session-only and cannot be serialised")
+
+    def __eq__(self, other: object) -> bool:  # identity only: never compare secrets
+        return self is other
+
+    __hash__ = object.__hash__
+
+
+def check_key(value: str | None) -> tuple[PersonalKey | None, str | None]:
+    """A cleaned key, or a message saying why the input cannot be a key.
+
+    Only the shape is checked, so obvious paste mistakes are caught before any request;
+    whether Google accepts the key is learnt from the first report. Messages never echo
+    the input.
+    """
+    cleaned = (value or "").strip()
+    if not cleaned:
+        return None, "Paste a Gemini API key first."
+    if len(cleaned) > MAX_KEY_LENGTH:
+        return None, "That is too long to be a Gemini API key. Nothing was stored."
+    if any(c.isspace() for c in cleaned) or not cleaned.isascii() or not cleaned.isprintable():
+        return None, (
+            "That does not look like a Gemini API key: keys contain no spaces or line "
+            "breaks. Nothing was stored."
+        )
+    return PersonalKey(cleaned), None
+
 
 LOCAL_INSTALL_INTRO = (
     "Run BioResearch Copilot on your own machine with your own free Gemini API key. The "
@@ -137,24 +232,32 @@ LOCAL_KEY_NOTE = (
 class Alternative:
     label: str
     detail: str
-    url: str | None = None  # None: an in-app action or an unavailable option
-    available: bool = True
+    url: str | None = None
+    action: str | None = None  # an in-app mode to switch to, when there is no url
 
 
-def alternatives(hosted: bool) -> tuple[Alternative, ...]:
-    """The other ways in, offered with every failure."""
-    return (
+def alternatives(hosted: bool, mode: str | None = None) -> tuple[Alternative, ...]:
+    """The other ways in, offered with every failure.
+
+    In the personal-key mode the shared key is deliberately **not** offered: a failed
+    personal key never leads, automatically or by suggestion, to the shared quota.
+    """
+    out = [
         Alternative(
             "Create a free Gemini API key",
-            "In Google AI Studio, for a local install of this app.",
+            "In Google AI Studio, for this app's personal-key mode or a local install.",
             AI_STUDIO_KEY_URL,
         ),
-        Alternative(
-            "Use your own key in this app",
-            "Coming in a later update; not available yet.",
-            None,
-            available=False,
-        ),
+    ]
+    if mode != PERSONAL:
+        out.append(
+            Alternative(
+                "Use your own key in this app",
+                "Its quota is your own project's, separate from the shared key.",
+                action=PERSONAL,
+            )
+        )
+    out += [
         Alternative(
             "Install locally",
             "The GitHub quickstart: clone, install, set GEMINI_API_KEY, run.",
@@ -163,9 +266,10 @@ def alternatives(hosted: bool) -> tuple[Alternative, ...]:
         Alternative(
             "Open the historical example",
             "A complete recorded report. No API key, no waiting.",
-            None,
+            action=EXAMPLE,
         ),
-    )
+    ]
+    return tuple(out)
 
 
 @dataclass(frozen=True)
@@ -203,20 +307,25 @@ def _seconds(value: float) -> str:
     return f"{n} second{'s' if n != 1 else ''}"
 
 
-def quota_notice(
+def _quota_notice(
     failure: ApiFailure | None,
     *,
     hosted: bool,
     browser_tz: str | None = None,
     message: str | None = None,
+    personal: bool = False,
 ) -> Notice:
     """What to tell the user after a failed live report.
 
     ``failure`` is the classification from ``LLMError.failure``; ``None`` means the error
     did not come from the Gemini API (empty response, missing SDK, …) and ``message``, the
-    already allowlisted ``LLMError`` text, is shown as it is.
+    already allowlisted ``LLMError`` text, is shown as it is. ``personal`` marks a request
+    made with the visitor's own key, which has its own quota and its own wording.
     """
-    whose = "the shared free-tier key" if hosted else "your Gemini API key"
+    if personal:
+        whose = "your personal API key"
+    else:
+        whose = "the shared free-tier key" if hosted else "your Gemini API key"
     if failure is None:
         return Notice(
             kind="other",
@@ -229,7 +338,7 @@ def quota_notice(
     if kind == "daily_quota":
         title = (
             "Today's shared free-tier Gemini quota is used up"
-            if hosted
+            if hosted and not personal
             else "The daily Gemini quota for your key's project is used up"
         )
         if failure.shows_reset_time:
@@ -296,6 +405,17 @@ def quota_notice(
         )
 
     if kind == "auth":
+        if personal:
+            return Notice(
+                kind=kind,
+                severity="error",
+                title="Your personal API key was rejected",
+                body=(
+                    "Google did not accept the key you entered, so it has been removed from "
+                    "this session. Check or create a key in Google AI Studio and enter it "
+                    "again."
+                ),
+            )
         body = (
             "The API key configured on this server was rejected. This is a problem with the "
             "app's setup, not with your question."
@@ -318,12 +438,52 @@ def quota_notice(
         "timeout": "The Gemini request timed out",
         "network": "The Gemini request could not be sent",
     }
+    body = failure.message
     return Notice(
         kind=kind,
         severity="warning" if failure.retryable else "error",
         title=titles.get(kind, "The report could not be generated"),
-        body=failure.message,
+        body=body,
     )
+
+
+NO_FALLBACK = "The shared key was not used instead."
+
+
+def quota_notice(
+    failure: ApiFailure | None,
+    *,
+    hosted: bool,
+    browser_tz: str | None = None,
+    message: str | None = None,
+    personal: bool = False,
+) -> Notice:
+    """What to tell the user after a failed live report (see ``_quota_notice``).
+
+    For a personal key every notice says the shared key was not used instead, and a daily
+    pause says how it ends early: it belongs to the key's project, so a different key
+    starts fresh.
+    """
+    notice = _quota_notice(
+        failure, hosted=hosted, browser_tz=browser_tz, message=message, personal=personal
+    )
+    if not personal:
+        return notice
+    body = notice.body
+    if notice.blocks_until is not None:
+        body += " Removing this key or entering a different one ends the pause."
+    if NO_FALLBACK not in body:
+        body += f" {NO_FALLBACK}"
+    return replace(notice, body=body)
+
+
+def scrub(text: str, secret: str | None) -> str:
+    """``text`` with ``secret`` replaced, for messages built while a personal key is in use.
+
+    ``api_errors.redact`` already masks key-shaped strings; this also catches a key whose
+    shape it does not recognise.
+    """
+    return text.replace(secret, "[redacted]") if secret else text
 
 
 class FailureRecorder:
@@ -334,8 +494,11 @@ class FailureRecorder:
     request, so what it records belongs to this session alone.
     """
 
-    def __init__(self, inner: Any):
+    def __init__(self, inner: Any, secret: str | None = None):
         self._inner = inner
+        # A personal key, only to scrub it from what is recorded, whatever its shape. Held
+        # for this one request: ``forget`` drops it.
+        self._secret = secret
         self.name = getattr(inner, "name", "unknown")
         self.model_id = getattr(inner, "model_id", "unknown")
         self.failure: ApiFailure | None = None
@@ -345,9 +508,15 @@ class FailureRecorder:
         try:
             return self._inner.generate_json(**kwargs)
         except LLMError as e:
-            self.failure = e.failure
-            self.error_message = str(e)
+            failure = e.failure
+            if failure is not None and failure.detail:
+                failure = replace(failure, detail=scrub(failure.detail, self._secret))
+            self.failure = failure
+            self.error_message = scrub(str(e), self._secret)
             raise
+
+    def forget(self) -> None:
+        self._secret = None
 
 
 def blocked(until: datetime | None, now: datetime | None = None) -> bool:
@@ -359,7 +528,8 @@ def blocked(until: datetime | None, now: datetime | None = None) -> bool:
 #: The quota a generation mode draws on. Pauses are kept per scope, so exhausting one
 #: key's daily quota never pauses a mode that uses a different key.
 SHARED = "shared"
-_SCOPES = {LIVE: SHARED}
+PERSONAL_SCOPE = "personal"
+_SCOPES = {LIVE: SHARED, PERSONAL: PERSONAL_SCOPE}
 
 
 def scope_for(mode_id: str) -> str | None:

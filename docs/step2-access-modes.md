@@ -1,5 +1,10 @@
 # v0.1.1 Step 2 — access modes and the quota-exhaustion experience
 
+> **Since Step 3** the personal-key mode is available; see
+> [`step3-personal-keys.md`](step3-personal-keys.md). This page records Step 2 as merged;
+> screenshot 07 shows the Step 2 state, and 09–13 were re-captured with Step 3's
+> alternatives.
+
 Step 2 of [`hosting-plan-v0.1.1.md`](hosting-plan-v0.1.1.md), built on the Step 1
 classifier ([`step1-quota-classifier.md`](step1-quota-classifier.md)). It is interface only.
 There is no personal-key plumbing, no shared report caching, no usage counter, no

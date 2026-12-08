@@ -153,7 +153,15 @@ class GeminiProvider:
         backoff: float = 2.0,
         max_retry_delay: float = 30.0,
         sleep: Callable[[float], None] = time.sleep,
+        api_key: str | None = None,
     ):
+        """``api_key`` passes a key explicitly, for a personal key held by the caller.
+
+        It goes straight to this provider's own ``genai.Client`` and is not stored on the
+        provider, written to the environment or read from it: with an explicit key, the
+        environment's ``GEMINI_API_KEY``/``GOOGLE_API_KEY`` play no part. Without one the
+        key comes from the environment, as before.
+        """
         self.model_id = model_id
         self.max_retries = max_retries
         self.backoff = backoff
@@ -161,7 +169,18 @@ class GeminiProvider:
         self._sleep = sleep
         #: The last classified failure, for the UI. Reset on every failed call.
         self.last_failure: ApiFailure | None = None
-        if client is None:
+        #: Where the key came from: ``"explicit"`` or ``"environment"``. Never the value.
+        self.key_source = "explicit" if api_key is not None else "environment"
+        if client is None and api_key is not None:
+            if not api_key.strip():
+                raise LLMError("The API key passed to the Gemini provider is empty.")
+            try:
+                from google import genai  # optional dependency
+            except ImportError as e:
+                raise LLMError('google-genai is not installed: pip install -e ".[llm]"') from e
+            client = genai.Client(api_key=api_key, **_client_kwargs())
+            self._owns_client = True
+        elif client is None:
             if not any(os.environ.get(v) for v in API_KEY_ENV_VARS):
                 raise LLMError(
                     "No Gemini API key: set GEMINI_API_KEY in your environment "
@@ -172,7 +191,32 @@ class GeminiProvider:
             except ImportError as e:
                 raise LLMError('google-genai is not installed: pip install -e ".[llm]"') from e
             client = genai.Client(**_client_kwargs())  # reads the key from the environment
+            self._owns_client = True
         self._client = client
+
+    #: True when this provider created its client and so must close it.
+    _owns_client = False
+
+    def __repr__(self) -> str:  # never the client, which holds the key
+        return f"GeminiProvider(model_id={self.model_id!r}, key_source={self.key_source!r})"
+
+    def close(self) -> None:
+        """Close the client this provider created; drop the reference to it.
+
+        A personal-key provider is closed after its one request, on success and on every
+        failure path. Safe to call more than once; a closed provider cannot be used again.
+        """
+        client, self._client = self._client, None
+        if client is not None and self._owns_client:
+            close = getattr(client, "close", None)
+            if callable(close):
+                close()
+
+    def __enter__(self) -> GeminiProvider:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
 
     def _delay(self, attempt: int, failure: ApiFailure) -> float:
         """Seconds to wait before the next attempt.
@@ -204,6 +248,8 @@ class GeminiProvider:
         if max_output_tokens is not None:
             config["max_output_tokens"] = max_output_tokens
 
+        if self._client is None:
+            raise LLMError("This Gemini provider has been closed.")
         for attempt in range(self.max_retries + 1):
             start = time.perf_counter()
             try:
@@ -222,11 +268,13 @@ class GeminiProvider:
                     self._sleep(self._delay(attempt, failure))
                     continue
                 label = f" {failure.http_status}" if failure.http_status else ""
+                # ``from None``: the SDK exception, which may quote upstream text or a key,
+                # is not chained into tracebacks; its redacted text is in failure.detail.
                 raise LLMError(
                     f"Gemini API error{label}: {failure.message}",
                     retryable=failure.retryable and failure.kind not in NEVER_RETRY,
                     failure=failure,
-                ) from e
+                ) from None
             latency = time.perf_counter() - start
             finish = None
             candidates = getattr(resp, "candidates", None) or []
@@ -236,7 +284,7 @@ class GeminiProvider:
             try:
                 text = resp.text
             except Exception as e:  # e.g. blocked response with no text part
-                raise LLMError(f"Gemini returned no text ({finish}): {_short(e)}") from e
+                raise LLMError(f"Gemini returned no text ({finish}): {_short(e)}") from None
             if not text:
                 raise LLMError(f"Gemini returned an empty response (finish_reason={finish})")
             return LLMResponse(

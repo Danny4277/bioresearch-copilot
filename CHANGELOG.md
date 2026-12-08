@@ -6,8 +6,18 @@ Notable changes to BioResearch Copilot. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Enabled primary buttons (*Generate report*) had white text on the white accent; their
+  label is now deep blue.
+
 ### Added
 
+- v0.1.1 Step 3: personal API keys — a masked field with Google AI Studio instructions and
+  a disclosure (server-side transmission, Google's data-use terms, the visitor's own
+  billing), the key held for that browser session only, a provider built per request with
+  an explicit `api_key`, *Remove key*, separate quota state per key, and no fallback to the
+  shared key. See [`docs/step3-personal-keys.md`](docs/step3-personal-keys.md).
 - v0.1.1 Step 2: four access modes — historical example, live report, personal API key
   (shown as coming soon, with no key field) and install locally — and a failure panel
   that distinguishes established daily exhaustion, temporary rate limits, unidentified

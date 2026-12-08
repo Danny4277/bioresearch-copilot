@@ -66,7 +66,13 @@ def main(argv: list[str] | None = None) -> int:
     predictions, provenance = load_prediction(args.run_dir)
     store = VectorStore.load(args.index)
     embedder = get_embedder(store.model_id)
-    config = PipelineConfig(k=args.k, fetch=not args.no_fetch, temperature=args.temperature)
+    config = PipelineConfig(
+        k=args.k,
+        fetch=not args.no_fetch,
+        temperature=args.temperature,
+        # The CLI always uses the key in this machine's environment, never the hosted one.
+        key_source="local_environment" if provider.name == "gemini" else None,
+    )
     report = run_research(
         args.question,
         predictions=predictions,

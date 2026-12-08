@@ -58,8 +58,9 @@ VALUE = [
 FIRST_STEPS = (
     "New here? Stay in **Historical example** mode: it opens a complete report that was "
     "generated on 2026-12-05, works with no API key and no network, and shows exactly what "
-    "a live run produces. Switch to **Live report** once the requirements below are met, or "
-    "to **Install locally** to run it with your own key."
+    "a live run produces. Switch to **Live report** once the requirements below are met, to "
+    "**Personal API key** to use your own Gemini key in this app, or to **Install locally** "
+    "to run it on your own machine."
 )
 
 
@@ -103,14 +104,18 @@ MODE_CARDS = (
         icon=":material/bolt:",
     ),
     ModeCard(
-        title="Personal API key (coming soon)",
-        needs="Not available yet: there is no key field in this version.",
-        cost="Arrives in a later update.",
-        body=(
-            "Continue in this app with your own Gemini key when shared capacity runs out. "
-            "Until then, install locally with your own key, or open the historical example."
+        title="Personal API key",
+        needs=(
+            "A Gemini API key from Google AI Studio, entered in a masked field and held for "
+            "this browser session only. It is sent to the server hosting the app and from "
+            "there to Google; your own project's terms and billing apply."
         ),
-        icon=":material/key_off:",
+        cost="One Gemini request per report, on your own project's quota.",
+        body=(
+            "Ask your own question with your own key, separately from the shared key's "
+            "quota. A failure with your key never falls back to the shared one."
+        ),
+        icon=":material/key:",
     ),
     ModeCard(
         title="Install locally",
@@ -288,6 +293,12 @@ ACKNOWLEDGMENTS = (
     ("CellGemma, EmbeddingGemma and Gemini", "Google", "https://gemma.ai/models/cellgemma/"),
     ("Europe PMC", "EMBL-EBI and partners", "https://europepmc.org/"),
     ("Streamlit", "the Streamlit project", "https://streamlit.io/"),
+)
+
+#: Shown directly above the question box in both live modes.
+DO_NOT_SUBMIT = (
+    "Your question is sent verbatim to Google's Gemini API. Do not submit patient "
+    "information, confidential research or unpublished sensitive data."
 )
 
 PRIVACY_NOTE = (
