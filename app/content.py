@@ -295,6 +295,12 @@ ACKNOWLEDGMENTS = (
     ("Streamlit", "the Streamlit project", "https://streamlit.io/"),
 )
 
+#: Shown directly above the question box in both live modes.
+DO_NOT_SUBMIT = (
+    "Your question is sent verbatim to Google's Gemini API. Do not submit patient "
+    "information, confidential research or unpublished sensitive data."
+)
+
 PRIVACY_NOTE = (
     "**What a live report sends.** Your question, the experimental context, the ranked "
     "gene tokens and the retrieved abstracts are sent to the Gemini API; the Europe PMC "

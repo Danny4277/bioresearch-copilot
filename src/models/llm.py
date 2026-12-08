@@ -179,6 +179,7 @@ class GeminiProvider:
             except ImportError as e:
                 raise LLMError('google-genai is not installed: pip install -e ".[llm]"') from e
             client = genai.Client(api_key=api_key, **_client_kwargs())
+            self._owns_client = True
         elif client is None:
             if not any(os.environ.get(v) for v in API_KEY_ENV_VARS):
                 raise LLMError(
@@ -190,10 +191,32 @@ class GeminiProvider:
             except ImportError as e:
                 raise LLMError('google-genai is not installed: pip install -e ".[llm]"') from e
             client = genai.Client(**_client_kwargs())  # reads the key from the environment
+            self._owns_client = True
         self._client = client
+
+    #: True when this provider created its client and so must close it.
+    _owns_client = False
 
     def __repr__(self) -> str:  # never the client, which holds the key
         return f"GeminiProvider(model_id={self.model_id!r}, key_source={self.key_source!r})"
+
+    def close(self) -> None:
+        """Close the client this provider created; drop the reference to it.
+
+        A personal-key provider is closed after its one request, on success and on every
+        failure path. Safe to call more than once; a closed provider cannot be used again.
+        """
+        client, self._client = self._client, None
+        if client is not None and self._owns_client:
+            close = getattr(client, "close", None)
+            if callable(close):
+                close()
+
+    def __enter__(self) -> GeminiProvider:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
 
     def _delay(self, attempt: int, failure: ApiFailure) -> float:
         """Seconds to wait before the next attempt.
@@ -225,6 +248,8 @@ class GeminiProvider:
         if max_output_tokens is not None:
             config["max_output_tokens"] = max_output_tokens
 
+        if self._client is None:
+            raise LLMError("This Gemini provider has been closed.")
         for attempt in range(self.max_retries + 1):
             start = time.perf_counter()
             try:
@@ -243,11 +268,13 @@ class GeminiProvider:
                     self._sleep(self._delay(attempt, failure))
                     continue
                 label = f" {failure.http_status}" if failure.http_status else ""
+                # ``from None``: the SDK exception, which may quote upstream text or a key,
+                # is not chained into tracebacks; its redacted text is in failure.detail.
                 raise LLMError(
                     f"Gemini API error{label}: {failure.message}",
                     retryable=failure.retryable and failure.kind not in NEVER_RETRY,
                     failure=failure,
-                ) from e
+                ) from None
             latency = time.perf_counter() - start
             finish = None
             candidates = getattr(resp, "candidates", None) or []
@@ -257,7 +284,7 @@ class GeminiProvider:
             try:
                 text = resp.text
             except Exception as e:  # e.g. blocked response with no text part
-                raise LLMError(f"Gemini returned no text ({finish}): {_short(e)}") from e
+                raise LLMError(f"Gemini returned no text ({finish}): {_short(e)}") from None
             if not text:
                 raise LLMError(f"Gemini returned an empty response (finish_reason={finish})")
             return LLMResponse(

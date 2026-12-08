@@ -107,8 +107,9 @@ happens to it:
   wrapped so that printing or serialising the session cannot show it. It is not written to
   disk, to the environment, to a log, to any cache shared between sessions, or into a
   report, its provenance or an export. A report records only `key_source: "personal"` in
-  its generation settings — the fact, not the key.
-- **Each report builds its own Gemini client** from the key and drops it when the request
+  its generation settings — the fact, not the key (hosted shared-key reports record
+  `"shared"`, a local install `"local_environment"`).
+- **Each report builds its own Gemini client** from the key and closes it when the request
   ends. Nothing made with your key is reused for another visitor or for the shared-key mode.
 - **It is gone** when you press *Remove key*, when Google rejects it (the app removes a
   rejected key itself), or when the session ends.

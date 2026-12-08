@@ -19,6 +19,7 @@ import os
 import pickle
 import socket
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -166,9 +167,9 @@ def key_field(at):
     return next(t for t in at.text_input if t.label == "Your Gemini API key")
 
 
-def enter_key(at, key):
+def enter_key(at, key, button="Use this key for this session"):
     key_field(at).input(key)
-    next(b for b in at.button if b.label == "Use this key for this session").click().run()
+    next(b for b in at.button if b.label == button).click().run()
     assert not at.exception
 
 
@@ -477,3 +478,239 @@ def test_the_disclosure_and_instructions_are_shown_before_a_key_is_entered(googl
     assert access.GEMINI_TERMS_URL in page and access.DATA_PRIVACY_URL in page
     assert access.AI_STUDIO_KEY_URL in page
     assert generate_button(alice).disabled  # nothing can be sent without a key
+
+
+# ----------------------------------------------------------------------------- Step 3 review
+# A key whose shape ``redact`` does not recognise, so only the explicit scrub can catch it.
+ODD_KEY = "personal-key-NOT-aiza-shaped-1234567890ABCDEF"
+
+
+@pytest.fixture
+def closes(monkeypatch):
+    """Clients closed explicitly by a provider, by id. The real close still runs.
+
+    ``genai.Client.__del__`` also closes a client when it is garbage-collected; that
+    implicit close is not what is being tested, so only closes made from inside
+    ``GeminiProvider.close`` are recorded.
+    """
+    calls = []
+    original = GeminiProvider.close
+
+    def close(self):
+        client = self._client
+        if client is not None and self._owns_client:
+            calls.append(id(client))
+        return original(self)
+
+    monkeypatch.setattr(GeminiProvider, "close", close)
+    return calls
+
+
+def test_the_provider_closes_its_own_client_once_and_refuses_reuse(google, closes):
+    provider = GeminiProvider("gemini-3.8-flash", api_key=KEY_A)
+    provider.generate_json(system="s", prompt="p", schema={"type": "object"})
+    provider.close()
+    provider.close()  # idempotent
+    assert len(closes) == 1
+    with pytest.raises(LLMError, match="closed"):
+        provider.generate_json(system="s", prompt="p", schema={"type": "object"})
+    shared = SimpleNamespace(close=lambda: pytest.fail("closed a client it did not create"))
+    GeminiProvider("gemini-3.8-flash", client=shared).close()
+    assert len(closes) == 1
+
+
+@pytest.mark.parametrize("outcome", ["success", "daily", "invalid_key", "server", "pipeline_crash"])
+def test_personal_clients_are_closed_after_every_request(google, closes, monkeypatch, outcome):
+    if outcome == "daily":
+        google.answer(KEY_A, 429, body("synthetic", "429-daily-quota-failure.json"))
+    elif outcome == "invalid_key":
+        google.answer(KEY_A, 400, body("real", "400-api-key-invalid.json"))
+    elif outcome == "server":
+        google.answer(KEY_A, 503, body("synthetic", "503-unavailable.json"))
+    elif outcome == "pipeline_crash":
+        import src.pipelines.research_pipeline as rp
+
+        def crash(*args, **kwargs):
+            raise RuntimeError("unexpected pipeline failure")
+
+        monkeypatch.setattr(rp, "run_research", crash)
+    alice = session("personal")
+    enter_key(alice, KEY_A)
+    ask(alice)
+    assert len(closes) == 1  # the one personal client of the one request
+    assert live_personal_providers() == []
+
+
+def test_a_resource_failure_after_the_provider_exists_still_closes_it(google, closes, monkeypatch):
+    from app import resources
+
+    def broken(model_id):
+        raise OSError("embedding model unavailable")
+
+    monkeypatch.setattr(resources, "embedder", broken)
+    alice = session("personal")
+    enter_key(alice, KEY_A)
+    ask(alice)
+    assert any("Could not load the live resources" in e.value for e in alice.error)
+    assert len(closes) == 1 and google.requests == []
+
+
+def test_the_shared_client_is_never_closed_by_a_request(google, closes):
+    carol = session("live")
+    ask(carol)
+    ask(carol, "Is GYPB a marker of erythroid differentiation?")
+    assert closes == [] and google.requests == [SHARED_KEY, SHARED_KEY]
+
+
+def widget_keys(at):
+    state = at.session_state._state.filtered_state
+    return [k for k in state if str(k).startswith(access.KEY_WIDGET_PREFIX)]
+
+
+def test_removing_the_key_clears_the_reference_the_widget_state_and_the_pause(google):
+    google.answer(KEY_A, 429, body("synthetic", "429-daily-quota-failure.json"))
+    alice = session("personal")
+    first_widgets = widget_keys(alice)
+    enter_key(alice, KEY_A)
+    ask(alice)
+    assert alice.session_state.personal_key is not None
+    assert access.PERSONAL_SCOPE in alice.session_state.pauses
+    next(b for b in alice.button if b.key == "remove_personal_key").click().run()
+    assert alice.session_state.personal_key is None
+    assert access.PERSONAL_SCOPE not in alice.session_state.pauses
+    assert not set(first_widgets) & set(widget_keys(alice))  # the old field's state is gone
+    for name in widget_keys(alice):
+        assert alice.session_state[name] in ("", None)
+    assert KEY_A not in state_dump(alice)
+
+
+def test_replacing_the_key_clears_its_pause_and_leaves_the_shared_key_alone(google):
+    google.answer(SHARED_KEY, 429, body("synthetic", "429-daily-quota-failure.json"))
+    google.answer(KEY_A, 429, body("synthetic", "429-daily-quota-failure.json"))
+    alice = session("live")
+    ask(alice)  # the shared key's daily quota is used up
+    shared_pause = alice.session_state.pauses[access.SHARED]
+    switch(alice, "personal")
+    enter_key(alice, KEY_A)
+    ask(alice)  # and so is the first personal key's project
+    assert set(alice.session_state.pauses) == {access.SHARED, access.PERSONAL_SCOPE}
+
+    enter_key(alice, KEY_B, button="Replace the key")
+    assert alice.session_state.pauses == {access.SHARED: shared_pause}  # unchanged
+    assert not generate_button(alice).disabled
+    ask(alice, "Is GYPB a marker of erythroid differentiation?")
+    assert google.requests == [SHARED_KEY, KEY_A, KEY_B]
+    switch(alice, "live")
+    assert generate_button(alice).disabled  # the shared pause still stands
+
+
+def all_surfaces(at, caplog, capsys):
+    formatter = logging.Formatter("%(message)s %(exc_info)s")
+    out, err = capsys.readouterr()
+    reports = at.session_state.reports.values()
+    return {
+        "page": page_text(at) + " ".join(str(e) for e in at.exception),
+        "session": state_dump(at),
+        "logs": "\n".join(formatter.format(r) + str(r.exc_text) for r in caplog.records),
+        "stdout": out,
+        "stderr": err,
+        "exports": "\n".join(r.model_dump_json() + render_markdown(r) for r in reports),
+    }
+
+
+def assert_no_key(surfaces, key):
+    for where, text in surfaces.items():
+        assert key not in text, f"the key reached {where}"
+
+
+def test_an_sdk_exception_quoting_the_key_reaches_no_surface(google, caplog, capsys):
+    caplog.set_level(logging.DEBUG)
+
+    def handler(request):
+        google.requests.append(request.headers.get("x-goog-api-key", ""))
+        raise RuntimeError(f"transport exploded while sending {ODD_KEY}")
+
+    google.handler = handler
+    alice = session("personal")
+    enter_key(alice, ODD_KEY)
+    ask(alice)
+    assert not alice.exception  # no traceback for the frontend
+    assert google.requests[0] == ODD_KEY
+    report = alice.session_state.reports[alice.session_state.current["personal"]]
+    assert report.status == "llm_error"
+    failure, message = alice.session_state.failures[alice.session_state.current["personal"]]
+    assert ODD_KEY not in (failure.detail or "") and ODD_KEY not in message
+    assert_no_key(all_surfaces(alice, caplog, capsys), ODD_KEY)
+
+
+def test_a_client_construction_error_quoting_the_key_is_scrubbed(
+    google, monkeypatch, caplog, capsys
+):
+    from google.genai import Client
+
+    def explode(self, *args, **kwargs):
+        raise ValueError(f"cannot use api_key={kwargs.get('api_key')}")
+
+    monkeypatch.setattr(Client, "__init__", explode)
+    alice = session("personal")
+    enter_key(alice, ODD_KEY)
+    ask(alice)
+    assert not alice.exception
+    assert any("[redacted]" in e.value for e in alice.error)
+    assert_no_key(all_surfaces(alice, caplog, capsys), ODD_KEY)
+
+
+def test_an_unexpected_pipeline_error_quoting_the_key_is_scrubbed(
+    google, monkeypatch, caplog, capsys
+):
+    import src.pipelines.research_pipeline as rp
+
+    def crash(*args, **kwargs):
+        raise KeyError(f"lost {ODD_KEY}")
+
+    monkeypatch.setattr(rp, "run_research", crash)
+    alice = session("personal")
+    enter_key(alice, ODD_KEY)
+    ask(alice)
+    assert not alice.exception
+    assert any("Unexpected error (KeyError)" in e.value for e in alice.error)
+    assert_no_key(all_surfaces(alice, caplog, capsys), ODD_KEY)
+
+
+def test_llm_errors_do_not_chain_the_sdk_exception():
+    from types import SimpleNamespace
+
+    from tests.test_llm import FakeModels
+
+    class Boom(Exception):
+        code = 429
+
+    provider = GeminiProvider(
+        "gemini-3.8-flash", client=SimpleNamespace(models=FakeModels([Boom("x")])), max_retries=0
+    )
+    with pytest.raises(LLMError) as info:
+        provider.generate_json(system="s", prompt="p", schema={"type": "object"})
+    assert info.value.__cause__ is None and info.value.__suppress_context__
+
+
+@pytest.mark.parametrize("mode", ["live", "personal"])
+def test_both_live_modes_warn_against_sensitive_questions(google, mode):
+    at = session(mode)
+    captions = " ".join(c.value for c in at.caption)
+    for words in ("patient information", "confidential research", "unpublished sensitive data"):
+        assert words in captions
+    if mode == "personal":
+        assert "do not submit patient information" in access.PERSONAL_DISCLOSURE
+        assert "do not submit patient" in page_text(at)
+
+
+def test_local_reports_are_not_labelled_as_the_hosted_shared_key(google, monkeypatch):
+    monkeypatch.delenv("BIOCOPILOT_HOSTED")
+    local = session("live")
+    ask(local)
+    report, as_json, as_markdown = exports(local)
+    assert report.generation.settings["key_source"] == "local_environment"
+    assert '"shared"' not in as_json
+    assert access.key_source("live", hosted=True) == "shared"
+    assert access.key_source("live", hosted=False) == "local_environment"
+    assert access.key_source("personal", hosted=False) == "personal"

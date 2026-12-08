@@ -555,7 +555,12 @@ def personal_key_panel(*, has_key: bool, problems: list[str], form_nonce: int, o
             f"[Google's Gemini API terms]({access.GEMINI_TERMS_URL}) · "
             f"[What this app sends, and to whom]({access.DATA_PRIVACY_URL})"
         )
-        return None
+        with st.expander("Use a different key", icon=":material/swap_horiz:"):
+            st.caption(
+                "The current key, and any daily-quota pause that came with it, is forgotten "
+                "when the new one is accepted. The shared key is not affected."
+            )
+            return _key_form(form_nonce, "Replace the key")
     with st.expander("How to get a key in Google AI Studio", icon=":material/help:"):
         st.markdown(access.PERSONAL_KEY_STEPS)
     st.info(access.PERSONAL_DISCLOSURE, icon=":material/shield:")
@@ -563,18 +568,20 @@ def personal_key_panel(*, has_key: bool, problems: list[str], form_nonce: int, o
         f"[Google's Gemini API terms]({access.GEMINI_TERMS_URL}) · "
         f"[What this app sends, and to whom]({access.DATA_PRIVACY_URL})"
     )
+    return _key_form(form_nonce, "Use this key for this session")
+
+
+def _key_form(form_nonce: int, submit_label: str):
     with st.form(f"personal_key_form_{form_nonce}", clear_on_submit=True):
         value = st.text_input(
             "Your Gemini API key",
             type="password",
-            key=f"personal_key_input_{form_nonce}",
+            key=f"{access.KEY_WIDGET_PREFIX}{form_nonce}",
             placeholder="Paste your key",
             autocomplete="off",
             help="Masked. Held in this browser session only; remove it at any time.",
         )
-        submitted = st.form_submit_button(
-            "Use this key for this session", icon=":material/key:", type="primary"
-        )
+        submitted = st.form_submit_button(submit_label, icon=":material/key:", type="primary")
     return value if submitted else None
 
 

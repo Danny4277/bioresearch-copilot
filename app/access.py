@@ -127,12 +127,29 @@ PERSONAL_DISCLOSURE = (
     "**Google's Gemini API data-use terms** for your key's project, which differ between "
     "unpaid and paid use. **You are responsible for your own project's billing "
     "configuration and any costs** — whether the key is free-tier or paid is decided in "
-    "your Google project, not by this app."
+    "your Google project, not by this app. Whatever the key, **do not submit patient "
+    "information, confidential research or unpublished sensitive data**."
 )
 PERSONAL_NOT_READY = (
     "This server cannot complete a live report at the moment (see below), so a personal key "
     "could not be used here. Nothing has been asked for or sent."
 )
+
+#: Prefix of the key field's widget keys (the suffix is a nonce bumped on every change).
+KEY_WIDGET_PREFIX = "personal_key_input_"
+
+
+def key_source(mode_id: str, hosted: bool) -> str:
+    """What a report records about the key that wrote it — the kind, never the value.
+
+    ``personal``: a visitor's own key. ``shared``: the hosted app's shared free-tier key.
+    ``local_environment``: the key in the environment of a local install, which belongs to
+    whoever started it and must not be described as the hosted shared key.
+    """
+    if mode_id == PERSONAL:
+        return "personal"
+    return "shared" if hosted else "local_environment"
+
 
 #: Longest string accepted as a key. Real keys are far shorter; this only bounds input.
 MAX_KEY_LENGTH = 200
@@ -460,6 +477,15 @@ def quota_notice(
     return replace(notice, body=body)
 
 
+def scrub(text: str, secret: str | None) -> str:
+    """``text`` with ``secret`` replaced, for messages built while a personal key is in use.
+
+    ``api_errors.redact`` already masks key-shaped strings; this also catches a key whose
+    shape it does not recognise.
+    """
+    return text.replace(secret, "[redacted]") if secret else text
+
+
 class FailureRecorder:
     """Wraps a provider for one request and keeps the classification of its failure.
 
@@ -468,8 +494,11 @@ class FailureRecorder:
     request, so what it records belongs to this session alone.
     """
 
-    def __init__(self, inner: Any):
+    def __init__(self, inner: Any, secret: str | None = None):
         self._inner = inner
+        # A personal key, only to scrub it from what is recorded, whatever its shape. Held
+        # for this one request: ``forget`` drops it.
+        self._secret = secret
         self.name = getattr(inner, "name", "unknown")
         self.model_id = getattr(inner, "model_id", "unknown")
         self.failure: ApiFailure | None = None
@@ -479,9 +508,15 @@ class FailureRecorder:
         try:
             return self._inner.generate_json(**kwargs)
         except LLMError as e:
-            self.failure = e.failure
-            self.error_message = str(e)
+            failure = e.failure
+            if failure is not None and failure.detail:
+                failure = replace(failure, detail=scrub(failure.detail, self._secret))
+            self.failure = failure
+            self.error_message = scrub(str(e), self._secret)
             raise
+
+    def forget(self) -> None:
+        self._secret = None
 
 
 def blocked(until: datetime | None, now: datetime | None = None) -> bool:

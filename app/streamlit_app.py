@@ -76,8 +76,15 @@ def switch_mode(mode_id: str) -> None:
 
 
 def forget_personal_key() -> None:
-    """Drop the key from the session. Its pause goes too: it belonged to that key's project."""
+    """Drop the key from the session: the application reference, any key-field widget state,
+    and the personal quota pause (it belonged to that key's project). The shared key's pause
+    is untouched."""
     state.personal_key = None
+    for name in [k for k in state if str(k).startswith(access.KEY_WIDGET_PREFIX)]:
+        try:
+            del state[name]
+        except Exception:  # a widget being drawn this run; the nonce below retires it
+            state[name] = ""
     state.pauses.pop(access.PERSONAL_SCOPE, None)
     state.key_nonce += 1
 
@@ -193,31 +200,68 @@ def generate(question: str, settings: dict, key: str, gen_mode: str) -> None:
     """Run the existing pipeline once and keep the report in the session.
 
     The live mode uses the shared, process-wide provider. The personal mode builds a
-    provider for this one request from the session's key and lets it go when the request
-    ends; it is never cached and never used for another session or another mode. A failed
-    personal request is reported as such: nothing retries it with the shared key.
+    provider for this one request from the session's key and **closes** it when the
+    request ends, on every path; it is never cached and never used for another session or
+    another mode. A failed personal request is reported as such: nothing retries it with
+    the shared key. Every message built from an exception is redacted, and in the personal
+    mode the key's own value is scrubbed as well, whatever its shape.
     """
-    scope = access.scope_for(gen_mode)
     personal = gen_mode == PERSONAL
+    if personal and state.personal_key is None:
+        st.error("Enter your personal API key first.", icon=":material/key_off:")
+        return
+    secret = state.personal_key.reveal() if personal else None
+    opened: list = []  # this call's personal provider, local to this call only
+    try:
+        report, llm = _run(question, settings, gen_mode, secret, opened)
+    finally:
+        for provider_ in opened:  # closed on success and on every failure path
+            provider_.close()
+        opened.clear()
+        del secret
+    if report is None:
+        return
+    scope = access.scope_for(gen_mode)
+    state.reports[key] = report
+    state.current[gen_mode] = key
+    state.show_intro = False
+    if report.status == "llm_error":
+        state.failures[key] = (llm.failure, llm.error_message)
+        if personal and llm.failure is not None and llm.failure.kind == "auth":
+            forget_personal_key()  # a rejected key is useless; do not keep holding it
+            st.rerun()
+        pause = access.pause_for(llm.failure, key)
+        if pause is not None:  # established daily exhaustion only
+            state.pauses[scope] = pause
+            st.rerun()  # redraw with Generate paused; the report is kept, nothing is re-sent
+
+
+def _run(question: str, settings: dict, gen_mode: str, secret: str | None, opened: list):
+    """Build the provider and run the pipeline. Returns ``(report, recorder)``; ``(None,
+    None)`` after showing an error. A personal provider is appended to ``opened`` the moment
+    it exists, so the caller closes it whatever happens next."""
+    personal = gen_mode == PERSONAL
+
+    def safe(e: BaseException) -> str:
+        return access.scrub(redact(e, 300), secret)
+
     try:
         if personal:
-            if state.personal_key is None:
-                st.error("Enter your personal API key first.", icon=":material/key_off:")
-                return
-            inner = resources.personal_provider(status.personal_model, state.personal_key.reveal())
+            inner = resources.personal_provider(status.personal_model, secret)
+            opened.append(inner)
         else:
             inner = resources.provider(status.provider, status.model)
         # Per request, so a failure recorded here belongs to this session only.
-        llm = access.FailureRecorder(inner)
+        llm = access.FailureRecorder(inner, secret)
         del inner
         handle = resources.index(str(status.index_path))
         emb = resources.embedder(handle.store.model_id)
     except (LLMError, ValueError) as e:
-        st.error(f"Live mode is not available: {e}")
-        return
+        st.error(f"Live mode is not available: {safe(e)}")
+        return None, None
     except Exception as e:  # missing optional packages, model access, corrupt index
-        st.error(f"Could not load the live resources ({type(e).__name__}): {redact(e, 300)}")
-        return
+        st.error(f"Could not load the live resources ({type(e).__name__}): {safe(e)}")
+        return None, None
 
     state.generation_count += 1
     with st.status("Generating report…", expanded=True) as box:
@@ -248,26 +292,18 @@ def generate(question: str, settings: dict, key: str, gen_mode: str) -> None:
                     store.save(handle.path)
         except Exception as e:  # the pipeline handles API errors itself; this is a backstop
             box.update(label="Report generation failed", state="error")
-            st.error(f"Unexpected error ({type(e).__name__}): {redact(e, 300)}")
-            return
+            st.error(f"Unexpected error ({type(e).__name__}): {safe(e)}")
+            return None, None
+        llm.forget()
+        if report.generation is not None and report.generation.error:
+            report.generation.error = access.scrub(report.generation.error, secret)
         ok = report.status in ("complete", "insufficient_evidence")
         box.update(
             label=f"Report ready: {report.status.replace('_', ' ')}",
             state="complete" if ok else "error",
             expanded=False,
         )
-    state.reports[key] = report
-    state.current[gen_mode] = key
-    state.show_intro = False
-    if report.status == "llm_error":
-        state.failures[key] = (llm.failure, llm.error_message)
-        if personal and llm.failure is not None and llm.failure.kind == "auth":
-            forget_personal_key()  # a rejected key is useless; do not keep holding it
-            st.rerun()
-        pause = access.pause_for(llm.failure, key)
-        if pause is not None:  # established daily exhaustion only
-            state.pauses[scope] = pause
-            st.rerun()  # redraw with Generate paused; the report is kept, nothing is re-sent
+    return report, llm
 
 
 # ----------------------------------------------------------------------------- body
@@ -300,6 +336,7 @@ else:
             pause.failure, hosted=HOSTED, browser_tz=browser_timezone(), personal=personal
         )
         views.failure_panel(notice, HOSTED, switch_mode, mode)
+    st.caption(content.DO_NOT_SUBMIT)
     st.markdown("**Suggested questions**")
     st.caption("These fill in the box below. Nothing is sent until you press Generate report.")
     cols = st.columns(len(content.SUGGESTED_QUESTIONS))
@@ -332,7 +369,7 @@ else:
         "save": save,
         "model": status.personal_model if personal else status.model,
         # Which key, never the key: also keeps shared and personal reports apart.
-        "key_source": "personal" if personal else "shared",
+        "key_source": access.key_source(mode, HOSTED),
     }
     if submitted and question.strip():
         key = vm.request_key(question, settings)

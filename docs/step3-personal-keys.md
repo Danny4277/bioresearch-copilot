@@ -50,6 +50,24 @@ The retry policy is unchanged and identical for both keys: established daily exh
 authentication, permission and billing failures are never retried; a temporary limit is
 retried within the existing bounds, with the visitor's own key only.
 
+## Review checks before merge
+
+| Check | How it holds |
+| --- | --- |
+| Personal clients closed after every request | `GeminiProvider.close()` closes a client the provider created (never an injected or shared one), is idempotent, and makes the provider unusable. `generate` closes the request's personal provider in a `finally`, so success, API failures, a rejected key, resource-loading failures, pipeline crashes and `st.rerun` all close it. The provider is held in a list local to that call, not in any module-level structure. |
+| Removing a key clears everything | `forget_personal_key` sets the session's reference to `None`, deletes every key-field widget state (`personal_key_input_*`), drops the personal pause and gives the form a fresh widget. |
+| Replacing a key | With a key set, *Use a different key* offers the same masked form. Accepting a new key forgets the old one and its pause first; the shared pause, if any, is untouched. |
+| Unexpected SDK exceptions | `LLMError` is raised `from None`, so the SDK exception is not chained into tracebacks. Every message built from an exception is redacted, and in the personal mode the key's exact value is also scrubbed (`access.scrub`) — from on-page errors, the recorded failure and its `detail`, and the report's `generation.error` — so a key that is not `AIza…`-shaped is caught too. All exceptions are caught in `generate`, so none reaches Streamlit's traceback view. The scrub lives in the per-request `FailureRecorder`, not on the provider, which still holds no copy of the key. |
+| Do-not-submit notice | Directly above the question box in both live modes: *Do not submit patient information, confidential research or unpublished sensitive data.* The personal-key disclosure says the same. |
+| Local reports | `key_source` is `shared` only on the hosted app (`BIOCOPILOT_HOSTED=1`). A local install's live mode records `local_environment`, as does `scripts/research_report.py`; the personal mode records `personal`. |
+
+Tests: 17 more in `tests/test_personal_key.py` (46 in all) — explicit close counted on five
+request outcomes and on a resource failure, the shared client never closed, widget-state
+removal, replacement with both pauses present, an SDK transport exception, a client
+construction error and a pipeline crash each quoting a non-`AIza` key with every surface
+searched (page, session state, logs including exception text, stdout/stderr, exports), no
+exception chaining, the notice in both modes, and local labelling.
+
 ## A fix found on the way
 
 With the theme's white `primaryColor`, Streamlit draws primary-button labels white as
@@ -86,7 +104,7 @@ shared `st.cache_resource`, as on a real server.
 - Units: `PersonalKey` hiding, pickling and copying; input checks; explicit key beats the
   environment and leaves it untouched; the personal provider is not a cached function.
 
-`tests/test_access.py` was updated where it pinned Step 2's *unavailable* state. 224 tests
+`tests/test_access.py` was updated where it pinned Step 2's *unavailable* state. 241 tests
 pass in total.
 
 ## Not in Step 3
