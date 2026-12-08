@@ -91,6 +91,12 @@ public REST API, which Europe PMC provides for automated access
 - `scripts/research_report.py` writes reports to `data/reports/`, which is git-ignored.
 - Saving newly retrieved papers into `data/index` is **off by default** in the app and
   also git-ignored.
+- **Cached reports are shared between visitors**, but only for the four predefined
+  suggested questions asked with the default settings on the hosted shared key, and only
+  when the report completed and passed validation. Your own questions, edited suggestions
+  and anything generated with a personal key are never cached. The cache is in memory,
+  holds at most 20 reports for 24 hours, and is emptied when the app restarts; a cached
+  report says so on screen and in both downloads.
 - No telemetry: `.streamlit/config.toml` sets `gatherUsageStats = false`.
 - The server's own key is read from the environment by the SDK. No key — the server's or
   a personal one — appears in a report, an export, its provenance or a log.

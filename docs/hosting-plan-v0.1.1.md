@@ -254,6 +254,8 @@ quiet middle ground to drift into.
 The daily budget is ours and self-imposed; it is not a claim about Google's limits, which
 are not published per model any more.
 
+> Implemented in Step 4 ([`step4-limits-and-cache.md`](step4-limits-and-cache.md)); the shared-key daily pause became process-wide there.
+
 **What these counters are not.** Every limit in the table above is a process-wide counter
 held in memory. Streamlit Community Cloud restarts, redeploys and sleeps the app, and each
 restart resets all of them to zero: the daily budget is a courtesy brake on our own
@@ -293,6 +295,8 @@ Under Plan C, where no model is loaded, no token is needed at all.
   for Google's data-use terms.
 
 ## 6. Report caching
+
+> Implemented together with §5's limits in Step 4: [`step4-limits-and-cache.md`](step4-limits-and-cache.md).
 
 **Initial scope: the predefined suggested questions only.** Cross-session caching is
 restricted to the four non-sensitive questions already shipped in `app/content.py`. A

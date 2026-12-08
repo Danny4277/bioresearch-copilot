@@ -13,6 +13,14 @@ Notable changes to BioResearch Copilot. The format follows
 
 ### Added
 
+- v0.1.1 Step 4: hosting limits — one generation at a time across both key types, a
+  shared-key daily request budget that counts retries with atomic reservations, a
+  process-wide shared-key pause after established daily exhaustion, three fresh shared
+  reports per session, 2,000-character questions, bounded output tokens with truncated
+  output never accepted, and an administrator kill switch — and a bounded 24-hour cache
+  of complete shared-key reports for the suggested questions, labelled in the app and both
+  exports. In-memory counters reset on restart; the safeguard is a free-tier project with
+  no billing. See [`docs/step4-limits-and-cache.md`](docs/step4-limits-and-cache.md).
 - v0.1.1 Step 3: personal API keys — a masked field with Google AI Studio instructions and
   a disclosure (server-side transmission, Google's data-use terms, the visitor's own
   billing), the key held for that browser session only, a provider built per request with

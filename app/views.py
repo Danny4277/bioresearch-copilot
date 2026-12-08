@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -181,7 +183,25 @@ def _preds(refs: list[str]) -> str:
     return " ".join(f"`{r}`" for r in refs)
 
 
-def report_tab(report: ResearchReport, extra_markdown: str = "") -> None:
+def export_json(report: ResearchReport, served=None) -> str:
+    """The JSON export. A cached report gains a top-level ``served_from_cache`` object;
+    the report itself — its schema, generation date, provenance, citations and validation —
+    is exactly as generated."""
+    if served is None:
+        return report.model_dump_json(indent=2)
+    data = {"served_from_cache": served.as_dict(), **report.model_dump(mode="json")}
+    return json.dumps(data, indent=2, ensure_ascii=False)
+
+
+def export_markdown(report: ResearchReport, extra_markdown: str = "", served=None) -> str:
+    prefix = f"> **{served.label}**\n\n" if served is not None else ""
+    return prefix + extra_markdown + render_markdown(report)
+
+
+def report_tab(report: ResearchReport, extra_markdown: str = "", served=None) -> None:
+    """``served``: a ``limits.CacheServing`` when the report came from the shared cache."""
+    if served is not None:
+        st.info(served.label, icon=":material/cached:")
     st.caption(content.TAB_HELP["Report"])
     _badges(report)
     help_cols = st.columns([1.4, 1.3, 1.4, 2.9])
@@ -247,7 +267,7 @@ def report_tab(report: ResearchReport, extra_markdown: str = "") -> None:
     c1, c2 = st.columns(2)
     c1.download_button(
         "Report JSON",
-        report.model_dump_json(indent=2),
+        export_json(report, served),
         file_name=f"{stem}.json",
         mime="application/json",
         icon=":material/data_object:",
@@ -256,7 +276,7 @@ def report_tab(report: ResearchReport, extra_markdown: str = "") -> None:
     )
     c2.download_button(
         "Report Markdown",
-        extra_markdown + render_markdown(report),
+        export_markdown(report, extra_markdown, served),
         file_name=f"{stem}.md",
         mime="text/markdown",
         icon=":material/description:",

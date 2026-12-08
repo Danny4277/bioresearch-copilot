@@ -69,6 +69,7 @@ class LLMProvider(Protocol):
         schema: dict[str, Any],
         temperature: float | None = None,
         max_output_tokens: int | None = None,
+        before_attempt: Callable[[], None] | None = None,
     ) -> LLMResponse: ...
 
 
@@ -237,6 +238,7 @@ class GeminiProvider:
         schema: dict[str, Any],
         temperature: float | None = None,
         max_output_tokens: int | None = None,
+        before_attempt: Callable[[], None] | None = None,
     ) -> LLMResponse:
         config: dict[str, Any] = {
             "system_instruction": system,
@@ -251,6 +253,10 @@ class GeminiProvider:
         if self._client is None:
             raise LLMError("This Gemini provider has been closed.")
         for attempt in range(self.max_retries + 1):
+            # Per outbound attempt, retries included: a hosting guard (budget, kill switch)
+            # may refuse this one by raising an LLMError, and then nothing is sent.
+            if before_attempt is not None:
+                before_attempt()
             start = time.perf_counter()
             try:
                 resp = self._client.models.generate_content(
@@ -327,7 +333,10 @@ class MockLLMProvider:
         schema: dict[str, Any],
         temperature: float | None = None,
         max_output_tokens: int | None = None,
+        before_attempt: Callable[[], None] | None = None,
     ) -> LLMResponse:
+        if before_attempt is not None:
+            before_attempt()
         self.calls.append({"system": system, "prompt": prompt, "schema": schema})
         if self._responder is not None:
             item = self._responder(system, prompt)

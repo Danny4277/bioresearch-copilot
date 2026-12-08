@@ -342,7 +342,10 @@ def test_shared_exhaustion_does_not_pause_a_personal_key(google):
     alice = session("live")
     ask(alice)
     assert generate_button(alice).disabled
-    assert set(alice.session_state.pauses) == {access.SHARED}
+    from app import resources
+
+    assert resources.hosting().shared_pause.current() is not None
+    assert not alice.session_state.pauses  # the shared pause is process-wide now
     switch(alice, "personal")
     enter_key(alice, KEY_A)
     assert not generate_button(alice).disabled
@@ -589,14 +592,18 @@ def test_replacing_the_key_clears_its_pause_and_leaves_the_shared_key_alone(goog
     google.answer(KEY_A, 429, body("synthetic", "429-daily-quota-failure.json"))
     alice = session("live")
     ask(alice)  # the shared key's daily quota is used up
-    shared_pause = alice.session_state.pauses[access.SHARED]
+    from app import resources
+
+    shared_pause = resources.hosting().shared_pause.current()
+    assert shared_pause is not None
     switch(alice, "personal")
     enter_key(alice, KEY_A)
     ask(alice)  # and so is the first personal key's project
-    assert set(alice.session_state.pauses) == {access.SHARED, access.PERSONAL_SCOPE}
+    assert set(alice.session_state.pauses) == {access.PERSONAL_SCOPE}
 
     enter_key(alice, KEY_B, button="Replace the key")
-    assert alice.session_state.pauses == {access.SHARED: shared_pause}  # unchanged
+    assert not alice.session_state.pauses  # the old key's pause is gone
+    assert resources.hosting().shared_pause.current() == shared_pause  # unchanged
     assert not generate_button(alice).disabled
     ask(alice, "Is GYPB a marker of erythroid differentiation?")
     assert google.requests == [SHARED_KEY, KEY_A, KEY_B]
@@ -638,7 +645,8 @@ def test_an_sdk_exception_quoting_the_key_reaches_no_surface(google, caplog, cap
     assert google.requests[0] == ODD_KEY
     report = alice.session_state.reports[alice.session_state.current["personal"]]
     assert report.status == "llm_error"
-    failure, message = alice.session_state.failures[alice.session_state.current["personal"]]
+    record = alice.session_state.failures[alice.session_state.current["personal"]]
+    failure, message = record.failure, record.message
     assert ODD_KEY not in (failure.detail or "") and ODD_KEY not in message
     assert_no_key(all_surfaces(alice, caplog, capsys), ODD_KEY)
 
