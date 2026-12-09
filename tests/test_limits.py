@@ -4,6 +4,7 @@ Race tests release many threads at once through a barrier, so they exercise the 
 rather than a lucky interleaving.
 """
 
+import dataclasses
 import threading
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -23,7 +24,7 @@ from app.limits import (
 )
 from src.models.api_errors import ApiFailure
 from src.models.llm import GeminiProvider, LLMError, MockLLMProvider
-from src.pipelines.schemas import empty_llm_report
+from src.pipelines.schemas import ValidationIssue, empty_llm_report
 from tests.test_llm import FakeModels
 from tests.test_research_pipeline import _run
 
@@ -100,7 +101,7 @@ def test_settings_are_configurable_and_bad_values_never_loosen_a_limit():
     [("1", True), ("true", True), ("ON", True), ("0", False), ("", False), ("no", False)],
 )
 def test_kill_switch_values(value, on):
-    assert limits.kill_switch_on({limits.ENV_KILL_SWITCH: value}) is on
+    assert limits.switch_on(limits.ENV_DISABLE_SHARED, {limits.ENV_DISABLE_SHARED: value}) is on
 
 
 def test_kill_switch_reads_secrets_and_survives_a_missing_secrets_file():
@@ -111,8 +112,8 @@ def test_kill_switch_reads_secrets_and_survives_a_missing_secrets_file():
         def __bool__(self):
             raise FileNotFoundError("no secrets.toml")
 
-    assert not limits.kill_switch_on({}, NoSecrets(), None)
-    assert limits.kill_switch_on({}, {limits.ENV_KILL_SWITCH: "1"})
+    assert not limits.switch_on(limits.ENV_DISABLE_SHARED, {}, NoSecrets(), None)
+    assert limits.switch_on(limits.ENV_DISABLE_SHARED, {}, {limits.ENV_DISABLE_SHARED: "1"})
 
 
 # ----------------------------------------------------------------------------- concurrency
@@ -505,3 +506,149 @@ def test_output_cut_off_at_the_token_limit_is_never_shown_as_complete():
     assert "max_output_tokens limit (4096)" in r.generation.error
     assert provider.calls == 1  # not retried: the same limit would cut it off again
     assert "Truncated?" not in r.summary
+
+
+# ----------------------------------------------------------------------------- review checks
+# PR #14 review: only clean, complete reports enter the shared cache; entries are immutable.
+
+
+def _shared(r):
+    r.generation.settings["key_source"] = "shared"
+    return r
+
+
+def _tampered(change):
+    """A real pipeline run whose LLM output the validator has to repair."""
+    from tests.test_research_pipeline import _faithful
+
+    def responder(system, prompt):
+        out = _faithful(system, prompt)
+        change(out)
+        return out
+
+    return _shared(_run(MockLLMProvider(responder=responder)))
+
+
+def _fake_quote(out):
+    out.published_evidence[0].excerpts[0].quote = "MYC knockout abolished all globin expression"
+
+
+def _unretrieved_pmid(out):
+    out.summary += " See PMID 99999999."
+
+
+def _unknown_marker(out):
+    out.summary += " Also [E99]."
+
+
+def _wrong_direction(out):
+    out.hypotheses[0].related_predictions = ["-HBZ"]
+
+
+def test_a_clean_complete_report_is_cacheable():
+    from tests.test_research_pipeline import _faithful
+
+    clean = _shared(_run(MockLLMProvider(responder=_faithful)))
+    assert clean.status == "complete" and clean.validation.issues == []
+    assert limits.cache_refusal(clean) is None
+    assert ReportCache(20, timedelta(hours=24)).put(identity(), clean)
+
+
+@pytest.mark.parametrize(
+    "change", [_fake_quote, _unretrieved_pmid, _unknown_marker, _wrong_direction]
+)
+def test_reports_the_validator_had_to_repair_are_never_cached(change):
+    repaired = _tampered(change)
+    assert repaired.validation.issues  # the validator caught it
+    assert limits.cache_refusal(repaired) is not None
+    cache = ReportCache(20, timedelta(hours=24))
+    assert not cache.put(identity(), repaired) and len(cache) == 0
+
+
+def test_incomplete_reports_are_never_cached():
+    cut_off = _shared(_run(MaxTokensProvider(), max_output_tokens=4096))
+    assert cut_off.status == "invalid_output"
+    errored = report()
+    errored.generation.error = "something went wrong"
+    unverified = report()
+    unverified.validation.excerpts_checked = 2
+    unverified.validation.excerpts_verified = 1
+    dropped = report()
+    dropped.validation.items_dropped = 1
+    no_generation = report()
+    no_generation.generation = None
+    cache = ReportCache(20, timedelta(hours=24))
+    for i, bad in enumerate([cut_off, errored, unverified, dropped, no_generation]):
+        assert limits.cache_refusal(bad) is not None
+        assert not cache.put(identity(question_id=f"q{i}"), bad)
+    assert len(cache) == 0
+
+
+def test_entries_are_immutable_whatever_any_session_does():
+    cache = ReportCache(20, timedelta(hours=24))
+    original = report()
+    reference = original.model_dump()
+    cache.put(identity(), original)
+    original.summary = "changed by the generating session after caching"
+    original.validation.issues.append(
+        ValidationIssue(kind="x", location="y", detail="z", action="flagged")
+    )
+    a, _ = cache.get(identity())
+    a.summary = "changed by visitor A"
+    a.limitations.append("added by visitor A")
+    a.provenance.file_sha256["x"] = "y"
+    b, _ = cache.get(identity())
+    assert b.model_dump() == reference and b is not a
+    with pytest.raises(dataclasses.FrozenInstanceError):  # the entry cannot be reassigned
+        cache._items[identity().digest()].blob = "{}"
+
+
+def test_a_changed_entry_is_detected_rather_than_served():
+    cache = ReportCache(20, timedelta(hours=24))
+    cache.put(identity(), report())
+    key = identity().digest()
+    entry = cache._items[key]
+    object.__setattr__(entry, "blob", entry.blob.replace("Cached summary.", "Altered."))
+    with pytest.raises(RuntimeError, match="changed after it was stored"):
+        cache.get(identity())
+
+
+def test_concurrent_readers_get_independent_copies():
+    cache = ReportCache(20, timedelta(hours=24))
+    cache.put(identity(), report())
+
+    def read_and_scribble():
+        r, _ = cache.get(identity())
+        r.summary = f"scribbled {threading.get_ident()}"
+        return r
+
+    copies = hammer(16, read_and_scribble)
+    assert len({id(c) for c in copies}) == 16
+    assert cache.get(identity())[0].summary == "Cached summary."
+
+
+@pytest.mark.parametrize(
+    "shared_off,all_off,reason",
+    [(True, False, "kill_switch"), (False, True, "all_disabled"), (True, True, "all_disabled")],
+)
+def test_the_shared_guard_honours_both_switches_before_the_budget(shared_off, all_off, reason):
+    h = Hosting(LimitsConfig())
+    guard = h.shared_attempt_guard(lambda: shared_off, lambda: all_off)
+    with pytest.raises(HostingLimit) as e:
+        guard()
+    assert e.value.reason == reason and h.budget.used == 0
+
+
+def test_the_personal_guard_honours_only_the_all_generation_switch():
+    h = Hosting(LimitsConfig())
+    h.personal_attempt_guard(lambda: False)()  # nothing raised, nothing charged
+    with pytest.raises(HostingLimit) as e:
+        h.personal_attempt_guard(lambda: True)()
+    assert e.value.reason == "all_disabled" and h.budget.used == 0
+
+
+def test_the_two_switches_are_independent_settings():
+    env = {limits.ENV_DISABLE_ALL: "1"}
+    assert limits.switch_on(limits.ENV_DISABLE_ALL, env)
+    assert not limits.switch_on(limits.ENV_DISABLE_SHARED, env)
+    assert limits.ENV_DISABLE_SHARED != limits.ENV_DISABLE_ALL

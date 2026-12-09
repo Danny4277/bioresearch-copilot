@@ -249,7 +249,7 @@ quiet middle ground to drift into.
 | Process-wide generations per day | a fixed budget well under the free-tier allowance, reset on the same midnight-Pacific boundary |
 | Per-session generations | a small cap, with a clear message and the other three doors when reached |
 | Request length | a maximum question length, rejected before any API call |
-| Administrator kill switch | a secret that disables shared-key generation instantly, leaving methods 2, 3 and 4 working |
+| Administrator switches | a secret that disables shared-key generation instantly, leaving methods 2, 3 and 4 working; a second that disables all fresh generation (Step 4) |
 
 The daily budget is ours and self-imposed; it is not a claim about Google's limits, which
 are not published per model any more.

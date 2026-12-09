@@ -130,8 +130,8 @@ def test_the_slot_is_always_released(google, monkeypatch, outcome):
         hosting_ = hosting()
         guard = hosting_.shared_attempt_guard
 
-        def switched_on(kill_switch):
-            return guard(lambda: True)
+        def switched_on(shared_off, all_off=lambda: False):
+            return guard(lambda: True, all_off)
 
         monkeypatch.setattr(hosting_, "shared_attempt_guard", switched_on)
     ask(alice)
@@ -285,7 +285,7 @@ def test_shared_daily_exhaustion_pauses_every_visitor_until_the_reset(google):
 def test_the_kill_switch_stops_shared_generation_only(google, monkeypatch):
     alice = visitor()
     ask(alice, SUGGESTION)  # cached before the switch
-    monkeypatch.setenv(limits.ENV_KILL_SWITCH, "1")
+    monkeypatch.setenv(limits.ENV_DISABLE_SHARED, "1")
     bob = visitor()
     assert generate_button(bob).disabled
     assert "Live reports with the shared key are switched off" in notices(bob)
@@ -418,3 +418,151 @@ def test_two_visitors_pressing_the_same_suggestion_make_one_request(google):
     ask(bob, SUGGESTION)
     assert google.requests == [SHARED_KEY]
     assert bob.session_state.served
+
+
+# ----------------------------------------------------------------------------- review checks
+
+
+def _payload(summary):
+    from src.pipelines.schemas import empty_llm_report
+    from tests.test_personal_key import success_payload
+
+    p = success_payload()
+    p["candidates"][0]["content"]["parts"][0]["text"] = empty_llm_report(
+        summary, "Served by the mocked transport."
+    ).model_dump_json()
+    return p
+
+
+def test_a_report_with_a_removed_citation_is_shown_but_not_cached(google):
+    google.answer(SHARED_KEY, 200, _payload("Unsupported claim, see PMID 99999999."))
+    alice = visitor()
+    ask(alice, SUGGESTION)
+    shown = current_report(alice)
+    assert shown.status == "complete" and shown.validation.issues  # repaired, still shown
+    assert "[citation removed]" in shown.summary
+    assert len(hosting().cache) == 0
+    bob = visitor()
+    ask(bob, SUGGESTION)
+    assert len(google.requests) == 2 and bob.session_state.served == {}
+
+
+def test_what_one_session_does_to_a_cached_report_never_reaches_another(google):
+    alice = visitor()
+    ask(alice, SUGGESTION)
+    reference = current_report(alice).model_dump()
+    current_report(alice).summary = "edited in Alice's session"
+    bob = visitor()
+    ask(bob, SUGGESTION)
+    bobs = current_report(bob)
+    assert bobs.model_dump() == reference
+    bobs.summary = "edited in Bob's session"
+    bobs.limitations.append("added by Bob")
+    bobs.provenance.file_sha256["planted"] = "by Bob"
+    carol = visitor()
+    ask(carol, SUGGESTION)
+    assert current_report(carol).model_dump() == reference
+    assert current_report(carol) is not bobs
+    assert google.requests == [SHARED_KEY]
+
+
+def test_cached_json_exports_pass_the_existing_report_schema_validation(google):
+    from src.pipelines.schemas import ResearchReport
+
+    alice = visitor()
+    ask(alice, SUGGESTION)
+    bob = visitor()
+    ask(bob, SUGGESTION)
+    fresh, cached = json_export(alice), json_export(bob)
+    # The validation the repository already applies to saved reports
+    # (scripts/export_example_report.py): the label is an extra top-level key, ignored.
+    parsed = ResearchReport.model_validate_json(json.dumps(cached))
+    assert parsed.model_dump(mode="json") == fresh
+    # And the published JSON Schema of the report.
+    jsonschema = pytest.importorskip("jsonschema")
+    jsonschema.validate(cached, ResearchReport.model_json_schema())
+    # Removing the label gives back the fresh export exactly.
+    assert {k: v for k, v in cached.items() if k != "served_from_cache"} == fresh
+
+
+def test_the_all_generation_switch_stops_both_keys_but_not_cached_reports(google, monkeypatch):
+    alice = visitor()
+    ask(alice, SUGGESTION)  # cached before the switch
+    monkeypatch.setenv(limits.ENV_DISABLE_ALL, "1")
+    bob = visitor()
+    assert generate_button(bob).disabled
+    assert "New reports are switched off" in notices(bob)
+    assert access.HOSTING_NOT_GEMINI in notices(bob)
+    next(b for b in bob.button if b.label == f"Open cached report: {SUGGESTION_LABEL}").click()
+    bob.run()
+    assert current_report(bob).summary == current_report(alice).summary
+    carol = visitor("personal")
+    enter_key(carol, KEY_A)
+    assert generate_button(carol).disabled
+    assert "New reports are switched off" in notices(carol)
+    assert google.requests == [SHARED_KEY]  # nothing after the switch
+
+
+def test_the_shared_switch_leaves_personal_keys_working(google, monkeypatch):
+    monkeypatch.setenv(limits.ENV_DISABLE_SHARED, "1")
+    alice = visitor()
+    assert generate_button(alice).disabled
+    carol = visitor("personal")
+    enter_key(carol, KEY_A)
+    ask(carol)
+    assert google.requests == [KEY_A]
+
+
+def test_the_all_generation_switch_stops_a_personal_request_between_attempts(google, monkeypatch):
+    """Switched on after the page loaded: the per-attempt guard stops the personal key."""
+    carol = visitor("personal")
+    enter_key(carol, KEY_A)
+    monkeypatch.setattr(
+        hosting(),
+        "personal_attempt_guard",
+        lambda all_off: limits.Hosting.personal_attempt_guard(lambda: True),
+    )
+    ask(carol)
+    assert google.requests == []
+    assert (
+        "All new report generation was switched off"
+        in current_report(carol, "personal").generation.error
+    )
+    assert hosting().gate.active == 0
+
+
+def test_a_visitor_can_ask_for_a_fresh_report_instead_of_the_cached_one(google):
+    alice = visitor()
+    ask(alice, SUGGESTION)
+    bob = visitor()
+    ask(bob, SUGGESTION, regenerate=True)
+    assert google.requests == [SHARED_KEY, SHARED_KEY]
+    assert bob.session_state.served == {}  # fresh, so not labelled as cached
+    assert bob.session_state.shared_reports_used == 1  # counted like any fresh report
+    assert hosting().budget.used == 2
+    assert not any("Served from cache" in i.value for i in bob.info)
+
+
+def test_a_fresh_report_in_place_of_a_cached_one_obeys_the_same_limits(google, monkeypatch):
+    alice = visitor()
+    ask(alice, SUGGESTION)
+    # busy: another generation holds the only slot
+    bob = visitor()
+    assert hosting().gate.try_acquire()
+    ask(bob, SUGGESTION, regenerate=True)
+    assert "Another report is being generated right now" in notices(bob)
+    hosting().gate.release()
+    assert google.requests == [SHARED_KEY]
+    # the session allowance: 3 fresh shared reports, then the bypass is unavailable too
+    monkeypatch.setenv(limits.ENV_SESSION_SHARED, "1")
+    resources.hosting.clear()
+    carol = visitor()
+    ask(carol, SUGGESTION)  # generated (the restart emptied the cache)
+    assert generate_button(carol).disabled
+    # the daily budget
+    monkeypatch.setenv(limits.ENV_SESSION_SHARED, "3")
+    monkeypatch.setenv(limits.ENV_SHARED_DAILY, "0")
+    resources.hosting.clear()
+    dave = visitor()
+    assert generate_button(dave).disabled
+    assert len(google.requests) == 2

@@ -15,7 +15,6 @@ No Streamlit import: every rule is unit-testable with an injected clock.
 
 from __future__ import annotations
 
-import copy
 import hashlib
 import json
 import os
@@ -57,7 +56,12 @@ ENV_SHARED_DAILY = "BIOCOPILOT_SHARED_DAILY_REQUESTS"
 ENV_SESSION_SHARED = "BIOCOPILOT_SESSION_SHARED_REPORTS"
 ENV_MAX_QUESTION = "BIOCOPILOT_MAX_QUESTION_CHARS"
 ENV_MAX_OUTPUT_TOKENS = "BIOCOPILOT_MAX_OUTPUT_TOKENS"
-ENV_KILL_SWITCH = "BIOCOPILOT_KILL_SWITCH"
+#: Administrator switches, read on every run and before every outbound attempt.
+#: Shared: stops fresh shared-key reports; personal keys, cached reports and the example
+#: keep working. All: stops every fresh report, shared and personal; cached reports and the
+#: example keep working.
+ENV_DISABLE_SHARED = "BIOCOPILOT_DISABLE_SHARED_GENERATION"
+ENV_DISABLE_ALL = "BIOCOPILOT_DISABLE_ALL_GENERATION"
 ENV_CACHE_SIZE = "BIOCOPILOT_CACHE_MAX_REPORTS"
 ENV_CACHE_TTL_HOURS = "BIOCOPILOT_CACHE_TTL_HOURS"
 
@@ -85,6 +89,8 @@ class LimitsConfig:
     #: Fresh report generations running at once, process-wide, both key types together.
     max_concurrent: int = 1
     #: Outbound Gemini requests per Pacific day with the shared key, retries included.
+    #: **Provisional**: a placeholder until the dedicated project's actual free-tier
+    #: quota has been read in AI Studio; set it below that quota, never above.
     shared_daily_requests: int = 100
     #: Fresh shared-key reports one browser session may start. Cached reports are free.
     session_shared_reports: int = 3
@@ -120,17 +126,18 @@ class LimitsConfig:
         )
 
 
-def kill_switch_on(*sources: Mapping[str, Any] | None) -> bool:
-    """True when any source sets ``BIOCOPILOT_KILL_SWITCH`` to 1/true/on/yes.
+def switch_on(name: str, *sources: Mapping[str, Any] | None) -> bool:
+    """True when any source sets the switch ``name`` (``ENV_DISABLE_SHARED`` or
+    ``ENV_DISABLE_ALL``) to 1/true/on/yes.
 
     Read on every script run (from the environment and from Streamlit secrets), so an
-    administrator can stop shared-key generation without a redeploy.
+    administrator can stop generation without a redeploy.
     """
     for source in sources:
         if source is None:
             continue
         try:  # st.secrets raises on any access when there is no secrets file
-            value = source.get(ENV_KILL_SWITCH)
+            value = source.get(name)
         except Exception:
             continue
         if str(value).strip().lower() in ("1", "true", "on", "yes"):
@@ -144,7 +151,8 @@ def kill_switch_on(*sources: Mapping[str, Any] | None) -> bool:
 class HostingLimit(LLMError):
     """A request refused or stopped by **this app's** limits, not by Google.
 
-    ``reason`` is one of ``busy``, ``budget``, ``kill_switch``. Raised from inside a
+    ``reason`` is one of ``busy``, ``budget``, ``kill_switch`` (shared generation off),
+    ``all_disabled`` (all fresh generation off). Raised from inside a
     request when a limit is reached between attempts, so the pipeline records it as an
     LLM error with this fixed message and no Gemini call is made.
     """
@@ -153,6 +161,8 @@ class HostingLimit(LLMError):
         "budget": "Stopped by this app's daily request budget for the shared key "
         "(a hosting limit, not a Gemini quota).",
         "kill_switch": "Shared-key generation was switched off by the administrator "
+        "(a hosting limit, not a Gemini quota).",
+        "all_disabled": "All new report generation was switched off by the administrator "
         "(a hosting limit, not a Gemini quota).",
         "busy": "Another report was being generated (a hosting limit, not a Gemini quota).",
     }
@@ -303,11 +313,54 @@ class CacheIdentity:
         return hashlib.sha256(blob.encode()).hexdigest()
 
 
+def cache_refusal(report: Any) -> str | None:
+    """Why ``report`` may not enter the shared cache, or ``None`` if it may.
+
+    Only a report that passed every check unaided is shared with other visitors: status
+    ``complete`` (so not cut off at the token limit, not invalid, not an LLM error, not
+    insufficient evidence), generated with the hosted shared key, with no generation error,
+    and with **no** validation issue at all. The validator repairs what it can (removes an
+    unretrieved citation or an unverified quotation, drops an item, flags a prediction
+    mismatch); a repaired report is still shown to the visitor who asked, but it is never
+    cached for anyone else.
+    """
+    if getattr(report, "status", None) != "complete":
+        return "not complete"
+    generation = getattr(report, "generation", None)
+    if generation is None:
+        return "no generation record"
+    if generation.settings.get("key_source") != "shared":
+        return "not generated with the shared key"
+    if generation.error:
+        return "generation error recorded"
+    v = getattr(report, "validation", None)
+    if v is None:
+        return "no validation record"
+    if v.issues:
+        return "validation issues: " + ", ".join(sorted({i.kind for i in v.issues}))
+    if v.items_dropped:
+        return "items dropped by validation"
+    if v.excerpts_verified != v.excerpts_checked:
+        return "unverified excerpts"
+    return None
+
+
 @dataclass(frozen=True)
 class CachedReport:
-    report: Any  # ResearchReport; kept untouched, handed out as deep copies
+    """A report frozen as its JSON text: an immutable ``str``. Every visitor gets a new
+    object parsed from it, so nothing a session does to its copy reaches the cache or
+    another session, and every serve is re-validated against the report schema."""
+
+    model: type
+    blob: str
+    sha256: str
     identity: CacheIdentity
     stored_at: datetime
+
+    def thaw(self) -> Any:
+        if hashlib.sha256(self.blob.encode()).hexdigest() != self.sha256:
+            raise RuntimeError("cached report changed after it was stored")
+        return self.model.model_validate_json(self.blob)
 
 
 @dataclass(frozen=True)
@@ -336,9 +389,9 @@ class CacheServing:
 
 
 class ReportCache:
-    """Bounded, TTL'd, in-memory, process-wide. Only complete shared-key reports for the
-    predefined suggested questions are ever put here (enforced by the caller *and* here:
-    ``put`` refuses anything not ``complete``)."""
+    """Bounded, TTL'd, in-memory, process-wide. Only clean, complete shared-key reports
+    for the predefined suggested questions are ever put here (enforced by the caller *and*
+    here: ``put`` applies ``cache_refusal``)."""
 
     def __init__(self, max_reports: int, ttl: timedelta, clock: Clock = utc_now):
         self.max_reports = max_reports
@@ -365,7 +418,7 @@ class ReportCache:
             if item is None:
                 return None
             self._items.move_to_end(key)
-            report = copy.deepcopy(item.report)
+        report = item.thaw()
         return report, CacheServing(
             generated_at=report.created_at,
             cached_at=item.stored_at.isoformat(timespec="seconds"),
@@ -378,15 +431,22 @@ class ReportCache:
             return identity.digest() in self._items
 
     def put(self, identity: CacheIdentity, report: Any) -> bool:
-        if self.max_reports <= 0 or getattr(report, "status", None) != "complete":
+        """Store ``report`` if ``cache_refusal`` allows it; personal and local-environment
+        reports, incomplete reports and reports with any validation issue are refused."""
+        if self.max_reports <= 0 or cache_refusal(report) is not None:
             return False
-        generation = getattr(report, "generation", None)
-        if generation is None or generation.settings.get("key_source") != "shared":
-            return False  # personal and local-environment reports are never shared
+        blob = report.model_dump_json()
+        frozen = CachedReport(
+            type(report),
+            blob,
+            hashlib.sha256(blob.encode()).hexdigest(),
+            identity,
+            self._clock(),
+        )
         key = identity.digest()
         with self._lock:
             self._expire()
-            self._items[key] = CachedReport(copy.deepcopy(report), identity, self._clock())
+            self._items[key] = frozen
             self._items.move_to_end(key)
             while len(self._items) > self.max_reports:
                 self._items.popitem(last=False)
@@ -420,18 +480,35 @@ class Hosting:
     def _now(self) -> datetime:  # indirection so tests can swap ``clock`` later
         return self.clock()
 
-    def shared_attempt_guard(self, kill_switch: Callable[[], bool]) -> Callable[[], None]:
+    def shared_attempt_guard(
+        self,
+        shared_off: Callable[[], bool],
+        all_off: Callable[[], bool] = lambda: False,
+    ) -> Callable[[], None]:
         """Called before **every** outbound shared-key attempt, retries included.
 
-        Checks the kill switch, then atomically reserves one request from the daily
-        budget; raises ``HostingLimit`` instead of letting the attempt go out.
+        Checks both administrator switches, then atomically reserves one request from the
+        daily budget; raises ``HostingLimit`` instead of letting the attempt go out.
         """
 
         def guard() -> None:
-            if kill_switch():
+            if all_off():
+                raise HostingLimit("all_disabled")
+            if shared_off():
                 raise HostingLimit("kill_switch")
             if not self.budget.reserve():
                 raise HostingLimit("budget")
+
+        return guard
+
+    @staticmethod
+    def personal_attempt_guard(all_off: Callable[[], bool]) -> Callable[[], None]:
+        """Before every personal-key attempt: only the all-generation switch applies (the
+        visitor's own project, quota and billing are theirs; no budget is charged)."""
+
+        def guard() -> None:
+            if all_off():
+                raise HostingLimit("all_disabled")
 
         return guard
 

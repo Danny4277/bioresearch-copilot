@@ -471,7 +471,8 @@ def hosting_notice(
     browser_tz: str | None = None,
 ) -> Notice:
     """A refusal by this app's limits. Reasons: ``busy``, ``budget``, ``session``,
-    ``kill_switch``, ``too_long``. Only ``budget`` has a reset time: it is this app's own
+    ``kill_switch`` (shared generation off), ``all_disabled`` (all fresh generation off),
+    ``too_long``. Only ``budget`` has a reset time: it is this app's own
     counter, which restarts at midnight Pacific, so the time is known rather than guessed."""
     if reason == "busy":
         return Notice(
@@ -525,6 +526,17 @@ def hosting_notice(
             body=(
                 "The administrator has paused shared-key generation. The historical example, "
                 f"cached reports, your own key and a local install still work. {HOSTING_NOT_GEMINI}"
+            ),
+        )
+    if reason == "all_disabled":
+        return Notice(
+            kind="hosting_all_disabled",
+            severity="warning",
+            title="New reports are switched off",
+            body=(
+                "The administrator has paused all new report generation, with the shared key "
+                "and with personal keys. The historical example, cached reports and a local "
+                f"install still work. {HOSTING_NOT_GEMINI}"
             ),
         )
     if reason == "too_long":

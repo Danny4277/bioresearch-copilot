@@ -107,9 +107,16 @@ def secrets() -> object | None:
         return None
 
 
-def kill_switch() -> bool:
-    """Read on every run and before every shared-key attempt, so it acts at once."""
-    return limits.kill_switch_on(os.environ, secrets())
+def shared_off() -> bool:
+    """Administrator switch: no fresh shared-key reports. Read on every run and before
+    every shared-key attempt, so it acts at once."""
+    return limits.switch_on(limits.ENV_DISABLE_SHARED, os.environ, secrets())
+
+
+def all_off() -> bool:
+    """Administrator switch: no fresh reports at all, shared or personal. Read on every run
+    and before every attempt with either key. Cached reports and the example still open."""
+    return limits.switch_on(limits.ENV_DISABLE_ALL, os.environ, secrets())
 
 
 def browser_timezone() -> str | None:
@@ -269,9 +276,16 @@ def serve_cached(identity: limits.CacheIdentity | None, key: str) -> bool:
     return True
 
 
+def personal_blocker() -> access.Notice | None:
+    """The only app limit on a personal key besides the shared concurrency slot."""
+    return access.hosting_notice("all_disabled") if all_off() else None
+
+
 def shared_blocker() -> access.Notice | None:
     """This app's own limits on the shared key, checked before anything is sent."""
-    if kill_switch():
+    if all_off():
+        return access.hosting_notice("all_disabled")
+    if shared_off():
         return access.hosting_notice("kill_switch")
     if hosting.budget.remaining <= 0:
         return access.hosting_notice(
@@ -292,13 +306,17 @@ def shared_pause() -> access.Pause | None:
     return access.Pause(until=failure.resets_at, key=state.shared_pause_key, failure=failure)
 
 
-def generate(question: str, settings: dict, key: str, gen_mode: str) -> None:
+def generate(
+    question: str, settings: dict, key: str, gen_mode: str, use_cache: bool = True
+) -> None:
     """Run the existing pipeline once and keep the report in the session.
 
     Order of checks, none of which sends anything: a cached report for a suggested
-    question is served at once; otherwise this app's limits (kill switch, budget, session
-    allowance) and the process-wide concurrency slot must allow a fresh generation. The
-    slot is released however this function exits.
+    question is served at once (unless ``use_cache`` is False: the visitor asked for a
+    fresh report); otherwise this app's limits (administrator switches, budget, session
+    allowance) and the process-wide concurrency slot must allow a fresh generation. A
+    fresh report asked for in place of a cached one goes through exactly the same limits.
+    The slot is released however this function exits.
 
     The live mode uses the shared, process-wide provider, with a guard that charges the
     daily budget before every outbound attempt, retries included. The personal mode builds a
@@ -313,22 +331,25 @@ def generate(question: str, settings: dict, key: str, gen_mode: str) -> None:
         st.error("Enter your personal API key first.", icon=":material/key_off:")
         return
     identity = None if personal else identity_for(question, settings)
-    if serve_cached(identity, key):
+    if use_cache and serve_cached(identity, key):
         return
-    if not personal:
-        blocker = shared_blocker()
-        if blocker is not None:
-            views.failure_panel(blocker, HOSTED, switch_mode, gen_mode)
-            return
+    blocker = personal_blocker() if personal else shared_blocker()
+    if blocker is not None:
+        views.failure_panel(blocker, HOSTED, switch_mode, gen_mode)
+        return
     with hosting.gate.slot() as got:
         if not got:
             views.failure_panel(access.hosting_notice("busy"), HOSTED, switch_mode, gen_mode)
             return
-        if serve_cached(identity, key):  # filled by another visitor while we waited
+        if use_cache and serve_cached(identity, key):  # filled by another visitor meanwhile
             return
         if not personal:
             state.shared_reports_used += 1
-        guard = None if personal else hosting.shared_attempt_guard(kill_switch)
+        state.served.pop(key, None)  # a fresh report replaces a cached one on show
+        if personal:
+            guard = hosting.personal_attempt_guard(all_off)
+        else:
+            guard = hosting.shared_attempt_guard(shared_off, all_off)
         secret = state.personal_key.reveal() if personal else None
         opened: list = []  # this call's personal provider, local to this call only
         try:
@@ -343,8 +364,8 @@ def generate(question: str, settings: dict, key: str, gen_mode: str) -> None:
     state.reports[key] = report
     state.current[gen_mode] = key
     state.show_intro = False
-    if identity is not None and report.status == "complete":
-        hosting.cache.put(identity, report)
+    if identity is not None:
+        hosting.cache.put(identity, report)  # refuses anything not clean and complete
     if report.status == "llm_error":
         state.failures[key] = access.FailureRecord(
             llm.failure, llm.error_message, llm.hosting_limit
@@ -362,7 +383,7 @@ def generate(question: str, settings: dict, key: str, gen_mode: str) -> None:
             st.rerun()
         if llm.hosting_limit:
             st.rerun()  # redraw with this app's limit in force
-    if not personal and shared_blocker() is not None:
+    if (personal_blocker() if personal else shared_blocker()) is not None:
         st.rerun()  # that was the last allowed request: redraw with Generate unavailable
 
 
@@ -458,9 +479,9 @@ def failure_notice(record: access.FailureRecord, personal: bool) -> access.Notic
     )
 
 
-def _current_failure_is(kind: str) -> bool:
+def _current_failure_is(kind: str, gen_mode: str) -> bool:
     """True when the report on show already explains this hosting limit (no duplicate)."""
-    record = state.failures.get(state.current.get(LIVE))
+    record = state.failures.get(state.current.get(gen_mode))
     return bool(record and record.hosting_limit and f"hosting_{record.hosting_limit}" == kind)
 
 
@@ -513,7 +534,10 @@ else:
     else:
         pause = shared_pause()
     paused = pause is not None
-    blocker = None if personal or paused else shared_blocker()
+    if paused:
+        blocker = None
+    else:
+        blocker = personal_blocker() if personal else shared_blocker()
     if not personal:  # the personal panel above already lists what is missing
         for problem in status.problems:
             st.warning(problem, icon=":material/key_off:")
@@ -524,7 +548,7 @@ else:
             pause.failure, hosted=HOSTED, browser_tz=browser_timezone(), personal=personal
         )
         views.failure_panel(notice, HOSTED, switch_mode, mode)
-    elif blocker is not None and not _current_failure_is(blocker.kind):
+    elif blocker is not None and not _current_failure_is(blocker.kind, mode):
         views.failure_panel(blocker, HOSTED, switch_mode, mode)
     if not personal and (paused or blocker is not None):
         _offer_cached_reports()
@@ -555,7 +579,10 @@ else:
             "Generate report", type="primary", disabled=not ready or blocked
         )
         regenerate = c2.checkbox(
-            "Regenerate even if this question was already answered", key="regenerate"
+            "Generate a fresh report",
+            key="regenerate",
+            help="Skip any report already shown in this session or cached for a suggested "
+            "question. A fresh report counts against the same limits as any other.",
         )
     settings = {
         "k": k,
@@ -579,7 +606,7 @@ else:
             state.current[mode] = key
             st.toast("Showing the report already generated for this question and settings.")
         else:
-            generate(question.strip(), settings, key, mode)
+            generate(question.strip(), settings, key, mode, use_cache=not regenerate)
     elif submitted:
         st.warning("Enter a research question first.")
     current = state.current.get(mode)
