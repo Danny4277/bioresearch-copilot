@@ -1,5 +1,7 @@
 # v0.1.1 Step 3 — personal API keys
 
+> Merged as PR #13 at merge commit `0f01403` (2026-12-07), CI green on `main` with 241 tests.
+
 Step 3 of [`hosting-plan-v0.1.1.md`](hosting-plan-v0.1.1.md) (§5, *Personal keys*). It makes
 the **Personal API key** mode, shown as *coming soon* in
 [Step 2](step2-access-modes.md), usable. It adds no usage limits or kill switch (Step 4),

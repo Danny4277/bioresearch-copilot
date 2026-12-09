@@ -128,6 +128,10 @@ trust boundaries and the request-flow diagram: [docs/architecture.md](docs/archi
   fallback to the shared key. The key is sent to the server hosting the app; your own
   project's Google terms and billing apply. See
   [docs/step3-personal-keys.md](docs/step3-personal-keys.md).
+- **Hosting limits and cache** — one report generation at a time, a daily request budget
+  and a per-session allowance for the shared key, a 2,000-character question limit,
+  administrator switches for shared-key and for all generation, and cached reports for the
+  suggested questions, labelled as such, with the option of a fresh report instead. See [docs/step4-limits-and-cache.md](docs/step4-limits-and-cache.md).
 - **Install locally** — the quickstart below, inside the app.
 - **Tabs** — Report (evidence by label, interpretations, hypotheses, limitations,
   downloads), Publications (cards with links, scores and verified quotes), Prediction

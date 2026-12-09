@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import (  # noqa: E402
     access,
     content,
+    limits,  # noqa: E402
     resources,
     styles,
     views,
@@ -31,7 +32,12 @@ from app import view_models as vm  # noqa: E402
 from src.models.api_errors import redact  # noqa: E402
 from src.models.llm import LLMError  # noqa: E402
 from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
-from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
+from src.pipelines.research_pipeline import (  # noqa: E402
+    PROMPT_VERSION,
+    PipelineConfig,
+    prompt_template_sha256,
+    run_research,
+)
 
 EXAMPLE, LIVE, PERSONAL, LOCAL = access.EXAMPLE, access.LIVE, access.PERSONAL, access.LOCAL
 GENERATING = (LIVE, PERSONAL)  # the modes that call Gemini, each with its own quota scope
@@ -56,7 +62,12 @@ state.setdefault("failures", {})  # request key -> (ApiFailure | None, allowlist
 # The visitor's own key: an access.PersonalKey, in this session's memory and nowhere else.
 state.setdefault("personal_key", None)
 state.setdefault("key_nonce", 0)  # bumped to give the key form a fresh, empty widget
-state.setdefault("pauses", {})  # quota scope -> access.Pause, this session only
+# Personal-key daily pause, this session only. The shared key's pause is process-wide
+# (limits.SharedPause), because every visitor uses the same shared project.
+state.setdefault("pauses", {})
+state.setdefault("shared_pause_key", None)  # request key, when this session hit it
+state.setdefault("shared_reports_used", 0)  # fresh shared-key generations this session
+state.setdefault("served", {})  # request key -> limits.CacheServing, for cached reports
 
 params = st.query_params
 
@@ -89,6 +100,25 @@ def forget_personal_key() -> None:
     state.key_nonce += 1
 
 
+def secrets() -> object | None:
+    try:
+        return st.secrets
+    except Exception:  # no secrets file
+        return None
+
+
+def shared_off() -> bool:
+    """Administrator switch: no fresh shared-key reports. Read on every run and before
+    every shared-key attempt, so it acts at once."""
+    return limits.switch_on(limits.ENV_DISABLE_SHARED, os.environ, secrets())
+
+
+def all_off() -> bool:
+    """Administrator switch: no fresh reports at all, shared or personal. Read on every run
+    and before every attempt with either key. Cached reports and the example still open."""
+    return limits.switch_on(limits.ENV_DISABLE_ALL, os.environ, secrets())
+
+
 def browser_timezone() -> str | None:
     try:
         return st.context.timezone
@@ -110,12 +140,19 @@ with st.sidebar:
         "is held for this browser session only.",
     )
     status = resources.live_status()
+    hosting = resources.hosting()
+    CFG = hosting.config
     st.divider()
     st.markdown("**Live setup**")
     st.caption(f"LLM: {status.provider} · `{status.model}`")
     if status.provider == "gemini":
         st.caption(f"Server API key: {'detected' if status.key_present else 'not found'}")
     st.caption(f"Personal key: {'set for this session' if state.personal_key else 'not set'}")
+    if HOSTED:
+        st.caption(
+            f"Shared key today: {hosting.budget.remaining} of {CFG.shared_daily_requests} "
+            "requests left (this app's budget)"
+        )
     st.caption(
         f"Index: {status.index_size} papers · `{status.index_model or 'none'}`"
         if status.index_present
@@ -151,6 +188,7 @@ with st.sidebar:
         "Clear generated reports", icon=":material/delete:", key="clear_reports"
     ):
         state.reports.clear()
+        state.served.clear()
         state.current = {}
         st.rerun()
 
@@ -196,10 +234,92 @@ views.how_it_works(expanded=not showing_report and mode not in (PERSONAL, LOCAL)
 views.prediction_banner(MYC_K562_CONTEXT, provenance)
 
 
-def generate(question: str, settings: dict, key: str, gen_mode: str) -> None:
+PROMPT_SHA256 = prompt_template_sha256()
+
+
+def pipeline_config(settings: dict) -> PipelineConfig:
+    return PipelineConfig(
+        k=settings["k"],
+        fetch=settings["fetch"],
+        key_source=settings["key_source"],
+        max_output_tokens=CFG.max_output_tokens,
+    )
+
+
+def identity_for(question: str, settings: dict) -> limits.CacheIdentity | None:
+    """The cache identity of this request, or ``None`` when it may not be cached: only a
+    predefined suggested question, with the approved settings, on the hosted shared key."""
+    return limits.cache_identity(
+        question=question,
+        settings=settings,
+        suggestions=content.SUGGESTED_QUESTIONS,
+        provenance=provenance,
+        prompt_version=PROMPT_VERSION,
+        prompt_sha256=PROMPT_SHA256,
+        pipeline_config=pipeline_config(settings),
+        embedding_model=status.index_model,
+        index_version=resources.index_version(status.index_path),
+        gemini_model=settings["model"],
+    )
+
+
+def serve_cached(identity: limits.CacheIdentity | None, key: str) -> bool:
+    """Show a cached report if there is one. No slot, no budget, no session count."""
+    hit = hosting.cache.get(identity) if identity is not None else None
+    if hit is None:
+        return False
+    cached, serving = hit
+    state.reports[key] = cached
+    state.served[key] = serving
+    state.current[LIVE] = key
+    state.show_intro = False
+    return True
+
+
+def personal_blocker() -> access.Notice | None:
+    """The only app limit on a personal key besides the shared concurrency slot."""
+    return access.hosting_notice("all_disabled") if all_off() else None
+
+
+def shared_blocker() -> access.Notice | None:
+    """This app's own limits on the shared key, checked before anything is sent."""
+    if all_off():
+        return access.hosting_notice("all_disabled")
+    if shared_off():
+        return access.hosting_notice("kill_switch")
+    if hosting.budget.remaining <= 0:
+        return access.hosting_notice(
+            "budget",
+            limit=CFG.shared_daily_requests,
+            resets_at=hosting.budget.resets_at(),
+            browser_tz=browser_timezone(),
+        )
+    if state.shared_reports_used >= CFG.session_shared_reports:
+        return access.hosting_notice("session", limit=CFG.session_shared_reports)
+    return None
+
+
+def shared_pause() -> access.Pause | None:
+    failure = hosting.shared_pause.current()
+    if failure is None:
+        return None
+    return access.Pause(until=failure.resets_at, key=state.shared_pause_key, failure=failure)
+
+
+def generate(
+    question: str, settings: dict, key: str, gen_mode: str, use_cache: bool = True
+) -> None:
     """Run the existing pipeline once and keep the report in the session.
 
-    The live mode uses the shared, process-wide provider. The personal mode builds a
+    Order of checks, none of which sends anything: a cached report for a suggested
+    question is served at once (unless ``use_cache`` is False: the visitor asked for a
+    fresh report); otherwise this app's limits (administrator switches, budget, session
+    allowance) and the process-wide concurrency slot must allow a fresh generation. A
+    fresh report asked for in place of a cached one goes through exactly the same limits.
+    The slot is released however this function exits.
+
+    The live mode uses the shared, process-wide provider, with a guard that charges the
+    daily budget before every outbound attempt, retries included. The personal mode builds a
     provider for this one request from the session's key and **closes** it when the
     request ends, on every path; it is never cached and never used for another session or
     another mode. A failed personal request is reported as such: nothing retries it with
@@ -210,33 +330,71 @@ def generate(question: str, settings: dict, key: str, gen_mode: str) -> None:
     if personal and state.personal_key is None:
         st.error("Enter your personal API key first.", icon=":material/key_off:")
         return
-    secret = state.personal_key.reveal() if personal else None
-    opened: list = []  # this call's personal provider, local to this call only
-    try:
-        report, llm = _run(question, settings, gen_mode, secret, opened)
-    finally:
-        for provider_ in opened:  # closed on success and on every failure path
-            provider_.close()
-        opened.clear()
-        del secret
+    identity = None if personal else identity_for(question, settings)
+    if use_cache and serve_cached(identity, key):
+        return
+    blocker = personal_blocker() if personal else shared_blocker()
+    if blocker is not None:
+        views.failure_panel(blocker, HOSTED, switch_mode, gen_mode)
+        return
+    with hosting.gate.slot() as got:
+        if not got:
+            views.failure_panel(access.hosting_notice("busy"), HOSTED, switch_mode, gen_mode)
+            return
+        if use_cache and serve_cached(identity, key):  # filled by another visitor meanwhile
+            return
+        if not personal:
+            state.shared_reports_used += 1
+        state.served.pop(key, None)  # a fresh report replaces a cached one on show
+        if personal:
+            guard = hosting.personal_attempt_guard(all_off)
+        else:
+            guard = hosting.shared_attempt_guard(shared_off, all_off)
+        secret = state.personal_key.reveal() if personal else None
+        opened: list = []  # this call's personal provider, local to this call only
+        try:
+            report, llm = _run(question, settings, gen_mode, secret, opened, guard)
+        finally:
+            for provider_ in opened:  # closed on success and on every failure path
+                provider_.close()
+            opened.clear()
+            del secret
     if report is None:
         return
-    scope = access.scope_for(gen_mode)
     state.reports[key] = report
     state.current[gen_mode] = key
     state.show_intro = False
+    if identity is not None:
+        hosting.cache.put(identity, report)  # refuses anything not clean and complete
     if report.status == "llm_error":
-        state.failures[key] = (llm.failure, llm.error_message)
+        state.failures[key] = access.FailureRecord(
+            llm.failure, llm.error_message, llm.hosting_limit
+        )
         if personal and llm.failure is not None and llm.failure.kind == "auth":
             forget_personal_key()  # a rejected key is useless; do not keep holding it
             st.rerun()
-        pause = access.pause_for(llm.failure, key)
-        if pause is not None:  # established daily exhaustion only
-            state.pauses[scope] = pause
-            st.rerun()  # redraw with Generate paused; the report is kept, nothing is re-sent
+        if personal:
+            pause = access.pause_for(llm.failure, key)
+            if pause is not None:  # established daily exhaustion only
+                state.pauses[access.PERSONAL_SCOPE] = pause
+                st.rerun()  # redraw with Generate paused; nothing is re-sent
+        elif hosting.shared_pause.record(llm.failure):  # every session sees it
+            state.shared_pause_key = key
+            st.rerun()
+        if llm.hosting_limit:
+            st.rerun()  # redraw with this app's limit in force
+    if (personal_blocker() if personal else shared_blocker()) is not None:
+        st.rerun()  # that was the last allowed request: redraw with Generate unavailable
 
 
-def _run(question: str, settings: dict, gen_mode: str, secret: str | None, opened: list):
+def _run(
+    question: str,
+    settings: dict,
+    gen_mode: str,
+    secret: str | None,
+    opened: list,
+    before_attempt=None,
+):
     """Build the provider and run the pipeline. Returns ``(report, recorder)``; ``(None,
     None)`` after showing an error. A personal provider is appended to ``opened`` the moment
     it exists, so the caller closes it whatever happens next."""
@@ -252,7 +410,7 @@ def _run(question: str, settings: dict, gen_mode: str, secret: str | None, opene
         else:
             inner = resources.provider(status.provider, status.model)
         # Per request, so a failure recorded here belongs to this session only.
-        llm = access.FailureRecorder(inner, secret)
+        llm = access.FailureRecorder(inner, secret, before_attempt)
         del inner
         handle = resources.index(str(status.index_path))
         emb = resources.embedder(handle.store.model_id)
@@ -283,9 +441,7 @@ def _run(question: str, settings: dict, gen_mode: str, secret: str | None, opene
                     store=store,
                     embedder=emb,
                     provider=llm,
-                    config=PipelineConfig(
-                        k=settings["k"], fetch=settings["fetch"], key_source=settings["key_source"]
-                    ),
+                    config=pipeline_config(settings),
                     progress=progress,
                 )
                 if settings["save"] and report.retrieval.added_to_index:
@@ -306,6 +462,52 @@ def _run(question: str, settings: dict, gen_mode: str, secret: str | None, opene
     return report, llm
 
 
+def failure_notice(record: access.FailureRecord, personal: bool) -> access.Notice:
+    if record.hosting_limit:
+        return access.hosting_notice(
+            record.hosting_limit,
+            limit=CFG.shared_daily_requests,
+            resets_at=hosting.budget.resets_at(),
+            browser_tz=browser_timezone(),
+        )
+    return access.quota_notice(
+        record.failure,
+        hosted=HOSTED,
+        browser_tz=browser_timezone(),
+        message=record.message,
+        personal=personal,
+    )
+
+
+def _current_failure_is(kind: str, gen_mode: str) -> bool:
+    """True when the report on show already explains this hosting limit (no duplicate)."""
+    record = state.failures.get(state.current.get(gen_mode))
+    return bool(record and record.hosting_limit and f"hosting_{record.hosting_limit}" == kind)
+
+
+def _offer_cached_reports() -> None:
+    """While fresh shared-key reports are unavailable, cached suggested questions still
+    open: they make no Gemini request."""
+    defaults = {
+        **limits.APPROVED_SETTINGS,
+        "model": status.model,
+        "key_source": access.key_source(LIVE, HOSTED),
+    }
+    available = []
+    for label, text in content.SUGGESTED_QUESTIONS:
+        identity = identity_for(text, defaults)
+        if identity is not None and hosting.cache.contains(identity):
+            available.append((label, text, identity))
+    if not available:
+        return
+    st.markdown("**Cached reports you can still open**")
+    st.caption("Generated earlier for the suggested questions; opening one sends nothing.")
+    for label, text, identity in available:
+        if st.button(f"Open cached report: {label}", key=f"cached_{label}"):
+            if serve_cached(identity, vm.request_key(text, defaults)):
+                st.rerun()
+
+
 # ----------------------------------------------------------------------------- body
 extra_md = ""
 if mode == EXAMPLE:
@@ -323,19 +525,34 @@ elif focused:
 else:
     personal = mode == PERSONAL
     ready = status.personal_ready and state.personal_key is not None if personal else status.ready
-    # Re-evaluated on every run: the pause covers this mode's quota scope only and ends at
-    # the scheduled reset. Other modes, existing reports and downloads stay available.
-    scope = access.scope_for(mode)
-    pause = access.active_pause(state.pauses, scope)
+    # Re-evaluated on every run: a Gemini daily pause covers this mode's quota scope only
+    # and ends at the scheduled reset — per session for a personal key, process-wide for the
+    # shared one. This app's own limits apply to the shared key only. Other modes, existing
+    # reports, cached reports and downloads stay available.
+    if personal:
+        pause = access.active_pause(state.pauses, access.PERSONAL_SCOPE)
+    else:
+        pause = shared_pause()
     paused = pause is not None
+    if paused:
+        blocker = None
+    else:
+        blocker = personal_blocker() if personal else shared_blocker()
     if not personal:  # the personal panel above already lists what is missing
         for problem in status.problems:
             st.warning(problem, icon=":material/key_off:")
-    if paused and state.current.get(mode) != pause.key:
+    # Shown unless the report on screen is the very failure that caused it (its own panel
+    # already explains it). Another session's pause has no key here, so it always shows.
+    if paused and (pause.key is None or state.current.get(mode) != pause.key):
         notice = access.quota_notice(
             pause.failure, hosted=HOSTED, browser_tz=browser_timezone(), personal=personal
         )
         views.failure_panel(notice, HOSTED, switch_mode, mode)
+    elif blocker is not None and not _current_failure_is(blocker.kind, mode):
+        views.failure_panel(blocker, HOSTED, switch_mode, mode)
+    if not personal and (paused or blocker is not None):
+        _offer_cached_reports()
+    blocked = paused or blocker is not None
     st.caption(content.DO_NOT_SUBMIT)
     st.markdown("**Suggested questions**")
     st.caption("These fill in the box below. Nothing is sent until you press Generate report.")
@@ -347,7 +564,7 @@ else:
             on_click=use_suggestion,
             args=(text,),
             width="stretch",
-            disabled=not ready or paused,
+            disabled=not ready or blocked,
         )
     with st.form("question"):
         question = st.text_area(
@@ -355,13 +572,17 @@ else:
             value=state.question_text,
             key=f"question_input_{state.question_nonce}",
             height=100,
+            max_chars=CFG.max_question_chars,
         )
         c1, c2 = st.columns([1, 1])
         submitted = c1.form_submit_button(
-            "Generate report", type="primary", disabled=not ready or paused
+            "Generate report", type="primary", disabled=not ready or blocked
         )
         regenerate = c2.checkbox(
-            "Regenerate even if this question was already answered", key="regenerate"
+            "Generate a fresh report",
+            key="regenerate",
+            help="Skip any report already shown in this session or cached for a suggested "
+            "question. A fresh report counts against the same limits as any other.",
         )
     settings = {
         "k": k,
@@ -371,37 +592,39 @@ else:
         # Which key, never the key: also keeps shared and personal reports apart.
         "key_source": access.key_source(mode, HOSTED),
     }
-    if submitted and question.strip():
+    if submitted and len(question.strip()) > CFG.max_question_chars:
+        # Rejected before any cache lookup, slot or API call.
+        views.failure_panel(
+            access.hosting_notice("too_long", limit=CFG.max_question_chars),
+            HOSTED,
+            switch_mode,
+            mode,
+        )
+    elif submitted and question.strip():
         key = vm.request_key(question, settings)
         if key in state.reports and not regenerate:
             state.current[mode] = key
             st.toast("Showing the report already generated for this question and settings.")
         else:
-            generate(question.strip(), settings, key, mode)
+            generate(question.strip(), settings, key, mode, use_cache=not regenerate)
     elif submitted:
         st.warning("Enter a research question first.")
     current = state.current.get(mode)
     report = state.reports.get(current)
-    if report is None and ready and not paused:
+    if report is None and ready and not blocked:
         st.caption("Ask a question to generate a report. Each report makes one Gemini request.")
     elif personal and state.personal_key is None and status.personal_ready:
         st.caption("Enter your personal API key above to generate a report.")
     if report is not None and report.status == "llm_error" and current in state.failures:
-        failure, message = state.failures[current]
-        notice = access.quota_notice(
-            failure,
-            hosted=HOSTED,
-            browser_tz=browser_timezone(),
-            message=message,
-            personal=personal,
+        views.failure_panel(
+            failure_notice(state.failures[current], personal), HOSTED, switch_mode, mode
         )
-        views.failure_panel(notice, HOSTED, switch_mode, mode)
 
 if report is not None:
     default_tab = params.get("tab") if params.get("tab") in TABS else "Report"
     t_report, t_pubs, t_pred, t_prov = st.tabs(TABS, default=default_tab)
     with t_report:
-        views.report_tab(report, extra_md)
+        views.report_tab(report, extra_md, served=state.served.get(state.current.get(mode)))
     with t_pubs:
         views.publications_tab(report)
     with t_pred:

@@ -14,6 +14,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from app.limits import Hosting, LimitsConfig
 from src.models.embeddings import Embedder, get_embedder
 from src.models.llm import (
     API_KEY_ENV_VARS,
@@ -83,6 +84,24 @@ def personal_provider(model: str, api_key: str) -> LLMProvider:
     else, and the environment is neither read nor written.
     """
     return GeminiProvider(model, api_key=api_key)
+
+
+@st.cache_resource(show_spinner=False)
+def hosting() -> Hosting:
+    """The process's limits, counters, shared-key pause and report cache.
+
+    One object per process, shared by every session. It lives in memory only: a restart,
+    redeploy or sleep of the hosting process starts every counter and the cache from zero.
+    """
+    return Hosting(LimitsConfig.from_env())
+
+
+def index_version(path: Path) -> str:
+    """Identity of the literature index on disk, from its metadata file."""
+    import hashlib
+
+    meta = path / "meta.json"
+    return hashlib.sha256(meta.read_bytes()).hexdigest() if meta.exists() else "none"
 
 
 @dataclass

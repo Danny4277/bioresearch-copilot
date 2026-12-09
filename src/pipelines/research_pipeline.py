@@ -106,6 +106,15 @@ def _fmt_gene(g) -> str:
     return f"{g.signed} (rank {g.rank})"
 
 
+def prompt_template_sha256() -> str:
+    """Identity of the prompt itself — the system prompt and the code that builds the user
+    prompt — independent of any one question or evidence set. Part of the report cache's
+    identity, so editing either invalidates every cached report."""
+    import inspect
+
+    return _sha256(PROMPT_VERSION + "\n" + SYSTEM_PROMPT + "\n" + inspect.getsource(build_prompt))
+
+
 def build_prompt(
     question: str,
     context: ExperimentContext,
@@ -273,6 +282,16 @@ def run_research(
             for key, value in resp.usage.items():
                 usage[key] = usage.get(key, 0) + value
             generation.returned_model_version = resp.model_version
+            if (resp.finish_reason or "").upper() == "MAX_TOKENS":
+                # Never accept or silently repair an output cut off at the token limit,
+                # and do not retry: the same limit would cut it off again.
+                status = "invalid_output"
+                generation.error = (
+                    "output stopped at the max_output_tokens limit "
+                    f"({config.max_output_tokens}); the report is incomplete and was not used"
+                )
+                llm_report = None
+                break
             try:
                 llm_report = LLMReport.model_validate_json(resp.text)
                 status, generation.error = "complete", None

@@ -447,6 +447,108 @@ def _quota_notice(
     )
 
 
+#: Every hosting-limit notice says this, so it cannot be mistaken for a Gemini quota.
+HOSTING_NOT_GEMINI = (
+    "This is a limit set by this app to share its free capacity, not a Gemini quota."
+)
+
+
+@dataclass(frozen=True)
+class FailureRecord:
+    """What a failed live report needs to explain itself: the Gemini classification, the
+    allowlisted message, and which of this app's own limits stopped it, if one did."""
+
+    failure: ApiFailure | None
+    message: str | None
+    hosting_limit: str | None = None
+
+
+def hosting_notice(
+    reason: str,
+    *,
+    limit: int | None = None,
+    resets_at: datetime | None = None,
+    browser_tz: str | None = None,
+) -> Notice:
+    """A refusal by this app's limits. Reasons: ``busy``, ``budget``, ``session``,
+    ``kill_switch`` (shared generation off), ``all_disabled`` (all fresh generation off),
+    ``too_long``. Only ``budget`` has a reset time: it is this app's own
+    counter, which restarts at midnight Pacific, so the time is known rather than guessed."""
+    if reason == "busy":
+        return Notice(
+            kind="hosting_busy",
+            severity="warning",
+            title="Another report is being generated right now",
+            body=(
+                "This app generates one report at a time, for every visitor and every key. "
+                f"Try again in a minute or two; nothing was sent. {HOSTING_NOT_GEMINI}"
+            ),
+        )
+    if reason == "budget":
+        reset = resets_at
+        return Notice(
+            kind="hosting_budget",
+            severity="warning",
+            title="This app's daily budget for the shared key is used up",
+            body=(
+                f"The app allows {limit} Gemini requests a day with the shared key, retries "
+                "included, and today's are spent. Your own key is not affected. "
+                f"{HOSTING_NOT_GEMINI}"
+            ),
+            reset_text=(
+                f"The app's budget restarts at {_fmt(reset)} "
+                f"({reset.astimezone(timezone.utc):%H:%M} UTC)."
+                if reset
+                else None
+            ),
+            local_reset_text=_local(reset, browser_tz) if reset else None,
+            caveat=(
+                "This app's counters are held in memory and also restart when the app does; "
+                "they are a courtesy limit, not a guarantee of capacity."
+            ),
+        )
+    if reason == "session":
+        return Notice(
+            kind="hosting_session",
+            severity="warning",
+            title=f"You have used this session's {limit} shared-key reports",
+            body=(
+                "Each visit can generate a few new reports with the shared key so it lasts "
+                "for everyone. Suggested questions already answered may still open from the "
+                f"cache. {HOSTING_NOT_GEMINI}"
+            ),
+        )
+    if reason == "kill_switch":
+        return Notice(
+            kind="hosting_kill_switch",
+            severity="warning",
+            title="Live reports with the shared key are switched off",
+            body=(
+                "The administrator has paused shared-key generation. The historical example, "
+                f"cached reports, your own key and a local install still work. {HOSTING_NOT_GEMINI}"
+            ),
+        )
+    if reason == "all_disabled":
+        return Notice(
+            kind="hosting_all_disabled",
+            severity="warning",
+            title="New reports are switched off",
+            body=(
+                "The administrator has paused all new report generation, with the shared key "
+                "and with personal keys. The historical example, cached reports and a local "
+                f"install still work. {HOSTING_NOT_GEMINI}"
+            ),
+        )
+    if reason == "too_long":
+        return Notice(
+            kind="hosting_too_long",
+            severity="error",
+            title=f"Questions are limited to {limit:,} characters",
+            body="Shorten the question and try again. Nothing was sent.",
+        )
+    raise ValueError(f"unknown hosting limit {reason!r}")
+
+
 NO_FALLBACK = "The shared key was not used instead."
 
 
@@ -494,8 +596,18 @@ class FailureRecorder:
     request, so what it records belongs to this session alone.
     """
 
-    def __init__(self, inner: Any, secret: str | None = None):
+    def __init__(
+        self,
+        inner: Any,
+        secret: str | None = None,
+        before_attempt: Any = None,
+    ):
         self._inner = inner
+        # Called before every outbound attempt of this request (shared-key budget and kill
+        # switch). Injected per request, so the shared provider object is never modified.
+        self._before_attempt = before_attempt
+        #: Set when one of this app's own limits stopped the request (``HostingLimit``).
+        self.hosting_limit: str | None = None
         # A personal key, only to scrub it from what is recorded, whatever its shape. Held
         # for this one request: ``forget`` drops it.
         self._secret = secret
@@ -505,9 +617,14 @@ class FailureRecorder:
         self.error_message: str | None = None
 
     def generate_json(self, **kwargs: Any) -> LLMResponse:
+        if self._before_attempt is not None:
+            kwargs["before_attempt"] = self._before_attempt
         try:
             return self._inner.generate_json(**kwargs)
         except LLMError as e:
+            reason = getattr(e, "reason", None)
+            if reason is not None:  # app.limits.HostingLimit
+                self.hosting_limit = reason
             failure = e.failure
             if failure is not None and failure.detail:
                 failure = replace(failure, detail=scrub(failure.detail, self._secret))
