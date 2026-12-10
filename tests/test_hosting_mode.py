@@ -384,7 +384,15 @@ def test_no_page_loads_a_model_a_credential_or_the_network(mode):
 # ----------------------------------------------------------------------------- the bundle
 
 
+def _need_git() -> None:
+    import shutil
+
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
+
+
 def _tracked() -> list[str]:
+    _need_git()
     out = subprocess.run(
         ["git", "ls-files", "-co", "--exclude-standard"],
         cwd=REPO,
@@ -424,6 +432,7 @@ def test_the_bundle_carries_no_index_abstracts_embeddings_weights_or_credentials
 def test_the_secrets_file_is_ignored_and_the_template_holds_placeholders_only():
     tomllib = pytest.importorskip("tomllib")  # Python 3.11+
 
+    _need_git()
     out = subprocess.run(
         ["git", "check-ignore", "-q", ".streamlit/secrets.toml"], cwd=REPO, capture_output=True
     )

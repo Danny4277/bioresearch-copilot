@@ -172,7 +172,25 @@ The same check on `linux/amd64` (Cloud's likely architecture), run under emulati
 Apple silicon. It proves the bundle installs and runs on x86_64; its times are not
 representative.
 
-<!-- X86_TABLE -->
+Batch 8 (hosted), 2 CPUs, 2.7 GB, Debian 11, Python 3.12, `torch 2.15.0+cpu`, no
+`nvidia-*` package, 1.5 GB installed; image built in 65 s; server healthy 1.7 s after
+start, idle at 78 MB.
+
+| Stage | Time | Peak RSS | Current RSS after |
+| --- | --- | --- | --- |
+| Startup | 3.1 s | 213 MB | 213 MB |
+| Example page rendered | 0.6 s | 238 MB | 238 MB |
+| EmbeddingGemma loaded | 11.1 s | 1,006 MB | 996 MB |
+| Europe PMC retrieval | 60.7 s | 1,006 MB | 1,003 MB |
+| Embedding + ranking | 197.3 s | 1,702 MB | 1,702 MB |
+| Whole report, mock LLM | 215.4 s | **1,812 MB** | 1,812 MB |
+
+In this run one of the four Europe PMC queries timed out at 15 s; the bounded search
+recorded it in the report's retrieval record and went on with the 75 papers the other
+three returned, which is the intended behaviour. The suite on these pins: 365 passed. The
+three tests that read git (provenance commit, tracked files, ignored secrets file) could
+not run there, because a Debian mirror refused the `git` package; they now skip when git
+is absent and run in CI and locally.
 
 ### 4.2 Reproduce
 
