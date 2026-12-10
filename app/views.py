@@ -487,7 +487,7 @@ def provenance_tab(report: ResearchReport) -> None:
     st.dataframe(
         pd.DataFrame(
             [
-                {"Europe PMC query": q, "results": r.fetched.get(q, "not run")}
+                {"Europe PMC query": q, "results": str(r.fetched.get(q, "not run"))}
                 for q in r.europe_pmc_queries
             ]
         ),
