@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import (  # noqa: E402
     access,
     content,
+    diagnostics,
     hosting_mode,
     limits,
     resources,
@@ -136,6 +137,7 @@ with st.sidebar:
         help="The example needs no API key, network or model download. A personal API key "
         "is held for this browser session only.",
     )
+    resources.started()  # one startup metrics line per process
     status = resources.live_status()
     hosting = resources.hosting()
     CFG = hosting.config
@@ -158,6 +160,16 @@ with st.sidebar:
             if status.index_present
             else "Index: not found"
         )
+    if resources.diagnostics_enabled():
+        with st.expander("Diagnostics (deployment testing)", icon=":material/monitoring:"):
+            st.caption(
+                "Process figures only: no question, report, key or visitor information. "
+                "Shown while BIOCOPILOT_DIAGNOSTICS is on."
+            )
+            st.json(diagnostics.snapshot(), expanded=True)
+            if diagnostics.RECENT:
+                st.markdown("**Recent fresh reports (this process)**")
+                st.dataframe(list(diagnostics.RECENT), hide_index=True)
     with st.expander("Advanced settings", icon=":material/tune:"):
         st.caption("Defaults suit most questions. These apply to live reports only.")
         k = st.slider(
@@ -435,12 +447,31 @@ def _run(
         return None, None
 
     state.generation_count += 1
+    meter = diagnostics.ReportMeter(
+        diagnostics.next_report_no(), settings.get("key_source") or "unknown"
+    )
     with st.status("Generating report…", expanded=True) as box:
 
         def progress(stage: str) -> None:
             label = vm.STAGE_LABELS.get(stage, stage)
             box.update(label=label)
             box.write(label)
+
+        def on_event(kind: str, info: dict) -> None:
+            meter.stage("gemini" if kind in ("gemini_request", "generating") else kind)
+            label = vm.event_label(kind, info)
+            if label:
+                box.update(label=label)
+                box.write(label)
+
+        requests_sent = [0]
+
+        def count_request() -> None:  # every outbound Gemini attempt, retries included
+            requests_sent[0] += 1
+            meter.gemini_requests = requests_sent[0]
+            on_event("gemini_request", {"request": requests_sent[0]})
+
+        llm.add_before_attempt(count_request)
 
         try:
             if HOSTED:
@@ -455,6 +486,7 @@ def _run(
                     config=pipeline_config(settings),
                     search_fn=hosting_mode.bounded_search(),
                     progress=progress,
+                    events=on_event,
                 )
             else:
                 with handle.lock:
@@ -470,13 +502,16 @@ def _run(
                         provider=llm,
                         config=pipeline_config(settings),
                         progress=progress,
+                        events=on_event,
                     )
                     if settings["save"] and report.retrieval.added_to_index:
                         store.save(handle.path)
         except Exception as e:  # the pipeline handles API errors itself; this is a backstop
+            meter.finish("error")
             box.update(label="Report generation failed", state="error")
             st.error(f"Unexpected error ({type(e).__name__}): {safe(e)}")
             return None, None
+        meter.finish(report.status)
         llm.forget()
         if report.generation is not None and report.generation.error:
             report.generation.error = access.scrub(report.generation.error, secret)

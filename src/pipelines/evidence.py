@@ -90,6 +90,23 @@ def build_retrieval_plan(
     return RetrievalPlan(europe_pmc_queries=queries, ranking_texts=texts)
 
 
+#: ``events(kind, info)``: progress as it happens, for UIs and metrics. Never raises into
+#: the pipeline: an exception in the callback is swallowed.
+EventFn = Callable[[str, dict], None]
+
+
+def _emitter(events: EventFn | None) -> Callable[..., None]:
+    def emit(kind: str, **info) -> None:
+        if events is None:
+            return
+        try:
+            events(kind, info)
+        except Exception:  # a UI problem must never break a report
+            pass
+
+    return emit
+
+
 @dataclass
 class RetrievalResult:
     evidence: list[RetrievedEvidence]
@@ -105,9 +122,16 @@ def fetch_into_index(
     *,
     search_fn: SearchFn = europe_pmc.search,
     max_results_per_query: int = 25,
+    events: EventFn | None = None,
 ) -> None:
-    """Search Europe PMC for each query and add new papers; failures are recorded, not raised."""
-    for query in plan.europe_pmc_queries:
+    """Search Europe PMC for each query and add new papers; failures are recorded, not raised.
+
+    ``events(kind, info)``, if given, is told as each step starts: ``search`` (query number
+    and total) and ``embedding`` (query number and how many new papers)."""
+    emit = _emitter(events)
+    total = len(plan.europe_pmc_queries)
+    for number, query in enumerate(plan.europe_pmc_queries, start=1):
+        emit("search", query_no=number, queries=total)
         try:
             papers = search_fn(query, max_results=max_results_per_query)
         except (requests.RequestException, ValueError, KeyError) as e:
@@ -115,6 +139,7 @@ def fetch_into_index(
             continue
         record.fetched[query] = len(papers)
         if papers:
+            emit("embedding", query_no=number, queries=total, papers=len(papers))
             record.added_to_index += store.add_papers(papers, embedder)
 
 
@@ -128,6 +153,7 @@ def retrieve_evidence(
     max_results_per_query: int = 25,
     k: int = 12,
     per_text: int = 8,
+    events: EventFn | None = None,
 ) -> RetrievalResult:
     """Rank the index against every ranking text and keep a diverse top ``k``.
 
@@ -148,8 +174,10 @@ def retrieve_evidence(
             record,
             search_fn=search_fn,
             max_results_per_query=max_results_per_query,
+            events=events,
         )
     record.index_size = len(store)
+    _emitter(events)("ranking", papers=len(store), texts=len(plan.ranking_texts))
 
     scores: dict[str, dict[str, float]] = {}
     papers: dict[str, Paper] = {}

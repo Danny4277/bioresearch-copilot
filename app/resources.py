@@ -118,6 +118,24 @@ def personal_provider(model: str, api_key: str) -> LLMProvider:
 
 
 @st.cache_resource(show_spinner=False)
+def started() -> float:
+    """Logs one ``startup`` metrics line per process (cold start), then does nothing."""
+    import time
+
+    from app import diagnostics
+
+    diagnostics.emit("startup", hosted=hosted(), **diagnostics.snapshot())
+    return time.time()
+
+
+def diagnostics_enabled() -> bool:
+    from app import diagnostics
+
+    value = hosting_mode.setting(diagnostics.ENV_DIAGNOSTICS, os.environ, secrets()) or ""
+    return value.lower() in ("1", "true", "on", "yes")
+
+
+@st.cache_resource(show_spinner=False)
 def hosting() -> Hosting:
     """The process's limits, counters, shared-key pause and report cache.
 

@@ -112,9 +112,13 @@ def _faithful(system, prompt):
     )
 
 
-def _run(provider, papers=PAPERS, fetch=False, search_fn=None, k=4, progress=None, **cfg):
+def _run(
+    provider, papers=PAPERS, fetch=False, search_fn=None, k=4, progress=None, events=None, **cfg
+):
     store, embedder = _store(papers)
     kwargs = {"search_fn": search_fn} if search_fn else {}
+    if events:
+        kwargs["events"] = events
     if progress:
         kwargs["progress"] = progress
     return run_research(

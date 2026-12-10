@@ -620,6 +620,18 @@ class FailureRecorder:
         self.failure: ApiFailure | None = None
         self.error_message: str | None = None
 
+    def add_before_attempt(self, fn: Any) -> None:
+        """Also call ``fn`` before every outbound attempt, after the existing hook (so a
+        limit that refuses the attempt stops it before ``fn`` runs)."""
+        previous = self._before_attempt
+
+        def chained() -> None:
+            if previous is not None:
+                previous()
+            fn()
+
+        self._before_attempt = chained
+
     def generate_json(self, **kwargs: Any) -> LLMResponse:
         if self._before_attempt is not None:
             kwargs["before_attempt"] = self._before_attempt

@@ -20,6 +20,29 @@ STAGE_LABELS = {
     "generating": "Waiting for Gemini (often 1–2 minutes)…",
     "validating": "Checking citations, excerpts and genes…",
 }
+
+
+def event_label(kind: str, info: dict) -> str | None:
+    """The status line for one pipeline progress event, from what actually happened."""
+    if kind == "search":
+        return f"Searching Europe PMC: query {info['query_no']} of {info['queries']}…"
+    if kind == "embedding":
+        return (
+            f"Embedding {info['papers']} abstracts from query {info['query_no']} of "
+            f"{info['queries']} (EmbeddingGemma on CPU)…"
+        )
+    if kind == "ranking":
+        return f"Ranking {info['papers']} papers against {info['texts']} ranking texts…"
+    if kind == "gemini_request":
+        n = info.get("request", 1)
+        return "Waiting for Gemini…" if n == 1 else f"Waiting for Gemini (request {n})…"
+    if kind == "generating" and info.get("attempt", 1) > 1:
+        return "Gemini's reply did not match the report format; asking once more…"
+    if kind == "validating":
+        return f"Checking citations, excerpts and genes against {info['evidence']} papers…"
+    return None
+
+
 LABELING_NOTE = (
     "Evidence labels (supports, contradicts, contextual, inconclusive) are the LLM's "
     "judgment and are not independently verified. A verified excerpt shows that the paper "
