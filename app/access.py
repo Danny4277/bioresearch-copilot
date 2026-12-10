@@ -89,12 +89,16 @@ MODE_IDS = tuple(m.id for m in MODES)
 
 
 def is_hosted(env: Mapping[str, str]) -> bool:
-    """Copy switch only: ``BIOCOPILOT_HOSTED=1`` describes the live key as the shared one.
+    """``BIOCOPILOT_HOSTED=1`` (or true/on/yes): the app runs on the hosting service.
 
-    It changes wording, nothing else. Without it the app describes a local install, where
-    the key in ``GEMINI_API_KEY`` belongs to whoever started Streamlit.
+    It describes the live key as the shared one and, since Step 5, enforces hosted mode
+    (``app.hosting_mode``): a runtime index, bounded retrieval, no index saving. Without it
+    the app describes a local install, where the key in ``GEMINI_API_KEY`` belongs to
+    whoever started Streamlit.
     """
-    return env.get(ENV_HOSTED, "").strip() == "1"
+    from app.hosting_mode import is_hosted as _is_hosted
+
+    return _is_hosted(env)
 
 
 def mode_label(mode_id: str, hosted: bool) -> str:

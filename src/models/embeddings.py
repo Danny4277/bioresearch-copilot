@@ -22,6 +22,7 @@ DEFAULT_MODEL_ID = "google/embeddinggemma-300m"
 
 class Embedder(Protocol):
     model_id: str
+    dim: int
 
     def embed_documents(self, texts: Sequence[str]) -> np.ndarray: ...
 
@@ -42,12 +43,20 @@ class SentenceTransformerEmbedder:
         model_id: str = DEFAULT_MODEL_ID,
         device: str | None = None,
         batch_size: int = 32,
+        token: str | None = None,
     ):
+        """``token``: a Hugging Face read token for a gated model, passed to the download
+        only; it is not stored on this object. ``None`` uses the local login, if any."""
         from sentence_transformers import SentenceTransformer  # optional dependency
 
         self.model_id = model_id
         self.batch_size = batch_size
-        self._model = SentenceTransformer(model_id, device=device)
+        kwargs = {"token": token} if token else {}
+        self._model = SentenceTransformer(model_id, device=device, **kwargs)
+        # renamed in sentence-transformers 6
+        dimension = getattr(self._model, "get_embedding_dimension", None)
+        dimension = dimension or self._model.get_sentence_embedding_dimension
+        self.dim = int(dimension())
 
     def _encode(self, texts: list[str], kind: str) -> np.ndarray:
         # sentence-transformers >= 5 applies the model's configured prompts here.
@@ -90,9 +99,13 @@ class HashingEmbedder:
         return l2_normalize(self._vector(text))
 
 
-def get_embedder(name: str = DEFAULT_MODEL_ID) -> Embedder:
-    """``"hashing"`` (or ``"hashing-<dim>"``) for the offline embedder, else a model id."""
+def get_embedder(
+    name: str = DEFAULT_MODEL_ID, token: str | None = None, batch_size: int = 32
+) -> Embedder:
+    """``"hashing"`` (or ``"hashing-<dim>"``) for the offline embedder, else a model id.
+    ``token`` is only used to download a gated model. ``batch_size`` trades peak memory for
+    speed; it does not change the embeddings."""
     if name.startswith("hashing"):
         _, _, dim = name.partition("-")
         return HashingEmbedder(int(dim) if dim else 512)
-    return SentenceTransformerEmbedder(name)
+    return SentenceTransformerEmbedder(name, token=token, batch_size=batch_size)

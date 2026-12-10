@@ -14,6 +14,7 @@ from pathlib import Path
 
 import streamlit as st
 
+from app import hosting_mode
 from app.limits import Hosting, LimitsConfig
 from src.models.embeddings import Embedder, get_embedder
 from src.models.llm import (
@@ -39,6 +40,24 @@ def index_dir() -> Path:
     return Path(os.environ.get(ENV_INDEX) or REPO_ROOT / "data" / "index")
 
 
+def secrets() -> object | None:
+    """Streamlit's secrets, or ``None`` when there is no secrets file."""
+    try:
+        return st.secrets
+    except Exception:
+        return None
+
+
+def hosted() -> bool:
+    return hosting_mode.is_hosted(os.environ, secrets())
+
+
+def secret_values() -> list[str]:
+    """Every configured credential value, only so error text can be scrubbed of them."""
+    names = (*hosting_mode.GEMINI_KEY_NAMES, hosting_mode.HF_TOKEN_NAME)
+    return [v for n in names if (v := hosting_mode.setting(n, os.environ, secrets()))]
+
+
 @dataclass
 class IndexHandle:
     store: VectorStore
@@ -61,9 +80,16 @@ def index(path: str) -> IndexHandle:
     return IndexHandle(store=VectorStore.load(path), path=Path(path))
 
 
-@st.cache_resource(show_spinner="Loading the embedding model (first time only)…")
+@st.cache_resource(
+    show_spinner="Loading the embedding model (first use after a start can take minutes)…"
+)
 def embedder(model_id: str) -> Embedder:
-    return get_embedder(model_id)
+    """Loaded on the first live report, never at startup. The Hugging Face token is read
+    here, passed to the download only, and is not an argument (arguments are cache keys)."""
+    token = hosting_mode.setting(hosting_mode.HF_TOKEN_NAME, os.environ, secrets())
+    if hosted():
+        return get_embedder(model_id, token=token, batch_size=hosting_mode.EMBED_BATCH_SIZE)
+    return get_embedder(model_id, token=token)
 
 
 @st.cache_resource(show_spinner=False)
@@ -71,7 +97,12 @@ def provider(name: str, model: str) -> LLMProvider:
     """The shared provider, with the key from the server's environment. Process-wide.
 
     Exceptions (e.g. no API key) are not cached, so fixing the setup and retrying works.
+    The Gemini key comes from the environment or a top-level Streamlit secret and goes to
+    this provider's client only; it is read here, never passed as an argument.
     """
+    if name == "gemini":
+        key = hosting_mode.first_setting(hosting_mode.GEMINI_KEY_NAMES, os.environ, secrets())
+        return GeminiProvider(model, api_key=key) if key else GeminiProvider(model)
     return get_provider(name, model)
 
 
@@ -96,9 +127,13 @@ def hosting() -> Hosting:
     return Hosting(LimitsConfig.from_env())
 
 
-def index_version(path: Path) -> str:
-    """Identity of the literature index on disk, from its metadata file."""
+def index_version(path: Path, hosted_: bool = False) -> str:
+    """Identity of the literature index: on the hosted app, the runtime retrieval bounds;
+    locally, a hash of the index's metadata file on disk."""
     import hashlib
+
+    if hosted_:
+        return hosting_mode.HOSTED_BOUNDS.version
 
     meta = path / "meta.json"
     return hashlib.sha256(meta.read_bytes()).hexdigest() if meta.exists() else "none"
@@ -115,6 +150,8 @@ class LiveStatus:
     index_model: str
     index_size: int
     embeddings_installed: bool
+    hosted: bool = False
+    hf_token_present: bool = False
 
     @property
     def problems(self) -> list[str]:
@@ -123,8 +160,11 @@ class LiveStatus:
         if self.provider == "gemini":
             if not self.key_present:
                 out.append(
-                    "No Gemini API key found. Set `GEMINI_API_KEY` in the shell that starts "
-                    "Streamlit, then restart the app."
+                    "No Gemini API key is configured on the server. The administrator sets "
+                    "`GEMINI_API_KEY` in the app's secrets."
+                    if self.hosted
+                    else "No Gemini API key found. Set `GEMINI_API_KEY` in the shell that "
+                    "starts Streamlit, then restart the app."
                 )
             if not self.sdk_installed:
                 out.append('The Gemini SDK is missing: `pip install -e ".[llm]"`.')
@@ -134,6 +174,18 @@ class LiveStatus:
     def pipeline_problems(self) -> list[str]:
         """What stops retrieval, whichever key writes the report."""
         out = []
+        if self.hosted:  # a runtime index: no files, but the model must be loadable
+            if self.index_model.startswith("hashing"):
+                return out
+            if not self.embeddings_installed:
+                out.append("sentence-transformers is missing from the hosted dependencies.")
+            elif not self.hf_token_present:
+                out.append(
+                    f"No Hugging Face token is configured, so the embedding model "
+                    f"`{self.index_model}` cannot be downloaded. The administrator sets "
+                    "`HF_TOKEN` in the app's secrets."
+                )
+            return out
         if not self.index_present:
             out.append(
                 f"No literature index at `{self.index_path}`. Build one with "
@@ -169,10 +221,13 @@ def live_status() -> LiveStatus:
     """Cheap checks only: never loads models or reads the key's value."""
     name = (os.environ.get(ENV_PROVIDER) or DEFAULT_PROVIDER).lower()
     model = os.environ.get(ENV_MODEL) or DEFAULT_MODELS.get(name, "")
+    is_hosted = hosted()
     path = index_dir()
     meta = path / "meta.json"
     index_model, size = "", 0
-    if meta.exists():
+    if is_hosted:  # the files on disk, if any, are ignored
+        index_model = hosting_mode.embedding_model(os.environ, secrets())
+    elif meta.exists():
         import json
 
         info = json.loads(meta.read_text())
@@ -180,12 +235,16 @@ def live_status() -> LiveStatus:
     return LiveStatus(
         provider=name,
         model=model,
-        key_present=any(os.environ.get(v) for v in API_KEY_ENV_VARS),
+        key_present=bool(hosting_mode.first_setting(API_KEY_ENV_VARS, os.environ, secrets())),
         sdk_installed=importlib.util.find_spec("google") is not None
         and importlib.util.find_spec("google.genai") is not None,
         index_path=path,
-        index_present=meta.exists(),
+        index_present=is_hosted or meta.exists(),
         index_model=index_model,
         index_size=size,
         embeddings_installed=importlib.util.find_spec("sentence_transformers") is not None,
+        hosted=is_hosted,
+        hf_token_present=bool(
+            hosting_mode.setting(hosting_mode.HF_TOKEN_NAME, os.environ, secrets())
+        ),
     )

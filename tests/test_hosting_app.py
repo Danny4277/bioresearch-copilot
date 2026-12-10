@@ -5,8 +5,8 @@ Same harness as ``test_personal_key``: the real ``google-genai`` client and prov
 an ``httpx2.MockTransport`` that records the key on every outbound request, sockets
 refused, fabricated keys. Each ``AppTest`` is one visitor; all share the process-wide
 ``resources.hosting()`` exactly as browser sessions on one server do. Europe PMC is
-replaced by an offline search returning nothing, so the approved settings (search on) can
-be used without a network.
+replaced by an offline stand-in (``offline_europe_pmc``) and EmbeddingGemma by the
+hashing embedder, so the hosted runtime index works without a network.
 """
 
 import json
@@ -31,25 +31,16 @@ OTHER_LABEL, OTHER_SUGGESTION = content.SUGGESTED_QUESTIONS[1]
 OWN_QUESTION = "Does MYC knockdown change erythroid genes?"
 
 
-@pytest.fixture(autouse=True)
-def offline_search(monkeypatch):
-    import src.pipelines.research_pipeline as rp
-
-    defaults = dict(rp.run_research.__kwdefaults__)
-    defaults["search_fn"] = lambda query, max_results=25: []
-    monkeypatch.setattr(rp.run_research, "__kwdefaults__", defaults)
-
-
-def visitor(mode="live", fetch=True):
-    """A new browser session. ``fetch=True`` keeps the approved (cacheable) settings."""
+def visitor(mode="live", k=None):
+    """A new browser session. Without ``k`` it keeps the approved (cacheable) settings."""
     from streamlit.testing.v1 import AppTest
 
     at = AppTest.from_file(APP, default_timeout=60)
     at.query_params["mode"] = mode
     at.run()
     assert not at.exception
-    if not fetch:
-        widget(at, "toggle", "fetch").set_value(False).run()
+    if k is not None:
+        widget(at, "slider", "k").set_value(k).run()
     return at
 
 
@@ -199,14 +190,14 @@ def test_concurrent_visitors_cannot_oversubscribe_the_budget(google, monkeypatch
 
 
 def test_three_fresh_shared_reports_per_session(google):
-    alice = visitor(fetch=False)  # not cacheable: every report is fresh
+    alice = visitor(k=8)  # not cacheable: every report is fresh
     for i in range(3):
         ask(alice, f"{OWN_QUESTION} ({i})")
     assert alice.session_state.shared_reports_used == 3
     assert generate_button(alice).disabled
     assert "You have used this session's 3 shared-key reports" in notices(alice)
     assert access.HOSTING_NOT_GEMINI in notices(alice)
-    bob = visitor(fetch=False)
+    bob = visitor(k=8)
     assert not generate_button(bob).disabled
     personal = visitor("personal")
     personal.session_state.shared_reports_used = 3
@@ -337,9 +328,9 @@ def test_own_questions_and_other_settings_are_never_cached(google):
     bob = visitor()
     ask(bob, OWN_QUESTION)
     ask(bob, SUGGESTION + " In K562 only.")
-    carol = visitor(fetch=False)  # not the approved settings
+    carol = visitor(k=8)  # not the approved settings
     ask(carol, SUGGESTION)
-    dave = visitor(fetch=False)
+    dave = visitor(k=8)
     ask(dave, SUGGESTION)
     assert len(google.requests) == 6 and len(hosting().cache) == 0
 
@@ -383,18 +374,23 @@ def test_changing_the_gemini_model_invalidates_the_cache(google, monkeypatch):
     assert len(google.requests) == 2
 
 
-def test_changing_the_index_invalidates_the_cache(google, monkeypatch, tmp_path):
-    from tests.test_personal_key import _index
+def test_changing_the_runtime_retrieval_invalidates_the_cache(google, monkeypatch):
+    """Hosted, the index is rebuilt per report: its identity is the retrieval bounds, and
+    the index files on disk play no part."""
+    from app import hosting_mode
 
     alice = visitor()
     ask(alice, SUGGESTION)
-    other = _index(tmp_path / "other")
-    meta = other / "meta.json"
-    data = json.loads(meta.read_text())
-    data["note"] = "rebuilt"
-    meta.write_text(json.dumps(data))
-    monkeypatch.setenv("BIOCOPILOT_INDEX", str(other))
-    resources.index.clear()
+    monkeypatch.setattr(hosting_mode, "HOSTED_BOUNDS", hosting_mode.RetrievalBounds(max_pages=3))
+    bob = visitor()
+    ask(bob, SUGGESTION)
+    assert len(google.requests) == 2
+
+
+def test_changing_the_embedding_model_invalidates_the_cache(google, monkeypatch):
+    alice = visitor()
+    ask(alice, SUGGESTION)
+    monkeypatch.setenv("BIOCOPILOT_EMBEDDING_MODEL", "hashing-128")
     bob = visitor()
     ask(bob, SUGGESTION)
     assert len(google.requests) == 2

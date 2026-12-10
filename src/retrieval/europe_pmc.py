@@ -112,12 +112,15 @@ def search(
     timeout: float = 30.0,
     retries: int = 3,
     backoff: float = 1.0,
+    max_pages: int | None = None,
 ) -> list[Paper]:
     """Return up to ``max_results`` papers matching a Europe PMC query, in relevance order.
 
     ``query`` uses Europe PMC syntax, e.g. ``MYC AND K562 AND erythroid`` or
     ``"MYC knockdown" AND OPEN_ACCESS:Y``. Papers without an abstract are skipped
-    unless ``require_abstract`` is False.
+    unless ``require_abstract`` is False. ``max_pages`` caps the number of result pages
+    requested (default: no cap, as before), so skipping abstract-less results cannot page on
+    without end.
     """
     if max_results <= 0:
         return []
@@ -127,8 +130,10 @@ def search(
     papers: list[Paper] = []
     seen: set[str] = set()
     cursor = "*"
+    pages = 0
     try:
-        while len(papers) < max_results:
+        while len(papers) < max_results and (max_pages is None or pages < max_pages):
+            pages += 1
             params = {
                 "query": query,
                 "format": "json",

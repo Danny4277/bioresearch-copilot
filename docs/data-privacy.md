@@ -98,8 +98,28 @@ public REST API, which Europe PMC provides for automated access
   holds at most 20 reports for 24 hours, and is emptied when the app restarts; a cached
   report says so on screen and in both downloads.
 - No telemetry: `.streamlit/config.toml` sets `gatherUsageStats = false`.
-- The server's own key is read from the environment by the SDK. No key — the server's or
-  a personal one — appears in a report, an export, its provenance or a log.
+- The server's own key is read from the environment or, on the hosted app, from
+  Streamlit's secrets, and handed to the Gemini client only. No key — the server's or a
+  personal one — appears in a report, an export, its provenance or a log.
+
+## On the hosted app
+
+What changes when the app runs on Streamlit Community Cloud ([hosting.md](hosting.md)):
+
+- **What reaches our server.** Your question, the settings you choose and, in the personal
+  mode, your key, all over HTTPS to the Streamlit server running the app. The server holds
+  them in your session's memory while you use the app. It writes no report, question or
+  key to disk; reports exist in your session and in the shared cache described above.
+  Streamlit Community Cloud operates that server and its logs, under Streamlit's own
+  terms; the app logs no question, report or key.
+- **Europe PMC search is always on**, because the hosted app keeps no literature index:
+  each report runs the four generated queries (not your question) and keeps the results
+  in memory for that report only. Nothing is added to any stored index.
+- **Hugging Face** sees the server, not you: the server downloads EmbeddingGemma once per
+  start with the administrator's read-only token. Your text is embedded on the server and
+  sent to no embedding service.
+- **Gemini** receives what is listed at the top of this page, from the server, with the
+  shared key (a free-tier project, whose terms are summarised above) or your own key.
 
 ## Personal API keys
 

@@ -81,15 +81,47 @@ def _git(*args: str) -> str | None:
     return out.stdout.strip()
 
 
+#: The committed reference runs' last commit and file checksums, for hosts without git
+#: (``scripts/write_reference_manifest.py``; a test keeps it equal to what git says).
+REFERENCE_MANIFEST = Path(__file__).with_name("reference_manifest.json")
+
+
+def reference_manifest_entry(run_dir: Path) -> dict | None:
+    try:
+        rel = str(run_dir.resolve().relative_to(REPO_ROOT))
+        return json.loads(REFERENCE_MANIFEST.read_text()).get(rel)
+    except (ValueError, OSError, json.JSONDecodeError):
+        return None
+
+
 def _source_commit(run_dir: Path) -> tuple[str | None, bool | None]:
-    """Last commit that touched ``run_dir``, and whether the files differ from it."""
+    """Last commit that touched ``run_dir``, and whether the files differ from it.
+
+    From git when it is available with full history. Without git (some hosts have no
+    ``git`` binary, or no ``.git``) or in a shallow clone, from the committed reference
+    manifest: its commit, and "modified" decided by
+    comparing the files' sha256 with the manifest's, so the answer stays verifiable.
+    """
     try:
         rel = run_dir.resolve().relative_to(REPO_ROOT)
     except ValueError:
         return None, None
-    commit = _git("log", "-1", "--format=%H", "--", str(rel)) or None
-    status = _git("status", "--porcelain", "--", str(rel))
-    return commit, (bool(status) if status is not None else None)
+    # A shallow clone (CI, possibly the host) knows only its tip, so ``git log`` would
+    # name the wrong commit: use the manifest there, as when git is missing.
+    shallow = _git("rev-parse", "--is-shallow-repository") == "true"
+    commit = None if shallow else _git("log", "-1", "--format=%H", "--", str(rel)) or None
+    if commit:
+        status = _git("status", "--porcelain", "--", str(rel))
+        return commit, (bool(status) if status is not None else None)
+    entry = reference_manifest_entry(run_dir)
+    if not entry:
+        return None, None
+    expected = entry.get("file_sha256", {})
+    modified = any(
+        not (run_dir / name).exists() or _sha256(run_dir / name) != digest
+        for name, digest in expected.items()
+    )
+    return entry.get("commit"), modified
 
 
 def _display_path(path: Path) -> str:

@@ -31,3 +31,6 @@ chroma/
 .DS_Store
 .vscode/
 .idea/
+
+# Streamlit secrets (never committed; the template is .streamlit/secrets.toml.example)
+.streamlit/secrets.toml

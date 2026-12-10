@@ -37,6 +37,7 @@ from src.models import llm as llm_module  # noqa: E402
 from src.models.llm import GeminiProvider, LLMError  # noqa: E402
 from src.pipelines.render import render_markdown  # noqa: E402
 from src.pipelines.schemas import empty_llm_report  # noqa: E402
+from src.retrieval import europe_pmc  # noqa: E402
 from tests.test_app import APP, generate_button, question_box, widget  # noqa: E402
 
 FIXTURES = Path(__file__).parent / "fixtures" / "gemini_errors"
@@ -118,7 +119,11 @@ def google(monkeypatch, tmp_path):
     monkeypatch.setenv("GEMINI_API_KEY", SHARED_KEY)
     monkeypatch.setenv("BIOCOPILOT_LLM_PROVIDER", "gemini")
     monkeypatch.setenv("BIOCOPILOT_HOSTED", "1")
-    monkeypatch.setenv("BIOCOPILOT_INDEX", str(_index(tmp_path)))
+    monkeypatch.setenv("BIOCOPILOT_INDEX", str(_index(tmp_path)))  # ignored when hosted
+    # Hosted mode builds its index per report from Europe PMC: an offline stand-in for the
+    # search, and the offline hashing embedder in place of EmbeddingGemma.
+    monkeypatch.setenv("BIOCOPILOT_EMBEDDING_MODEL", "hashing-256")
+    monkeypatch.setattr(europe_pmc, "search", offline_europe_pmc)
 
     from app import resources
 
@@ -127,26 +132,33 @@ def google(monkeypatch, tmp_path):
     resources.provider.clear()
 
 
+def fixture_papers():
+    from src.retrieval.europe_pmc import Paper
+
+    return [
+        Paper(
+            id=str(i),
+            source="MED",
+            pmid=str(i),
+            title=f"MYC and K562 study {i}",
+            abstract=f"MYC knockdown in K562 cells altered erythroid genes, study {i}.",
+        )
+        for i in range(1, 6)
+    ]
+
+
+def offline_europe_pmc(query, max_results=25, **kwargs):
+    """Stands in for ``europe_pmc.search``: the same five papers for every query."""
+    return fixture_papers()[:max_results]
+
+
 def _index(tmp_path):
     from src.models.embeddings import HashingEmbedder
-    from src.retrieval.europe_pmc import Paper
     from src.retrieval.vector_store import VectorStore
 
     embedder = HashingEmbedder(256)
     store = VectorStore(embedder.model_id, embedder.dim)
-    store.add_papers(
-        [
-            Paper(
-                id=str(i),
-                source="MED",
-                pmid=str(i),
-                title=f"MYC and K562 study {i}",
-                abstract=f"MYC knockdown in K562 cells altered erythroid genes, study {i}.",
-            )
-            for i in range(1, 6)
-        ],
-        embedder,
-    )
+    store.add_papers(fixture_papers(), embedder)
     store.save(tmp_path / "index")
     return tmp_path / "index"
 
@@ -159,7 +171,6 @@ def session(mode):
     at.query_params["mode"] = mode
     at.run()
     assert not at.exception
-    widget(at, "toggle", "fetch").set_value(False).run()  # no Europe PMC
     return at
 
 
@@ -715,6 +726,7 @@ def test_both_live_modes_warn_against_sensitive_questions(google, mode):
 def test_local_reports_are_not_labelled_as_the_hosted_shared_key(google, monkeypatch):
     monkeypatch.delenv("BIOCOPILOT_HOSTED")
     local = session("live")
+    widget(local, "toggle", "fetch").set_value(False).run()  # local index only (offline)
     ask(local)
     report, as_json, as_markdown = exports(local)
     assert report.generation.settings["key_source"] == "local_environment"

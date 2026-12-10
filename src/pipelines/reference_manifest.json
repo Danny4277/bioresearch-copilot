@@ -1,0 +1,18 @@
+{
+  "benchmarks/gpu_reference/greedy": {
+    "commit": "458013840454b7f93b00d889c1da88b6b4817f96",
+    "file_sha256": {
+      "generated_text.txt": "ef75a81203743c2e5580e0448aa709601d494874f12e638ffd4d838c419df57f",
+      "predicted_lfc.npy": "bc690ec11c222a0d5063844d6ebf604b46c11eb9be23387027434017ca559af5",
+      "run_info.json": "83ef6e650a7de334a4251d4200c9f62dd4c95ae1355b003fb1263b98a298a7a0"
+    }
+  },
+  "benchmarks/gpu_reference/sampled": {
+    "commit": "458013840454b7f93b00d889c1da88b6b4817f96",
+    "file_sha256": {
+      "generated_text.txt": "32835663c6492c6170e783605c535c9b9f78a109866da1447b6f26964d61a44a",
+      "predicted_lfc.npy": "d21fe3af03914f2fe074e6f677981c3ed2d05258572b2214c165096d778b383f",
+      "run_info.json": "615f14aeefe00d1b8b35679d8e72dbaab53a7d17e0b2b428f514bd77af2b8ce6"
+    }
+  }
+}

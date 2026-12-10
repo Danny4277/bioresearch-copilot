@@ -1,0 +1,25 @@
+# Hosted dependencies for Streamlit Community Cloud (v0.1.1 Step 5; docs/hosting.md).
+#
+# Community Cloud reads the dependency file next to the entrypoint (app/streamlit_app.py)
+# before the repository root, so this file is used there and the root requirements.txt
+# and pyproject.toml keep serving local installs unchanged. Python 3.12 (Cloud's default).
+#
+# CPU-only PyTorch: the +cpu wheel carries no CUDA libraries (the default Linux wheel pulls
+# several GB of them). It is found through --find-links, which adds only the torch wheels
+# listed on that page: an --extra-index-url would make uv (Cloud's first-choice installer)
+# take numpy and others from PyTorch's index too, where the pinned versions are missing.
+# Everything else comes from PyPI.
+# Nothing here is paid, and nothing here loads at startup: torch and the embedding model
+# are imported on the first live report only.
+--find-links https://download.pytorch.org/whl/cpu/torch/
+torch==2.15.0+cpu
+sentence-transformers==6.3.0
+transformers==5.26.0
+huggingface_hub==2.6.0
+streamlit==1.68.0
+altair==6.3.0
+pandas==3.1.2
+numpy==2.5.5
+pydantic==2.14.4
+requests==2.34.2
+google-genai==3.7.0
