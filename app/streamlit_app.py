@@ -23,7 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import (  # noqa: E402
     access,
     content,
-    limits,  # noqa: E402
+    hosting_mode,
+    limits,
     resources,
     styles,
     views,
@@ -41,7 +42,7 @@ from src.pipelines.research_pipeline import (  # noqa: E402
 
 EXAMPLE, LIVE, PERSONAL, LOCAL = access.EXAMPLE, access.LIVE, access.PERSONAL, access.LOCAL
 GENERATING = (LIVE, PERSONAL)  # the modes that call Gemini, each with its own quota scope
-HOSTED = access.is_hosted(os.environ)
+HOSTED = resources.hosted()  # environment or a top-level Streamlit secret
 TABS = ["Report", "Publications", "Prediction", "Provenance"]
 DEFAULT_QUESTION = content.SUGGESTED_QUESTIONS[0][1]
 
@@ -100,11 +101,7 @@ def forget_personal_key() -> None:
     state.key_nonce += 1
 
 
-def secrets() -> object | None:
-    try:
-        return st.secrets
-    except Exception:  # no secrets file
-        return None
+secrets = resources.secrets
 
 
 def shared_off() -> bool:
@@ -153,11 +150,14 @@ with st.sidebar:
             f"Shared key today: {hosting.budget.remaining} of {CFG.shared_daily_requests} "
             "requests left (this app's budget)"
         )
-    st.caption(
-        f"Index: {status.index_size} papers · `{status.index_model or 'none'}`"
-        if status.index_present
-        else "Index: not found"
-    )
+    if HOSTED:
+        st.caption(f"Index: built for each report from Europe PMC · `{status.index_model}`")
+    else:
+        st.caption(
+            f"Index: {status.index_size} papers · `{status.index_model or 'none'}`"
+            if status.index_present
+            else "Index: not found"
+        )
     with st.expander("Advanced settings", icon=":material/tune:"):
         st.caption("Defaults suit most questions. These apply to live reports only.")
         k = st.slider(
@@ -173,15 +173,19 @@ with st.sidebar:
             "Search Europe PMC for new papers",
             value=True,
             key="fetch",
-            disabled=mode not in GENERATING,
-            help="Off: only papers already in the local index are considered.",
+            disabled=mode not in GENERATING or HOSTED,
+            help="Always on here: this app keeps no index between reports."
+            if HOSTED
+            else "Off: only papers already in the local index are considered.",
         )
         save = st.toggle(
             "Save new papers to the shared index",
             value=False,
             key="save",
-            disabled=mode not in GENERATING or not fetch,
-            help="Off: new papers are used for this report only and the index on disk is "
+            disabled=mode not in GENERATING or not fetch or HOSTED,
+            help="Not available here: this app keeps nothing between reports."
+            if HOSTED
+            else "Off: new papers are used for this report only and the index on disk is "
             "unchanged.",
         )
     if state.reports and st.button(
@@ -258,7 +262,7 @@ def identity_for(question: str, settings: dict) -> limits.CacheIdentity | None:
         prompt_sha256=PROMPT_SHA256,
         pipeline_config=pipeline_config(settings),
         embedding_model=status.index_model,
-        index_version=resources.index_version(status.index_path),
+        index_version=resources.index_version(status.index_path, HOSTED),
         gemini_model=settings["model"],
     )
 
@@ -401,7 +405,10 @@ def _run(
     personal = gen_mode == PERSONAL
 
     def safe(e: BaseException) -> str:
-        return access.scrub(redact(e, 300), secret)
+        text = redact(e, 300)
+        for value in resources.secret_values():  # the server's own key and HF token
+            text = access.scrub(text, value)
+        return access.scrub(text, secret)
 
     try:
         if personal:
@@ -412,13 +419,19 @@ def _run(
         # Per request, so a failure recorded here belongs to this session only.
         llm = access.FailureRecorder(inner, secret, before_attempt)
         del inner
-        handle = resources.index(str(status.index_path))
-        emb = resources.embedder(handle.store.model_id)
+        if HOSTED:  # no index on disk: a fresh in-memory one per report, never saved
+            handle = None
+            emb = resources.embedder(status.index_model)
+        else:
+            handle = resources.index(str(status.index_path))
+            emb = resources.embedder(handle.store.model_id)
     except (LLMError, ValueError) as e:
         st.error(f"Live mode is not available: {safe(e)}")
         return None, None
-    except Exception as e:  # missing optional packages, model access, corrupt index
-        st.error(f"Could not load the live resources ({type(e).__name__}): {safe(e)}")
+    except Exception as e:  # missing packages, gated model access, network, memory
+        model_id = status.index_model or "the embedding model"
+        message = hosting_mode.resource_problem(e, model_id, resources.secret_values())
+        st.error(access.scrub(message, secret), icon=":material/cloud_off:")
         return None, None
 
     state.generation_count += 1
@@ -430,22 +443,36 @@ def _run(
             box.write(label)
 
         try:
-            with handle.lock:
-                # Without "save", work on a copy so the cached index stays as on disk.
-                store = handle.store if settings["save"] else copy.deepcopy(handle.store)
+            if HOSTED:
                 report = run_research(
                     question,
                     predictions=predictions,
                     provenance=provenance,
                     context=MYC_K562_CONTEXT,
-                    store=store,
+                    store=hosting_mode.runtime_store(emb),
                     embedder=emb,
                     provider=llm,
                     config=pipeline_config(settings),
+                    search_fn=hosting_mode.bounded_search(),
                     progress=progress,
                 )
-                if settings["save"] and report.retrieval.added_to_index:
-                    store.save(handle.path)
+            else:
+                with handle.lock:
+                    # Without "save", work on a copy so the cached index stays as on disk.
+                    store = handle.store if settings["save"] else copy.deepcopy(handle.store)
+                    report = run_research(
+                        question,
+                        predictions=predictions,
+                        provenance=provenance,
+                        context=MYC_K562_CONTEXT,
+                        store=store,
+                        embedder=emb,
+                        provider=llm,
+                        config=pipeline_config(settings),
+                        progress=progress,
+                    )
+                    if settings["save"] and report.retrieval.added_to_index:
+                        store.save(handle.path)
         except Exception as e:  # the pipeline handles API errors itself; this is a backstop
             box.update(label="Report generation failed", state="error")
             st.error(f"Unexpected error ({type(e).__name__}): {safe(e)}")
@@ -584,10 +611,11 @@ else:
             help="Skip any report already shown in this session or cached for a suggested "
             "question. A fresh report counts against the same limits as any other.",
         )
+    # Enforced on the server: whatever the widgets or session state say, k stays in range
+    # and, on the hosted app, search stays on and index saving off.
+    settings = hosting_mode.enforce_settings({"k": k, "fetch": fetch, "save": save}, HOSTED)
     settings = {
-        "k": k,
-        "fetch": fetch,
-        "save": save,
+        **settings,
         "model": status.personal_model if personal else status.model,
         # Which key, never the key: also keeps shared and personal reports apart.
         "key_source": access.key_source(mode, HOSTED),

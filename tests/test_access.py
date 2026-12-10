@@ -67,11 +67,12 @@ def test_four_modes_all_available():
     assert "coming soon" not in access.mode_label("personal", hosted=True).lower()
 
 
-def test_hosted_flag_changes_only_the_live_label():
+def test_hosted_flag_labels_the_live_mode_as_the_shared_key():
     assert access.mode_label("live", hosted=True) == "Live report (shared free-tier key)"
     assert access.mode_label("live", hosted=False) == "Live report (Gemini)"
     assert access.is_hosted({"BIOCOPILOT_HOSTED": "1"})
-    assert not access.is_hosted({}) and not access.is_hosted({"BIOCOPILOT_HOSTED": "yes"})
+    assert access.is_hosted({"BIOCOPILOT_HOSTED": "true"})
+    assert not access.is_hosted({}) and not access.is_hosted({"BIOCOPILOT_HOSTED": "0"})
 
 
 def test_unknown_mode_params_fall_back_to_the_example():
@@ -299,7 +300,13 @@ def failing_live_app(app_test, monkeypatch, hashing_index, error, hosted=True):
     monkeypatch.setenv("BIOCOPILOT_LLM_PROVIDER", "mock")  # ready without a real key
     monkeypatch.setenv("BIOCOPILOT_INDEX", str(hashing_index))
     if hosted:
+        from src.retrieval import europe_pmc
+        from tests.test_personal_key import offline_europe_pmc
+
         monkeypatch.setenv("BIOCOPILOT_HOSTED", "1")
+        # hosted: a runtime index from an offline stand-in for Europe PMC
+        monkeypatch.setenv("BIOCOPILOT_EMBEDDING_MODEL", "hashing-256")
+        monkeypatch.setattr(europe_pmc, "search", offline_europe_pmc)
     models = FakeModels([error] * 10)
     provider = GeminiProvider(
         "gemini-3.8-flash",
@@ -311,7 +318,8 @@ def failing_live_app(app_test, monkeypatch, hashing_index, error, hosted=True):
     at = app_test()
     at.query_params["mode"] = "live"
     at.run()
-    widget(at, "toggle", "fetch").set_value(False).run()
+    if not hosted:
+        widget(at, "toggle", "fetch").set_value(False).run()  # no Europe PMC (offline)
     question_box(at).set_value("Does MYC knockdown change erythroid genes?")
     generate_button(at).click().run()
     assert not at.exception
