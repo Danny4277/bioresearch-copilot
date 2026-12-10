@@ -310,7 +310,12 @@ def test_missing_secrets_are_explained_and_the_example_still_works(google, monke
     at = session("live")
     text = " ".join(w.value for w in at.warning)
     assert "No Gemini API key is configured on the server" in text
-    assert "No Hugging Face token is configured" in text
+    import importlib.util
+
+    if importlib.util.find_spec("sentence_transformers") is None:  # CI's lighter install
+        assert "sentence-transformers is missing" in text
+    else:
+        assert "No Hugging Face token is configured" in text
     assert generate_button(at).disabled
     assert google.requests == []
     example = session("example")
