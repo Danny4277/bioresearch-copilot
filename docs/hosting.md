@@ -1,5 +1,8 @@
 # Hosting on Streamlit Community Cloud (v0.1.1 Step 5)
 
+Merged to `main` as PR #15, merge commit `727c235` (2026-12-09), after three pre-merge
+checks: batch-size consistency (§2.2), provenance without git (§2.1), and both CI jobs green.
+
 How the app is prepared to run on Streamlit Community Cloud at no cost: what the bundle
 contains, what hosted mode enforces, how secrets are configured, what it costs in memory
 and time, the deployment checklist, and troubleshooting. **The app has not been deployed**;
