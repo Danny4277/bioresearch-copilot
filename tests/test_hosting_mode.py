@@ -514,3 +514,75 @@ def test_the_cli_still_works_offline_and_ignores_hosted_mode(tmp_path):
     )
     assert search.returncode == 0, search.stderr[-2000:]
     assert "MYC and K562 study" in search.stdout
+
+
+# ----------------------------------------------------------------------------- no git
+
+
+def test_the_reference_manifest_matches_git():
+    _need_git()
+    from scripts.write_reference_manifest import build
+
+    from src.pipelines.perturbation import REFERENCE_MANIFEST
+
+    assert json.loads(REFERENCE_MANIFEST.read_text()) == build(), (
+        "run python scripts/write_reference_manifest.py"
+    )
+
+
+def _no_git(monkeypatch):
+    from src.pipelines import perturbation as pt
+
+    monkeypatch.setattr(pt, "_git", lambda *args: None)
+    return pt
+
+
+def test_without_git_provenance_is_the_same_as_with_git(monkeypatch):
+    from app import limits
+    from src.pipelines import perturbation as pt
+
+    _need_git()
+    with_git = pt.load_prediction()[1]
+    _no_git(monkeypatch)
+    without = pt.load_prediction()[1]
+    assert without == with_git  # commit, modified flag, model, decoding, checksums
+    assert without.source_commit and without.modified_since_commit is False
+    assert limits.prediction_version(without) == limits.prediction_version(with_git)
+
+
+def test_without_git_a_changed_prediction_file_is_reported_as_modified(monkeypatch, tmp_path):
+    pt = _no_git(monkeypatch)
+    manifest = json.loads(pt.REFERENCE_MANIFEST.read_text())
+    entry = manifest["benchmarks/gpu_reference/greedy"]
+    entry["file_sha256"]["predicted_lfc.npy"] = "0" * 64  # as if the file had changed
+    fake = tmp_path / "manifest.json"
+    fake.write_text(json.dumps(manifest))
+    monkeypatch.setattr(pt, "REFERENCE_MANIFEST", fake)
+    provenance = pt.load_prediction()[1]
+    assert provenance.source_commit == entry["commit"]
+    assert provenance.modified_since_commit is True
+
+
+def test_without_git_or_manifest_the_rest_of_the_provenance_remains(monkeypatch, tmp_path):
+    pt = _no_git(monkeypatch)
+    monkeypatch.setattr(pt, "REFERENCE_MANIFEST", tmp_path / "missing.json")
+    p = pt.load_prediction()[1]
+    assert p.source_commit is None and p.modified_since_commit is None
+    assert p.model_id == "google/cellgemma-e4b" and p.decoding == "greedy"
+    assert p.accelerator == "Tesla T4" and "torch" in p.framework
+    assert set(p.file_sha256) == set(pt.RUN_FILES) and all(
+        len(h) == 64 for h in p.file_sha256.values()
+    )
+
+
+def test_the_app_shows_the_commit_without_git(google, monkeypatch):
+    pt = _no_git(monkeypatch)
+    commit = json.loads(pt.REFERENCE_MANIFEST.read_text())["benchmarks/gpu_reference/greedy"]
+    resources.prediction.clear()
+    try:
+        at = session("live")
+        assert commit["commit"][:12] in page_text(at)
+        ask(at)
+        assert report_of(at).provenance.source_commit == commit["commit"]
+    finally:
+        resources.prediction.clear()

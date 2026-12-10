@@ -68,6 +68,34 @@ reused (`st.cache_resource`). The Gemini client is built on the first live repor
 **The historical example** needs no model, credential or network in any mode, hosted or
 local.
 
+### 2.1 Provenance without git
+
+A report's prediction provenance — model, decoding, accelerator, framework, the sha256
+of every prediction file, and the commit that last changed the reference run — does not
+depend on the host having `git`. With git, the commit and the "modified since commit" flag
+come from `git log` and `git status` as before. Without it (the binary or the `.git`
+folder missing), they come from the committed `src/pipelines/reference_manifest.json`, and
+"modified" is decided by comparing each file's sha256 with the manifest's. A test keeps the
+manifest equal to what git says, and a test shows the provenance — and so the cache
+identity — is identical either way. If both were missing, the commit would read *unknown*
+and everything else would remain.
+
+### 2.2 Embedding batch size
+
+Batch 8 (hosted) and 32 (local) give the same embeddings and the same ranking. Checked with
+`scripts/check_embedding_batches.py` on the 98 abstracts of one real bounded search plus
+the six ranking texts, with EmbeddingGemma on CPU:
+
+| Environment | Max element difference | Lowest cosine, same text | Selected evidence (E1–E12) and order | Top 8 per ranking text | Full order per ranking text | Best-score difference |
+| --- | --- | --- | --- | --- | --- | --- |
+| Linux x86_64, Python 3.12, `torch 2.15.0+cpu` (the hosted bundle) | 7.8 × 10⁻⁷ | 0.99999994 | identical | identical (6/6) | identical (6/6) | 0.0 |
+| macOS arm64, Python 3.14, torch 2.15.0, CPU | 2.3 × 10⁻⁷ | 0.99999988 | identical | identical (6/6) | identical (6/6) | 0.0 |
+
+The differences are float32 rounding from padding to different batch lengths, far below
+the gaps between ranked papers' scores (the scores in a report are rounded to 4 decimal
+places and came out equal). The abstracts were fetched once and reused for both batch
+sizes; they were not committed.
+
 ## 3. Secrets
 
 Set in Community Cloud under the app's **Settings → Secrets** (TOML), never in the
@@ -189,8 +217,8 @@ In this run one of the four Europe PMC queries timed out at 15 s; the bounded se
 recorded it in the report's retrieval record and went on with the 75 papers the other
 three returned, which is the intended behaviour. The suite on these pins: 365 passed. The
 three tests that read git (provenance commit, tracked files, ignored secrets file) could
-not run there, because a Debian mirror refused the `git` package; they now skip when git
-is absent and run in CI and locally.
+not run there, because a Debian mirror refused the `git` package. Provenance no longer
+needs git (§2.1); the two repository-inspection tests skip without it.
 
 ### 4.2 Reproduce
 
@@ -277,7 +305,7 @@ the app from the Community Cloud dashboard to stop it entirely.
 | *This app's daily budget for the shared key is used up* | the app's own counter, not Google's | restarts at midnight Pacific, or with the app |
 | *Today's shared free-tier Gemini quota is used up* | the project's real daily quota | resets at midnight Pacific; personal keys still work |
 | Counters and cache reset unexpectedly | the app slept (12 h without traffic⁶), rebooted or redeployed | expected: they are in memory |
-| The provenance tab shows no source commit | `git` unavailable in the container | cosmetic; the prediction files' sha256 still identify the prediction |
+| The provenance tab shows no source commit | neither `git` nor `src/pipelines/reference_manifest.json` is available | without git the commit comes from the committed manifest, checked against the files' sha256; restore the manifest (`scripts/write_reference_manifest.py`) |
 | Changing the Python version has no effect | Cloud fixes it at deploy time | delete and redeploy the app² |
 
 ⁶ <https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app> ("All apps

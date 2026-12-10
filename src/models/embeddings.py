@@ -53,7 +53,10 @@ class SentenceTransformerEmbedder:
         self.batch_size = batch_size
         kwargs = {"token": token} if token else {}
         self._model = SentenceTransformer(model_id, device=device, **kwargs)
-        self.dim = int(self._model.get_sentence_embedding_dimension())
+        dimension = getattr(self._model, "get_embedding_dimension", None) or getattr(
+            self._model, "get_sentence_embedding_dimension"
+        )  # renamed in sentence-transformers 6
+        self.dim = int(dimension())
 
     def _encode(self, texts: list[str], kind: str) -> np.ndarray:
         # sentence-transformers >= 5 applies the model's configured prompts here.
