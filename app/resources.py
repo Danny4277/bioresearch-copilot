@@ -87,6 +87,8 @@ def embedder(model_id: str) -> Embedder:
     """Loaded on the first live report, never at startup. The Hugging Face token is read
     here, passed to the download only, and is not an argument (arguments are cache keys)."""
     token = hosting_mode.setting(hosting_mode.HF_TOKEN_NAME, os.environ, secrets())
+    if hosted():
+        return get_embedder(model_id, token=token, batch_size=hosting_mode.EMBED_BATCH_SIZE)
     return get_embedder(model_id, token=token)
 
 

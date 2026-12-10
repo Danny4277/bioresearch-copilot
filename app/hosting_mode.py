@@ -38,6 +38,10 @@ ENV_EMBEDDING_MODEL = "BIOCOPILOT_EMBEDDING_MODEL"
 GEMINI_KEY_NAMES = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
 HF_TOKEN_NAME = "HF_TOKEN"
 K_MIN, K_MAX, K_DEFAULT = 4, 20, 12
+#: Embedding batch size on the hosted app. Measured in a 2-CPU, 2.7 GB Linux container
+#: (docs/hosting.md): 8 keeps one report's peak near 1.7 GB, against 2.1 GB at the library
+#: default of 32, at about the same speed. It does not change the embeddings.
+EMBED_BATCH_SIZE = 8
 _TRUE = ("1", "true", "on", "yes")
 
 

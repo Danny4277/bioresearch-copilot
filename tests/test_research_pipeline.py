@@ -1,6 +1,7 @@
 import hashlib
 import json
 import re
+import shutil
 
 import pytest
 import requests
@@ -160,6 +161,7 @@ def test_progress_callback_reports_stages_in_order():
     assert stages == ["retrieving", "generating", "validating"]
 
 
+@pytest.mark.skipif(shutil.which("git") is None, reason="the source commit is read with git")
 def test_provenance_and_context():
     p = PROVENANCE
     assert p.source == "precomputed" and p.decoding == "greedy"

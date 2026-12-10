@@ -379,3 +379,75 @@ def test_no_page_loads_a_model_a_credential_or_the_network(mode):
     assert result["loaded"] == []
     if mode == "example":
         assert result["tabs"] == ["Report", "Publications", "Prediction", "Provenance"]
+
+
+# ----------------------------------------------------------------------------- the bundle
+
+
+def _tracked() -> list[str]:
+    out = subprocess.run(
+        ["git", "ls-files", "-co", "--exclude-standard"],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+    )
+    if out.returncode != 0:
+        pytest.skip("not a git checkout")
+    return [line for line in out.stdout.splitlines() if (REPO / line).is_file()]
+
+
+def test_the_bundle_carries_no_index_abstracts_embeddings_weights_or_credentials():
+    import re
+
+    files = _tracked()
+    assert files
+    # data/ holds only folder placeholders: no literature index, papers or vectors.
+    assert [f for f in files if f.startswith("data/") and not f.endswith(".gitkeep")] == []
+    assert not [f for f in files if f.endswith(("papers.jsonl", "vectors.npy"))]
+    # .npy files are the committed CellGemma reference arrays, and only those.
+    assert all(f.startswith("benchmarks/gpu_reference/") for f in files if f.endswith(".npy"))
+    weights = (".safetensors", ".bin", ".pt", ".pth", ".ckpt", ".gguf", ".onnx", ".h5")
+    assert not [f for f in files if f.endswith(weights)]
+    assert ".streamlit/secrets.toml" not in files and ".env" not in files
+    # No real-looking credential anywhere outside tests (whose keys are fabricated).
+    key = re.compile(r"AIza[0-9A-Za-z_-]{35}|hf_[A-Za-z0-9]{30,}")
+    leaks = [
+        f
+        for f in files
+        if not f.startswith("tests/")
+        and not f.endswith((".png", ".gif", ".mp4", ".npy", ".pdf", ".svg"))
+        and key.search((REPO / f).read_text(errors="ignore"))
+    ]
+    assert leaks == []
+
+
+def test_the_secrets_file_is_ignored_and_the_template_holds_placeholders_only():
+    tomllib = pytest.importorskip("tomllib")  # Python 3.11+
+
+    out = subprocess.run(
+        ["git", "check-ignore", "-q", ".streamlit/secrets.toml"], cwd=REPO, capture_output=True
+    )
+    assert out.returncode == 0  # ignored
+    template = tomllib.loads((REPO / ".streamlit" / "secrets.toml.example").read_text())
+    assert set(template) == {"BIOCOPILOT_HOSTED", "GEMINI_API_KEY", "HF_TOKEN"}
+    assert template["GEMINI_API_KEY"].startswith("<placeholder")
+    assert template["HF_TOKEN"].startswith("<placeholder")
+    # The names are the ones the app reads.
+    assert hosting_mode.ENV_HOSTED in template and hosting_mode.HF_TOKEN_NAME in template
+    assert set(hosting_mode.GEMINI_KEY_NAMES) & set(template)
+
+
+def test_hosted_dependencies_are_pinned_and_cpu_only():
+    lines = [
+        line.strip()
+        for line in (REPO / "app" / "requirements.txt").read_text().splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    options = [line for line in lines if line.startswith("-")]
+    packages = [line for line in lines if not line.startswith("-")]
+    assert options == ["--find-links https://download.pytorch.org/whl/cpu/torch/"]
+    assert all("==" in p for p in packages), packages
+    assert "torch==2.15.0+cpu" in packages
+    names = {p.split("==")[0].lower() for p in packages}
+    assert {"streamlit", "google-genai", "sentence-transformers", "torch"} <= names
+    assert not names & {"faiss-gpu", "torch-xla", "jupyter", "scanpy", "anndata"}

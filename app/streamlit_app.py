@@ -641,6 +641,13 @@ else:
     report = state.reports.get(current)
     if report is None and ready and not blocked:
         st.caption("Ask a question to generate a report. Each report makes one Gemini request.")
+        if HOSTED:
+            st.caption(
+                "On this hosted app a new report takes several minutes: about a hundred "
+                "abstracts are searched for and embedded on a shared CPU, and the first "
+                "report after the app wakes also downloads the embedding model. Cached "
+                "suggested questions open at once."
+            )
     elif personal and state.personal_key is None and status.personal_ready:
         st.caption("Enter your personal API key above to generate a report.")
     if report is not None and report.status == "llm_error" and current in state.failures:
