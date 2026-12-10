@@ -37,7 +37,7 @@ RUN tar -xf /tmp/bundle.tar && rm /tmp/bundle.tar
 RUN uv pip install --system --no-cache -r app/requirements.txt
 RUN useradd -m appuser && chown -R appuser /app
 USER appuser
-RUN git config --global --add safe.directory /app
+RUN (command -v git >/dev/null && git config --global --add safe.directory /app) || true
 EOF
 echo "== build (install app/requirements.txt with uv)"
 start=$(date +%s)
