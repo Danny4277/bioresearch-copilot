@@ -34,6 +34,7 @@ from src.pipelines.schemas import (
     ModelPredictions,
     PredictionProvenance,
     ResearchReport,
+    RetrievalRecord,
     RetrievedEvidence,
     ValidationSummary,
     empty_llm_report,
@@ -173,6 +174,7 @@ def automatic_limitations(
     provenance: PredictionProvenance,
     evidence: list[RetrievedEvidence],
     validation: ValidationSummary,
+    retrieval: RetrievalRecord | None = None,
 ) -> list[str]:
     """Limitations stated by code, independent of the LLM."""
     out = [
@@ -190,6 +192,13 @@ def automatic_limitations(
         "are the LLM's judgment and are not independently verified.",
         DECODER_CAVEAT,
     ]
+    if retrieval is not None and retrieval.literature_coverage == "incomplete":
+        n = len(retrieval.incomplete_queries)
+        out.append(
+            f"Literature coverage is incomplete: {n} of {len(retrieval.europe_pmc_queries)} "
+            "planned Europe PMC queries failed, were cut short or were not run, so relevant "
+            "papers may be missing from the evidence."
+        )
     counts = validation.relationship_counts
     if evidence and not (counts.get("contradicts") or counts.get("inconclusive")):
         out.append(
@@ -351,7 +360,9 @@ def run_research(
         interpretations=cleaned.interpretations,
         hypotheses=cleaned.hypotheses,
         limitations=cleaned.limitations,
-        automatic_limitations=automatic_limitations(context, provenance, evidence, validation),
+        automatic_limitations=automatic_limitations(
+            context, provenance, evidence, validation, retrieval.record
+        ),
         evidence=evidence,
         retrieval=retrieval.record,
         generation=generation,

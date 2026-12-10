@@ -20,6 +20,7 @@ enters ``st.cache_resource``, the environment, a log, a report or an export.
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -605,8 +606,15 @@ class FailureRecorder:
         inner: Any,
         secret: str | None = None,
         before_attempt: Any = None,
+        deadline_s: float | None = None,
+        clock: Any = time.monotonic,
     ):
         self._inner = inner
+        # The whole report's time for Gemini, from its first request: retries and a
+        # re-ask after malformed output share it.
+        self._deadline_s = deadline_s
+        self._deadline: float | None = None
+        self._clock = clock
         # Called before every outbound attempt of this request (shared-key budget and kill
         # switch). Injected per request, so the shared provider object is never modified.
         self._before_attempt = before_attempt
@@ -635,6 +643,10 @@ class FailureRecorder:
     def generate_json(self, **kwargs: Any) -> LLMResponse:
         if self._before_attempt is not None:
             kwargs["before_attempt"] = self._before_attempt
+        if self._deadline_s is not None:
+            if self._deadline is None:
+                self._deadline = self._clock() + self._deadline_s
+            kwargs["deadline"] = self._deadline
         try:
             return self._inner.generate_json(**kwargs)
         except LLMError as e:

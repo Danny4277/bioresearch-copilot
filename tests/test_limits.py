@@ -331,13 +331,21 @@ def identity(**changes):
         index_version="i1",
         gemini_model="gemini-3.8-flash",
         generation=(("max_output_tokens", 8192),),
+        cache_version=limits.CACHE_VERSION,
     )
     base.update(changes)
     return limits.CacheIdentity(**base)
 
 
+def _searched(provider, **cfg):
+    """A pipeline run whose every planned Europe PMC query succeeded (offline)."""
+    from tests.test_research_pipeline import PAPERS
+
+    return _run(provider, fetch=True, search_fn=lambda q, max_results=25: PAPERS, **cfg)
+
+
 def report(status="complete", key_source="shared"):
-    r = _run(MockLLMProvider([empty_llm_report("Cached summary.", "limit")]))
+    r = _searched(MockLLMProvider([empty_llm_report("Cached summary.", "limit")]))
     r.status = status
     r.generation.settings["key_source"] = key_source
     return r
@@ -526,7 +534,7 @@ def _tampered(change):
         change(out)
         return out
 
-    return _shared(_run(MockLLMProvider(responder=responder)))
+    return _shared(_searched(MockLLMProvider(responder=responder)))
 
 
 def _fake_quote(out):
@@ -548,7 +556,7 @@ def _wrong_direction(out):
 def test_a_clean_complete_report_is_cacheable():
     from tests.test_research_pipeline import _faithful
 
-    clean = _shared(_run(MockLLMProvider(responder=_faithful)))
+    clean = _shared(_searched(MockLLMProvider(responder=_faithful)))
     assert clean.status == "complete" and clean.validation.issues == []
     assert limits.cache_refusal(clean) is None
     assert ReportCache(20, timedelta(hours=24)).put(identity(), clean)
@@ -566,7 +574,7 @@ def test_reports_the_validator_had_to_repair_are_never_cached(change):
 
 
 def test_incomplete_reports_are_never_cached():
-    cut_off = _shared(_run(MaxTokensProvider(), max_output_tokens=4096))
+    cut_off = _shared(_searched(MaxTokensProvider(), max_output_tokens=4096))
     assert cut_off.status == "invalid_output"
     errored = report()
     errored.generation.error = "something went wrong"
@@ -652,3 +660,54 @@ def test_the_two_switches_are_independent_settings():
     assert limits.switch_on(limits.ENV_DISABLE_ALL, env)
     assert not limits.switch_on(limits.ENV_DISABLE_SHARED, env)
     assert limits.ENV_DISABLE_SHARED != limits.ENV_DISABLE_ALL
+
+
+# ----------------------------------------------------------------------------- coverage
+
+
+def _with_coverage(coverage, incomplete=()):
+    r = report()
+    r.retrieval.literature_coverage = coverage
+    r.retrieval.incomplete_queries = list(incomplete)
+    return r
+
+
+@pytest.mark.parametrize(
+    "coverage, why",
+    [
+        ("incomplete", "literature retrieval incomplete"),
+        ("not_searched", "literature retrieval not_searched"),
+        (None, "literature retrieval not recorded"),
+    ],
+)
+def test_reports_without_complete_literature_retrieval_are_never_cached(coverage, why):
+    bad = _with_coverage(coverage, ["MYC AND K562"] if coverage == "incomplete" else ())
+    assert bad.status == "complete" and not bad.validation.issues and not bad.generation.error
+    assert limits.cache_refusal(bad) == why
+    cache = ReportCache(20, timedelta(hours=24))
+    assert not cache.put(identity(), bad) and len(cache) == 0
+
+
+def test_a_real_run_with_a_failed_query_is_refused():
+    import requests
+
+    from tests.test_research_pipeline import PAPERS, _faithful
+
+    def search(query, max_results=25):
+        if "knockdown" in query:
+            raise requests.ReadTimeout("Read timed out. (read timeout=30.0)")
+        return PAPERS
+
+    r = _shared(_run(MockLLMProvider(responder=_faithful), fetch=True, search_fn=search))
+    assert r.status == "complete" and r.validation.issues == []  # otherwise cacheable
+    assert r.retrieval.literature_coverage == "incomplete"
+    assert limits.cache_refusal(r) == "literature retrieval incomplete"
+
+
+def test_entries_from_the_previous_cache_version_are_not_served():
+    cache = ReportCache(20, timedelta(hours=24))
+    old = identity(cache_version="1")
+    assert cache.put(old, report())
+    assert limits.CACHE_VERSION == "2"
+    assert cache.get(identity(cache_version=limits.CACHE_VERSION)) is None
+    assert old.digest() != identity(cache_version=limits.CACHE_VERSION).digest()

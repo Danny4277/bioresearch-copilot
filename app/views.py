@@ -477,6 +477,8 @@ def provenance_tab(report: ResearchReport) -> None:
     st.subheader("Retrieval")
     _kv(
         {
+            "Literature coverage": r.literature_coverage or "not recorded",
+            "Incomplete queries": "; ".join(r.incomplete_queries) or "none",
             "Index": f"{r.index_size} papers, {r.index_model_id}",
             "New papers added": r.added_to_index,
             "Errors": "; ".join(r.errors) or "none",

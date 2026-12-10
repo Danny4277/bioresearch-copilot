@@ -104,16 +104,21 @@ def enforce_settings(settings: Mapping[str, Any], hosted: bool) -> dict[str, Any
 class RetrievalBounds:
     max_results_per_query: int = 25
     max_pages: int = 2
-    timeout_s: float = 15.0
+    #: Per request. Europe PMC answered in 0.9–21 s during deployment testing.
+    timeout_s: float = 30.0
+    #: One retry per request, after a 429/5xx answer or a timeout.
     retries: int = 1
-    deadline_s: float = 60.0
+    #: Time spent searching per report (requests, pages, retries and waits), not counting
+    #: embedding between queries. Past it the remaining queries are recorded as not run.
+    deadline_s: float = 150.0
 
     @property
     def version(self) -> str:
         """Part of the cache identity: a change to the bounds is a different retrieval."""
         return (
             f"runtime-europepmc(results={self.max_results_per_query},pages={self.max_pages},"
-            f"timeout={self.timeout_s},retries={self.retries},deadline={self.deadline_s})"
+            f"timeout={self.timeout_s},retries={self.retries},timeout_retry=True,"
+            f"search_budget={self.deadline_s})"
         )
 
 
@@ -128,24 +133,33 @@ def bounded_search(
     bounds: RetrievalBounds = HOSTED_BOUNDS,
     clock: Callable[[], float] = time.monotonic,
 ) -> Callable[..., list]:
-    """A ``search_fn`` for one report: every query is capped, and the report's whole
-    search stops at the deadline. Raises ``requests.Timeout`` past it, which the pipeline
-    records as a failed query (``fetch_into_index`` never raises)."""
-    import requests
-
-    started = clock()
+    """A ``search_fn`` for one report. Every query is capped, every request times out after
+    ``timeout_s`` and is retried once, and the time spent searching across all queries,
+    pages, retries and waits is bounded by ``deadline_s`` (time embedding between queries
+    is not counted). Past the budget a query raises ``europe_pmc.DeadlineReached``, which
+    the pipeline records as a query not run (``fetch_into_index`` never raises)."""
+    spent = [0.0]
 
     def search(query: str, max_results: int = 25) -> list:
-        remaining = bounds.deadline_s - (clock() - started)
-        if remaining <= 0:
-            raise requests.Timeout(f"retrieval deadline of {bounds.deadline_s:.0f} s reached")
-        return europe_pmc.search(
-            query,
-            max_results=min(max_results, bounds.max_results_per_query),
-            timeout=min(bounds.timeout_s, max(1.0, remaining)),
-            retries=bounds.retries,
-            max_pages=bounds.max_pages,
-        )
+        left = bounds.deadline_s - spent[0]
+        if left <= 0:
+            raise europe_pmc.DeadlineReached(
+                f"search time budget of {bounds.deadline_s:.0f} s used up"
+            )
+        start = clock()
+        try:
+            return europe_pmc.search(
+                query,
+                max_results=min(max_results, bounds.max_results_per_query),
+                timeout=bounds.timeout_s,
+                retries=bounds.retries,
+                max_pages=bounds.max_pages,
+                retry_timeouts=True,
+                deadline=start + left,
+                clock=clock,
+            )
+        finally:
+            spent[0] += clock() - start
 
     return search
 

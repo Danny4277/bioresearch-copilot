@@ -63,6 +63,9 @@ ENV_MAX_OUTPUT_TOKENS = "BIOCOPILOT_MAX_OUTPUT_TOKENS"
 ENV_DISABLE_SHARED = "BIOCOPILOT_DISABLE_SHARED_GENERATION"
 ENV_DISABLE_ALL = "BIOCOPILOT_DISABLE_ALL_GENERATION"
 ENV_CACHE_SIZE = "BIOCOPILOT_CACHE_MAX_REPORTS"
+#: v2 (Step 6): only reports with complete literature retrieval are cached. Entries made
+#: under v1, which accepted reports with failed Europe PMC queries, are never served.
+CACHE_VERSION = "2"
 ENV_CACHE_TTL_HOURS = "BIOCOPILOT_CACHE_TTL_HOURS"
 
 #: Output tokens: the pipeline's long-standing 8192, never below what a full report needs
@@ -295,7 +298,8 @@ class CacheIdentity:
     """Everything that, if changed, must produce a different report.
 
     The question is identified by the id of a predefined suggested question, never by
-    free text.
+    free text. ``cache_version`` changes when what may be cached changes, so entries stored
+    under an earlier rule are never served again.
     """
 
     question_id: str
@@ -307,6 +311,7 @@ class CacheIdentity:
     index_version: str
     gemini_model: str
     generation: tuple[tuple[str, Any], ...]
+    cache_version: str = ""
 
     def digest(self) -> str:
         blob = json.dumps(self.__dict__, sort_keys=True, default=str)
@@ -322,7 +327,9 @@ def cache_refusal(report: Any) -> str | None:
     and with **no** validation issue at all. The validator repairs what it can (removes an
     unretrieved citation or an unverified quotation, drops an item, flags a prediction
     mismatch); a repaired report is still shown to the visitor who asked, but it is never
-    cached for anyone else.
+    cached for anyone else. Likewise a report whose literature retrieval was not complete
+    (any planned Europe PMC query failed, was cut short or was not run), even when its
+    generation and validation succeeded.
     """
     if getattr(report, "status", None) != "complete":
         return "not complete"
@@ -333,6 +340,12 @@ def cache_refusal(report: Any) -> str | None:
         return "not generated with the shared key"
     if generation.error:
         return "generation error recorded"
+    retrieval = getattr(report, "retrieval", None)
+    coverage = getattr(retrieval, "literature_coverage", None)
+    if coverage != "complete":
+        # Failed, cut short, not run, not searched or not recorded: other visitors would
+        # get a report built on less literature than the method plans.
+        return f"literature retrieval {coverage or 'not recorded'}"
     v = getattr(report, "validation", None)
     if v is None:
         return "no validation record"
@@ -586,4 +599,5 @@ def cache_identity(
             ("max_output_tokens", c.max_output_tokens),
             ("max_attempts", c.max_attempts),
         ),
+        cache_version=CACHE_VERSION,
     )

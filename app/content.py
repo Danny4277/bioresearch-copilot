@@ -96,7 +96,10 @@ MODE_CARDS = (
             "index on disk, built with `scripts/literature_index.py` (the sidebar shows "
             "whether one was found). The sidebar reports anything missing before you start."
         ),
-        cost="One Gemini request per report, usually 1–2 minutes.",
+        cost=(
+            "One Gemini request per report. A report can take several minutes, depending "
+            "on how quickly Gemini responds."
+        ),
         body=(
             "Ask your own question about the same precomputed prediction. The question "
             "changes which papers are retrieved and how the report is written."
@@ -137,7 +140,10 @@ HOSTED_LIVE_CARD = ModeCard(
         "Nothing from you: the app uses a shared Gemini free-tier key. Its capacity is "
         "limited and shared by every visitor, so it can run out; the app says so when it does."
     ),
-    cost="One Gemini request per report, usually 1–2 minutes.",
+    cost=(
+        "One Gemini request per report. A live report takes several minutes and depends on "
+        "Europe PMC and Gemini being available; cached suggested questions open at once."
+    ),
     body=(
         "Ask your own question about the same precomputed prediction. The question "
         "changes which papers are retrieved and how the report is written."

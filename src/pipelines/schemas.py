@@ -190,6 +190,12 @@ class RetrievalRecord(BaseModel):
     index_size: int = 0
     index_model_id: str = ""
     errors: list[str] = []
+    #: ``complete``: every planned Europe PMC query ran to the end. ``incomplete``: at least
+    #: one failed, was cut short or was not run (see ``incomplete_queries`` and ``errors``).
+    #: ``not_searched``: no search was run (a saved local index was used). ``None``: a
+    #: report from before this was recorded.
+    literature_coverage: Literal["complete", "incomplete", "not_searched"] | None = None
+    incomplete_queries: list[str] = []
 
 
 # --------------------------------------------------------------------------- report

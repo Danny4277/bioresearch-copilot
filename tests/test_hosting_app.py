@@ -562,3 +562,69 @@ def test_a_fresh_report_in_place_of_a_cached_one_obeys_the_same_limits(google, m
     dave = visitor()
     assert generate_button(dave).disabled
     assert len(google.requests) == 2
+
+
+# ----------------------------------------------------------------------------- Step 6 fixes
+
+
+def test_the_gemini_request_timeout_reaches_the_http_transport(google):
+    ask(visitor())
+    assert google.requests == [SHARED_KEY]
+    assert google.timeouts[0]["read"] == 300.0  # REQUEST_TIMEOUT_S
+
+
+def test_a_gemini_timeout_is_one_counted_request_and_frees_the_slot(google):
+    google.time_out_next = 1
+    alice = visitor()
+    ask(alice)
+    report = current_report(alice)
+    assert report.status == "llm_error" and "timed out" in report.generation.error
+    assert google.requests == [SHARED_KEY]  # not retried
+    assert hosting().budget.used == 1  # counted once
+    assert hosting().gate.active == 0  # the slot was released
+
+    bob = visitor()
+    ask(bob)  # the next report runs normally
+    assert current_report(bob).status == "complete"
+    assert google.requests == [SHARED_KEY, SHARED_KEY]
+    assert hosting().budget.used == 2
+
+
+def _one_query_fails(monkeypatch):
+    import requests
+
+    from src.retrieval import europe_pmc
+    from tests.test_personal_key import offline_europe_pmc
+
+    def search(query, max_results=25, **kwargs):
+        if "knockdown" in query:
+            raise requests.ReadTimeout("Read timed out. (read timeout=30.0)")
+        return offline_europe_pmc(query, max_results, **kwargs)
+
+    monkeypatch.setattr(europe_pmc, "search", search)
+
+
+def test_incomplete_retrieval_is_shown_exported_and_never_cached(google, monkeypatch):
+    _one_query_fails(monkeypatch)
+    alice = visitor()
+    ask(alice, SUGGESTION)
+    report = current_report(alice)
+    assert report.status == "complete" and not report.validation.issues  # otherwise cacheable
+    assert report.retrieval.literature_coverage == "incomplete"
+    assert any("Incomplete literature coverage: 1 of 4" in w.value for w in alice.warning)
+    assert json_export(alice)["retrieval"]["literature_coverage"] == "incomplete"
+    assert "Incomplete literature coverage" in markdown_export(alice)
+    assert len(hosting().cache) == 0
+
+    bob = visitor()
+    ask(bob, SUGGESTION)  # not served from a cache: a new request
+    assert google.requests == [SHARED_KEY, SHARED_KEY]
+    assert not any("Served from cache" in i.value for i in bob.info)
+
+
+def test_complete_retrieval_is_still_cached(google):
+    alice = visitor()
+    ask(alice, SUGGESTION)
+    assert current_report(alice).retrieval.literature_coverage == "complete"
+    assert len(hosting().cache) == 1
+    assert not any("literature coverage" in w.value.lower() for w in alice.warning)

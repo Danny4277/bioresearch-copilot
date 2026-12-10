@@ -134,8 +134,17 @@ def fetch_into_index(
         emit("search", query_no=number, queries=total)
         try:
             papers = search_fn(query, max_results=max_results_per_query)
+        except europe_pmc.SearchIncomplete as e:  # keep the pages that arrived
+            papers = e.papers
+            record.errors.append(f"Europe PMC query cut short ({query!r}): {e}")
+            record.incomplete_queries.append(query)
+        except europe_pmc.DeadlineReached as e:
+            record.errors.append(f"Europe PMC query not run ({query!r}): {e}")
+            record.incomplete_queries.append(query)
+            continue
         except (requests.RequestException, ValueError, KeyError) as e:
             record.errors.append(f"Europe PMC query failed ({query!r}): {type(e).__name__}: {e}")
+            record.incomplete_queries.append(query)
             continue
         record.fetched[query] = len(papers)
         if papers:
@@ -176,6 +185,9 @@ def retrieve_evidence(
             max_results_per_query=max_results_per_query,
             events=events,
         )
+        record.literature_coverage = "incomplete" if record.incomplete_queries else "complete"
+    else:
+        record.literature_coverage = "not_searched"
     record.index_size = len(store)
     _emitter(events)("ranking", papers=len(store), texts=len(plan.ranking_texts))
 

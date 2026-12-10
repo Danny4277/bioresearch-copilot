@@ -32,7 +32,7 @@ from app import (  # noqa: E402
 )
 from app import view_models as vm  # noqa: E402
 from src.models.api_errors import redact  # noqa: E402
-from src.models.llm import LLMError  # noqa: E402
+from src.models.llm import GENERATION_DEADLINE_S, LLMError  # noqa: E402
 from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
 from src.pipelines.research_pipeline import (  # noqa: E402
     PROMPT_VERSION,
@@ -429,7 +429,9 @@ def _run(
         else:
             inner = resources.provider(status.provider, status.model)
         # Per request, so a failure recorded here belongs to this session only.
-        llm = access.FailureRecorder(inner, secret, before_attempt)
+        llm = access.FailureRecorder(
+            inner, secret, before_attempt, deadline_s=GENERATION_DEADLINE_S
+        )
         del inner
         if HOSTED:  # no index on disk: a fresh in-memory one per report, never saved
             handle = None
@@ -679,9 +681,11 @@ else:
         if HOSTED:
             st.caption(
                 "On this hosted app a new report takes several minutes: about a hundred "
-                "abstracts are searched for and embedded on a shared CPU, and the first "
-                "report after the app wakes also downloads the embedding model. Cached "
-                "suggested questions open at once."
+                "abstracts are searched for on Europe PMC and embedded on a shared CPU, "
+                "Gemini then writes the report, and the first report after the app wakes "
+                "also downloads the embedding model. How long it takes depends on Europe "
+                "PMC and Gemini being available; if a literature search fails, the report "
+                "says so. Cached suggested questions open at once."
             )
     elif personal and state.personal_key is None and status.personal_ready:
         st.caption("Enter your personal API key above to generate a report.")

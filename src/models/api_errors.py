@@ -256,6 +256,22 @@ def _status_code(exc: BaseException, body: dict[str, Any]) -> int | None:
     return None
 
 
+_TIMEOUT_NAMES = ("ReadTimeout", "WriteTimeout", "PoolTimeout", "TimeoutException")
+
+
+def _is_client_timeout(exc: BaseException) -> bool:
+    """The request ran out of time on our side (our per-request timeout), as opposed to a
+    408/504 answer from the server."""
+    chain = [e for e in (exc, exc.__cause__, exc.__context__) if e is not None]
+    return any(
+        isinstance(e, TimeoutError)
+        or type(e).__name__.endswith(
+            ("ReadTimeout", "WriteTimeout", "PoolTimeout", "TimeoutException")
+        )
+        for e in chain
+    )
+
+
 def _is_network_error(exc: BaseException) -> bool:
     if isinstance(exc, (ConnectionError, TimeoutError)):
         return True
@@ -420,6 +436,17 @@ def classify(exc: BaseException, *, now: datetime | None = None) -> ApiFailure:
         detail = redact(raw_message)
         rpc_status = body.get("status") if isinstance(body.get("status"), str) else None
         reason = _reason(body)
+
+        if status is None and _is_client_timeout(exc):
+            # Not retried: the request may already have been counted by Gemini, and a
+            # second one would most likely take as long again.
+            return ApiFailure(
+                kind="timeout",
+                message=_compose("timeout", None),
+                retryable=False,
+                detail_source="exception",
+                detail=detail,
+            )
 
         if status is None and _is_network_error(exc):
             return ApiFailure(

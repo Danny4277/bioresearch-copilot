@@ -13,11 +13,21 @@ Notable changes to BioResearch Copilot. The format follows
 
 ### Added
 
+- v0.1.1 Step 6 (private deployment testing): real pipeline progress events in the
+  status box; `biocopilot.metrics` log lines and an opt-in diagnostics panel with stage
+  times, CPU use, process memory and the container's limits. Fixes from the first cloud
+  runs: Europe PMC requests time out after 30 s with one retry, within 150 s of search
+  time per report; each report records `literature_coverage` (complete, incomplete, not
+  searched) and the queries that failed, warns in the app and both exports when coverage
+  is incomplete, and is then never cached (cache version 2); every Gemini request times
+  out after 300 s, client-side timeouts are not retried, and one report's Gemini requests
+  share a 420 s deadline. The landing page no longer promises 1–2 minutes.
+
 - v0.1.1 Step 5: hosting preparation for Streamlit Community Cloud — `app/requirements.txt`
   (Python 3.12, pinned, CPU-only PyTorch through `--find-links`), a placeholder-only
   `.streamlit/secrets.toml.example`, secrets read from the environment or `st.secrets`,
   and a hosted mode that builds a per-report in-memory index from a bounded Europe PMC
-  search (25 papers and 2 pages per query, 60 s per report), forces search on and index
+  search (25 papers and 2 pages per query), forces search on and index
   saving off on the server, and loads EmbeddingGemma (batch 8) only on the first live
   report. Clear messages for missing secrets and model-access, network and memory
   failures. Measured in a clean Debian 11, 2-CPU, 2.7 GB container: about 1.7 GB peak and

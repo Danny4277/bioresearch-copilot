@@ -72,6 +72,10 @@ class Google:
     def __init__(self):
         self.requests: list[str] = []  # the API key on each request, in order
         self.answers: dict[str, tuple[int, dict]] = {}
+        #: The HTTP client's timeout settings on each request, as the transport saw them.
+        self.timeouts: list[dict | None] = []
+        #: How many of the next requests time out on the client side.
+        self.time_out_next = 0
 
     def answer(self, key, status, payload):
         self.answers[key] = (status, payload)
@@ -79,6 +83,10 @@ class Google:
     def handler(self, request):
         key = request.headers.get("x-goog-api-key", "")
         self.requests.append(key)
+        self.timeouts.append(request.extensions.get("timeout"))
+        if self.time_out_next:
+            self.time_out_next -= 1
+            raise httpx2.ReadTimeout("The read operation timed out", request=request)
         status, payload = self.answers.get(key, (200, success_payload()))
         return httpx2.Response(status, json=payload)
 

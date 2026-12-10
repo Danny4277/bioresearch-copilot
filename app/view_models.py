@@ -6,6 +6,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 
+from src.pipelines.render import coverage_warning
 from src.pipelines.schemas import (
     RELATIONSHIPS,
     ModelPredictions,
@@ -17,7 +18,7 @@ POSITIVE = "Positive residual (+)"
 NEGATIVE = "Negative residual (−)"
 STAGE_LABELS = {
     "retrieving": "Searching Europe PMC and ranking papers…",
-    "generating": "Waiting for Gemini (often 1–2 minutes)…",
+    "generating": "Waiting for Gemini (this can take several minutes)…",
     "validating": "Checking citations, excerpts and genes…",
 }
 
@@ -212,6 +213,9 @@ class Notice:
 
 def report_notices(report: ResearchReport) -> list[Notice]:
     out: list[Notice] = []
+    coverage = coverage_warning(report.retrieval)
+    if coverage:
+        out.append(Notice("warning", coverage))
     g = report.generation
     if report.status == "llm_error":
         out.append(Notice("error", f"The LLM call failed: {g.error if g else 'unknown error'}"))

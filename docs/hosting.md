@@ -50,7 +50,7 @@ below is enforced on the server, whatever the browser sends (`app/hosting_mode.p
 | Literature index | **Built per report in memory** from a live Europe PMC search, ranked with EmbeddingGemma, discarded with the report. `data/index` is neither read nor written. | `data/index` on disk, as before |
 | Index saving | **Off, and cannot be turned on**: the toggle is disabled and the server forces it off | Optional, off by default |
 | Europe PMC search | **Always on** (there is no index without it) | Optional |
-| Retrieval bounds | ≤25 papers and ≤2 result pages per query, 15 s timeout and 1 retry per page, **60 s for the whole search of one report**. A query that fails or passes the deadline is recorded in the report's retrieval record. | unbounded paging, 30 s timeout, 3 retries (unchanged) |
+| Retrieval bounds | ≤25 papers and ≤2 result pages per query, **30 s timeout per request and 1 retry after a timeout or a 429/5xx answer, 150 s of search time per report** across every request, page, retry and wait (embedding between queries is not counted). Revised in Step 6 from 15 s and 60 s, which lost 2–3 of 4 queries on the deployed app. A query that fails, is cut short or is not run makes the report's `literature_coverage` *incomplete*: the app and both exports warn, and the report is never cached. | unbounded paging, 30 s timeout, 3 retries (unchanged) |
 | Abstracts given to Gemini | 4–20 (default 12), clamped on the server | the same |
 | Embedding batch size | 8 (lower peak memory; same embeddings) | 32 |
 | Limits and cache | [Step 4](step4-limits-and-cache.md): concurrency 1, daily budget, per-session allowance, switches, cache | not shown |
@@ -305,7 +305,7 @@ the app from the Community Cloud dashboard to stop it entirely.
 | *The app ran out of memory* / the app restarts during a report | the container is below ~1.7 GB available | check the resource view; Plan B is the remedy if this persists (needs approval) |
 | A report takes several minutes | expected on CPU (§4) | cached suggested questions open at once |
 | *Another report is being generated right now* | concurrency limit of 1 | wait; raise `BIOCOPILOT_MAX_CONCURRENT_GENERATIONS` only if memory allows (embedding one report added about 0.7 GB above the loaded model) |
-| Retrieval errors in the Publications tab, or *insufficient evidence* | Europe PMC slow or down, or the 60 s search deadline reached | retry later; the report states what failed |
+| *Incomplete literature coverage* warning | Europe PMC slow or down, or the 150 s search budget used up | retry later; the report states which queries failed, and it is not cached |
 | *This app's daily budget for the shared key is used up* | the app's own counter, not Google's | restarts at midnight Pacific, or with the app |
 | *Today's shared free-tier Gemini quota is used up* | the project's real daily quota | resets at midnight Pacific; personal keys still work |
 | Counters and cache reset unexpectedly | the app slept (12 h without traffic⁶), rebooted or redeployed | expected: they are in memory |
