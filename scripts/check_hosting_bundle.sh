@@ -25,8 +25,11 @@ git clone -q --no-hardlinks "$(pwd)" "$WORK/repo"
 COPYFILE_DISABLE=1 tar -C "$WORK/repo" -cf "$WORK/bundle.tar" .
 cat > "$WORK/Dockerfile" <<'EOF'
 FROM python:3.12-slim-bullseye
-RUN apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null \
-    && rm -rf /var/lib/apt/lists/*
+# git, so provenance can read the commit (Cloud runs from a clone). Tolerated if a Debian
+# mirror is out of step: provenance then shows the commit as unknown, as the app handles.
+RUN (apt-get update -qq && apt-get install -y -qq --no-install-recommends git >/dev/null) \
+    || echo "git could not be installed; provenance will show no commit"; \
+    rm -rf /var/lib/apt/lists/*
 RUN pip install --no-cache-dir --root-user-action=ignore uv
 WORKDIR /app
 COPY bundle.tar /tmp/bundle.tar
