@@ -187,4 +187,5 @@ Existing tests that pinned Step 2's per-session shared pause now read the proces
 | Users can bypass cached reports subject to normal capacity limits | Added: *Generate a fresh report* skips the cache | the bypass makes a request and counts against the session and budget; refused while busy, after the session allowance and with no budget |
 | Simulated cached-report screenshot with the original generation date | Added: screenshot 17 | — |
 
-330 tests pass.
+330 tests pass. All six checks passed; PR #14 was merged on 2026-12-09 as merge commit
+**`e7b451c`**, and CI passed on `main` at that commit.

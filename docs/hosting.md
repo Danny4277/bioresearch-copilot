@@ -1,0 +1,276 @@
+# Hosting on Streamlit Community Cloud (v0.1.1 Step 5)
+
+How the app is prepared to run on Streamlit Community Cloud at no cost: what the bundle
+contains, what hosted mode enforces, how secrets are configured, what it costs in memory
+and time, the deployment checklist, and troubleshooting. **The app has not been deployed**;
+deploying is a separate, approved step.
+
+Plan A from the [hosting plan](hosting-plan-v0.1.1.md) is unchanged: CPU EmbeddingGemma for
+retrieval, the precomputed CellGemma prediction, Gemini free tier for synthesis, prompt
+`research-report-v2` and the validation as they are. No Gemini embeddings, no BM25, no
+other literature source.
+
+**Cost: $0, by construction.** Streamlit Community Cloud is free. The shared Gemini key
+belongs to a dedicated Google AI Studio project on the free tier with **no Cloud billing
+account linked**, so nothing can be charged; the app's limits
+([Step 4](step4-limits-and-cache.md)) are a courtesy brake on top, not the safeguard.
+There is no paid fallback anywhere in the code. The Hugging Face token is a free read
+token.
+
+## 1. The bundle
+
+| Item | What |
+| --- | --- |
+| Entrypoint | `app/streamlit_app.py` |
+| Dependencies | `app/requirements.txt`, pinned. Community Cloud searches the entrypoint's directory before the repository root and uses the first dependency file it finds, so this file is used there while the root `requirements.txt` and `pyproject.toml` keep serving local installs unchanged.¹ |
+| Python | **3.12**, Community Cloud's default.² Chosen in *Advanced settings* at deploy time; changing it later means deleting and redeploying. |
+| PyTorch | **CPU-only**: `torch==2.15.0+cpu`, found through `--find-links https://download.pytorch.org/whl/cpu/torch/`. The default Linux wheel brings CUDA libraries the host cannot use. `--find-links` adds only the torch wheels: an `--extra-index-url` would make uv (which Cloud tries before pip¹) take numpy and others from PyTorch's index too, where the pinned versions do not exist — tested, it fails. |
+| Installed size | 1.5 GB with uv, 1.8 GB with pip (`site-packages`, Debian 11, x86_64). No `nvidia-*` package. |
+| Theme | `.streamlit/config.toml` (the deep-blue identity), unchanged. |
+| Secrets | **None in the repository.** `.streamlit/secrets.toml.example` holds placeholders only; `.streamlit/secrets.toml` is git-ignored. |
+| Not in the repository | No literature index, no abstracts, no embeddings, no model weights, no credentials. Enforced by `tests/test_hosting_mode.py`. The committed `.npy` files are the CellGemma reference arrays under `benchmarks/gpu_reference/`, unchanged. |
+
+¹ <https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies>
+("Community Cloud will search the directory where your entrypoint file is, then it will
+search the root of your repository"; it "will attempt to process `requirements.txt` with
+`uv`, but will fall back to `pip` if needed"). Read 2026-12-09.
+² <https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy>
+("Streamlit Community Cloud defaults to version 3.12"). Read 2026-12-09.
+
+## 2. Hosted mode
+
+`BIOCOPILOT_HOSTED = "1"` (a secret, or an environment variable) turns it on. Everything
+below is enforced on the server, whatever the browser sends (`app/hosting_mode.py`).
+
+| Rule | Hosted | Local install |
+| --- | --- | --- |
+| Literature index | **Built per report in memory** from a live Europe PMC search, ranked with EmbeddingGemma, discarded with the report. `data/index` is neither read nor written. | `data/index` on disk, as before |
+| Index saving | **Off, and cannot be turned on**: the toggle is disabled and the server forces it off | Optional, off by default |
+| Europe PMC search | **Always on** (there is no index without it) | Optional |
+| Retrieval bounds | ≤25 papers and ≤2 result pages per query, 15 s timeout and 1 retry per page, **60 s for the whole search of one report**. A query that fails or passes the deadline is recorded in the report's retrieval record. | unbounded paging, 30 s timeout, 3 retries (unchanged) |
+| Abstracts given to Gemini | 4–20 (default 12), clamped on the server | the same |
+| Embedding batch size | 8 (lower peak memory; same embeddings) | 32 |
+| Limits and cache | [Step 4](step4-limits-and-cache.md): concurrency 1, daily budget, per-session allowance, switches, cache | not shown |
+| Cache identity | includes the retrieval bounds and embedding model in place of the index file hash | — |
+
+**Bypass attempts tested** (`tests/test_hosting_mode.py`): a tampered session that sets
+saving on, search off and `k` out of range; URL parameters `save`, `fetch`, `k`, `hosted`,
+`BIOCOPILOT_HOSTED`, `BIOCOPILOT_DISABLE_ALL_GENERATION`, `key_source` and an unknown
+`mode`. The app reads only `mode` and `tab` from the URL; settings are enforced after the
+widgets are read; the report records search on and the shared key; nothing is saved.
+
+**Lazy loading.** Opening any page — the example, live, personal key or install — imports
+no model library and no Gemini SDK, reads no credential and opens no connection (tested in
+a fresh interpreter per page with sockets refused and no keys). torch, sentence-transformers
+and EmbeddingGemma load on the **first live report** after the app starts, and are then
+reused (`st.cache_resource`). The Gemini client is built on the first live report too.
+
+**The historical example** needs no model, credential or network in any mode, hosted or
+local.
+
+## 3. Secrets
+
+Set in Community Cloud under the app's **Settings → Secrets** (TOML), never in the
+repository. Template: [`.streamlit/secrets.toml.example`](../.streamlit/secrets.toml.example).
+
+| Secret | Required | What |
+| --- | --- | --- |
+| `BIOCOPILOT_HOSTED` | yes | `"1"`: hosted mode |
+| `GEMINI_API_KEY` | for shared-key reports | from the **dedicated free-tier project with no billing account linked** |
+| `HF_TOKEN` | for any live report | a **fine-grained, read-only** Hugging Face token for an account that has accepted the EmbeddingGemma terms, scoped to `google/embeddinggemma-300m` |
+| `BIOCOPILOT_SHARED_DAILY_REQUESTS` and the other limits | no | [Step 4](step4-limits-and-cache.md). The budget of 100 is **provisional** until the project's actual free-tier quota is read in AI Studio. |
+| `BIOCOPILOT_DISABLE_SHARED_GENERATION`, `BIOCOPILOT_DISABLE_ALL_GENERATION` | no | administrator switches; take effect on the next interaction |
+
+**How they are read.** Each name is looked up in the environment first, then as a
+top-level key of `st.secrets` (`app/hosting_mode.setting`). The app does not rely on
+Community Cloud copying secrets into environment variables, which its secrets page does
+not state.³ Values are read inside the functions that use them — the Gemini key in the
+shared provider's constructor, the HF token in the model download — never passed as
+`st.cache_resource` arguments (which would make them cache keys), never written to
+`os.environ`, never put in a report, export, provenance block, log line or cache identity.
+Error text is scrubbed of every configured secret value as well as credential-shaped
+strings before it is shown. The HF token is passed to the download only; the embedder
+object does not keep it.
+
+³ <https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management>, read 2026-12-09.
+
+**Missing secrets** are explained on the page, not as errors: no Gemini key → *No Gemini
+API key is configured on the server*, and Generate stays off in the shared-key mode; no HF
+token → *No Hugging Face token is configured, so the embedding model cannot be
+downloaded*, and both live modes stay off. The example, cached reports and install
+instructions work regardless.
+
+**Resource failures** at the first report get a specific message without the token:
+Hugging Face refusing access (gated model, bad token), model not found, network failure
+during the download, out of memory, a missing package. Each is tested with the token and
+key planted in the exception text.
+
+## 4. Measurements
+
+`scripts/measure_hosting.py` runs the stages a cold hosted app meets, in one process, and
+reports wall time and memory (peak `ru_maxrss`; on Linux also current RSS).
+`scripts/check_hosting_bundle.sh` runs it in a clean container that approximates Community
+Cloud: **Debian 11 (bullseye)**,⁴ Python 3.12, the dependency file Cloud would choose,
+installed with uv, a fresh clone of the branch (no index, no secrets), and Cloud's published
+ceiling of **2 CPUs and 2.7 GB** of memory⁵ enforced with `--cpus 2 --memory 2700m`.
+
+Retrieval was the real, bounded Europe PMC search for one report (four queries, 97 unique
+papers). EmbeddingGemma came from a read-only local copy of the weights. The **report**
+stage is the whole pipeline with the **mock** LLM: retrieval replayed from the previous
+stage, embedding into a fresh runtime index, ranking, prompt and validation. **No Gemini
+request was made**; Gemini's own latency is taken from the recorded v0.1.0 live report
+(77.4 s, `gemini-3.8-flash`, 2026-12-05) and is not re-measured.
+
+⁴ <https://docs.streamlit.io/deploy/streamlit-community-cloud/status> ("Community Cloud
+uses Debian 11"). ⁵ <https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app>
+("as of February 2024": CPU 0.078–2 cores, memory 690 MB–2.7 GB). Both read 2026-12-09.
+
+**Linux arm64, native, 2 CPUs, 2.7 GB** — the representative run for CPU cost:
+
+| Stage | Batch 32: time | peak RSS | Batch 8 (hosted): time | peak RSS | current RSS after |
+| --- | --- | --- | --- | --- | --- |
+| Startup (Streamlit + app modules) | 1.8 s | 174 MB | 1.8 s | 173 MB | 173 MB |
+| Example page rendered | 0.3 s | 193 MB | 0.3 s | 191 MB | 191 MB |
+| EmbeddingGemma loaded | 7.2 s | 928 MB | 6.8 s | 926 MB | 917 MB |
+| Europe PMC retrieval (97 papers) | 28.0 s | 928 MB | 36.8 s | 926 MB | 917 MB |
+| Embedding 97 abstracts + 6 ranking texts | 161.6 s | **2,107 MB** | 157.4 s | **1,608 MB** | 1,524 MB |
+| Whole report, mock LLM | 197.8 s | 2,107 MB | 174.9 s | **1,691 MB** | 1,530 MB |
+
+The server itself: `/_stcore/health` answered **0.9 s** after `streamlit run`, idle at
+**64 MB** RSS, no errors in its log, with no secrets configured.
+
+**Linux x86_64 under emulation** (Docker on Apple silicon; timings are inflated by the
+emulation, memory is comparable): see the table in
+[§4.1](#41-x86_64-under-emulation). **macOS arm64** (Python 3.14, EmbeddingGemma on the
+Apple GPU through MPS, so not a CPU figure): model 4.3 s and 1,176 MB peak; retrieval
+16.1 s; embedding 4.6 s; whole report with the mock LLM 5.6 s.
+
+**What this means.**
+
+- **Memory fits, with room.** One report peaks at about **1.7 GB** with batch 8, under
+  the 2.7 GB ceiling; batch 32 reached 2.1 GB, which is why hosted mode uses 8. The idle
+  app is about 64 MB until the first live report loads the model (~0.9 GB resident from
+  then on). The 690 MB *minimum* in Cloud's envelope is below what a live report needs, so
+  if the app is ever held near that floor, live reports would fail with the out-of-memory
+  message while the example keeps working.
+- **Latency is the binding constraint.** On 2 CPUs, embedding one report's ~100
+  abstracts takes **about 2.5–3 minutes**. With the search (~30 s) and Gemini (~80 s, from
+  the recorded report) a fresh hosted report is **about 4–5 minutes** at Cloud's maximum
+  CPU share, longer if the app is throttled toward its 0.078-core minimum, plus a one-time
+  model download after each wake. The page says so before Generate. Cached suggested
+  questions open at once. With concurrency 1, a second visitor sees the "busy" notice for
+  that long.
+- **What would shorten it is a retrieval change** — fewer papers per query, truncating
+  abstracts before embedding, ranking titles first, or Plan B — and each changes what the
+  model ranks. None is made here: per the plan, any of them needs its own evaluation and
+  your approval. Measuring on Cloud itself (Step 7 of the plan) is the first input to that
+  decision.
+
+### 4.1 x86_64 under emulation
+
+The same check on `linux/amd64` (Cloud's likely architecture), run under emulation on
+Apple silicon. It proves the bundle installs and runs on x86_64; its times are not
+representative.
+
+<!-- X86_TABLE -->
+
+### 4.2 Reproduce
+
+```bash
+python scripts/measure_hosting.py
+```
+
+```bash
+MODEL_DIR=~/.cache/huggingface/hub/models--google--embeddinggemma-300m LIVE_RETRIEVAL=1 PLATFORM=linux/arm64 scripts/check_hosting_bundle.sh
+```
+
+The first is offline (hashing embedder, fixture papers). The second needs Docker and a
+local copy of the gated weights (from a prior `hf auth login`); it sends four Europe PMC
+queries and no Gemini request. CI's `hosting-bundle` job installs `app/requirements.txt`
+with uv on Python 3.12 in a clean Ubuntu runner, checks torch has no CUDA, runs the suite
+and the offline measurement on every pull request.
+
+## 5. Deployment checklist
+
+Not done in this step. Each item is for the approved deployment step.
+
+**Before deploying**
+
+- [ ] The dedicated Google AI Studio project exists, is used for nothing else, and has
+      **no Cloud billing account linked** (Google Cloud console → Billing → the project
+      shows *no billing account*). Re-check after any change to the project.
+- [ ] Read the project's **actual free-tier request quota** for the configured model in
+      AI Studio, and set `BIOCOPILOT_SHARED_DAILY_REQUESTS` **below** it. Until then, 100
+      is provisional.
+- [ ] Create the Gemini API key in that project. Do not reuse a key from another project.
+- [ ] A Hugging Face account has accepted the EmbeddingGemma terms; create a
+      **fine-grained read-only** token scoped to `google/embeddinggemma-300m`.
+- [ ] Re-read the Gemini API terms and the free-tier data-use statement in
+      [`data-privacy.md`](data-privacy.md); confirm the in-app wording still matches.
+- [ ] `main` is green, including the `hosting-bundle` job; `scripts/verify_offline.py`
+      passes; `.streamlit/secrets.toml` is absent from `git ls-files`.
+- [ ] Decide the repository's visibility: Community Cloud deploys from a GitHub repository
+      it can read, and making this one public is a publication decision.
+
+**Deploy settings (share.streamlit.io → Create app)**
+
+- [ ] Repository `Danny4277/bioresearch-copilot`, branch `main`, main file
+      `app/streamlit_app.py`.
+- [ ] *Advanced settings* → Python **3.12**.
+- [ ] *Advanced settings* → Secrets: paste the template with real values for
+      `BIOCOPILOT_HOSTED`, `GEMINI_API_KEY`, `HF_TOKEN` (and the budget).
+
+**Right after deploying**
+
+- [ ] The build log shows `app/requirements.txt` being installed and `torch-2.15.0+cpu`,
+      and no `nvidia-` package.
+- [ ] The example opens with no error; the sidebar reads *Index: built for each report
+      from Europe PMC*.
+- [ ] One suggested question as a fresh shared-key report: it completes; note the
+      memory and time from the app's resource view and logs; the second visitor sees it
+      as a cached report.
+- [ ] Turn on `BIOCOPILOT_DISABLE_SHARED_GENERATION`, confirm the notice, turn it off;
+      the same for `BIOCOPILOT_DISABLE_ALL_GENERATION`.
+- [ ] Personal-key mode with a test key of your own: a report completes; removing the key
+      clears it.
+- [ ] Record the measured memory and latency in this document and decide A / B / C on
+      that evidence (hosting plan, Step 7).
+
+**To stop everything at once:** set `BIOCOPILOT_DISABLE_ALL_GENERATION = "1"` in the
+secrets (fresh reports stop at the next interaction; the example and cached reports stay),
+or delete the `GEMINI_API_KEY` secret, or revoke the key in AI Studio. Reboot or delete
+the app from the Community Cloud dashboard to stop it entirely.
+
+## 6. Troubleshooting
+
+| Symptom | Likely cause | What to do |
+| --- | --- | --- |
+| Build fails resolving `numpy` (or another package) "on the PyTorch index" | an `--extra-index-url` was added for torch | keep `--find-links https://download.pytorch.org/whl/cpu/torch/` only |
+| Build installs `nvidia-*` packages, or the image is several GB | torch resolved from PyPI instead of the `+cpu` wheel | check the `torch==…+cpu` pin and the `--find-links` line |
+| Build uses the root `requirements.txt` (torch, scanpy, jupyter…) | entrypoint set to something other than `app/streamlit_app.py`, or `app/requirements.txt` missing | set the main file to `app/streamlit_app.py` |
+| *No Gemini API key is configured on the server* | `GEMINI_API_KEY` missing from the secrets | add it; reboot not needed, reload the page |
+| *No Hugging Face token is configured* | `HF_TOKEN` missing | add it |
+| *Hugging Face refused access* | token invalid, expired, not scoped to the model, or the account has not accepted the EmbeddingGemma terms | accept the terms on the model page; create a new fine-grained read token |
+| *could not be downloaded (network problem)* | Hugging Face unreachable during the first report after a start | retry in a few minutes |
+| *The app ran out of memory* / the app restarts during a report | the container is below ~1.7 GB available | check the resource view; Plan B is the remedy if this persists (needs approval) |
+| A report takes several minutes | expected on CPU (§4) | cached suggested questions open at once |
+| *Another report is being generated right now* | concurrency limit of 1 | wait; raise `BIOCOPILOT_MAX_CONCURRENT_GENERATIONS` only if memory allows (embedding one report added about 0.7 GB above the loaded model) |
+| Retrieval errors in the Publications tab, or *insufficient evidence* | Europe PMC slow or down, or the 60 s search deadline reached | retry later; the report states what failed |
+| *This app's daily budget for the shared key is used up* | the app's own counter, not Google's | restarts at midnight Pacific, or with the app |
+| *Today's shared free-tier Gemini quota is used up* | the project's real daily quota | resets at midnight Pacific; personal keys still work |
+| Counters and cache reset unexpectedly | the app slept (12 h without traffic⁶), rebooted or redeployed | expected: they are in memory |
+| The provenance tab shows no source commit | `git` unavailable in the container | cosmetic; the prediction files' sha256 still identify the prediction |
+| Changing the Python version has no effect | Cloud fixes it at deploy time | delete and redeploy the app² |
+
+⁶ <https://docs.streamlit.io/deploy/streamlit-community-cloud/manage-your-app> ("All apps
+without traffic for 12 hours go to sleep"), read 2026-12-09.
+
+## 7. Local installation and the CLI
+
+Unchanged. Without `BIOCOPILOT_HOSTED`, the app reads `data/index` from disk, search and
+index saving stay optional, the limits panel is hidden, and the key comes from the shell
+as before. `pip install -e ".[dev,app,llm,embeddings]"` and `requirements.txt` at the root
+are untouched; `scripts/research_report.py` and `scripts/literature_index.py` behave as
+before (tested). The one additive change to shared code: `europe_pmc.search` gained an
+optional `max_pages` cap (default: none, as before), and the embedders an optional
+`token` and `batch_size`.

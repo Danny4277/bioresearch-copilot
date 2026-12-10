@@ -254,7 +254,7 @@ quiet middle ground to drift into.
 The daily budget is ours and self-imposed; it is not a claim about Google's limits, which
 are not published per model any more.
 
-> Implemented in Step 4 ([`step4-limits-and-cache.md`](step4-limits-and-cache.md)); the shared-key daily pause became process-wide there.
+> Implemented in Step 4 ([`step4-limits-and-cache.md`](step4-limits-and-cache.md)); the shared-key daily pause became process-wide there. The hosting bundle, secrets wiring and hosted-mode enforcement are Step 5 ([`hosting.md`](hosting.md)), with measured memory and latency.
 
 **What these counters are not.** Every limit in the table above is a process-wide counter
 held in memory. Streamlit Community Cloud restarts, redeploys and sleeps the app, and each

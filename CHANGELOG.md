@@ -13,6 +13,18 @@ Notable changes to BioResearch Copilot. The format follows
 
 ### Added
 
+- v0.1.1 Step 5: hosting preparation for Streamlit Community Cloud — `app/requirements.txt`
+  (Python 3.12, pinned, CPU-only PyTorch through `--find-links`), a placeholder-only
+  `.streamlit/secrets.toml.example`, secrets read from the environment or `st.secrets`,
+  and a hosted mode that builds a per-report in-memory index from a bounded Europe PMC
+  search (25 papers and 2 pages per query, 60 s per report), forces search on and index
+  saving off on the server, and loads EmbeddingGemma (batch 8) only on the first live
+  report. Clear messages for missing secrets and model-access, network and memory
+  failures. Measured in a clean Debian 11, 2-CPU, 2.7 GB container: about 1.7 GB peak and
+  2.5–3 minutes of CPU embedding per fresh report. `scripts/measure_hosting.py`,
+  `scripts/check_hosting_bundle.sh` and a `hosting-bundle` CI job. Not deployed. See
+  [`docs/hosting.md`](docs/hosting.md).
+
 - v0.1.1 Step 4: hosting limits — one generation at a time across both key types, a
   shared-key daily request budget that counts retries with atomic reservations, a
   process-wide shared-key pause after established daily exhaustion, three fresh shared

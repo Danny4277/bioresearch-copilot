@@ -451,3 +451,52 @@ def test_hosted_dependencies_are_pinned_and_cpu_only():
     names = {p.split("==")[0].lower() for p in packages}
     assert {"streamlit", "google-genai", "sentence-transformers", "torch"} <= names
     assert not names & {"faiss-gpu", "torch-xla", "jupyter", "scanpy", "anndata"}
+
+
+# ----------------------------------------------------------------------------- CLI unchanged
+
+
+def test_the_cli_still_works_offline_and_ignores_hosted_mode(tmp_path):
+    """The local CLI reads the index on disk even if BIOCOPILOT_HOSTED is set in the shell."""
+    import os
+
+    from tests.test_personal_key import _index
+
+    index = _index(tmp_path)
+    out = tmp_path / "reports"
+    env = {k: v for k, v in os.environ.items() if k not in ("GEMINI_API_KEY", "HF_TOKEN")}
+    env["BIOCOPILOT_HOSTED"] = "1"
+    run = subprocess.run(
+        [
+            sys.executable,
+            "scripts/research_report.py",
+            "Does MYC knockdown change erythroid genes?",
+            "--provider",
+            "mock",
+            "--no-fetch",
+            "--index",
+            str(index),
+            "--out",
+            str(out),
+        ],
+        cwd=REPO,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert run.returncode == 0, run.stderr[-2000:]
+    (written,) = out.glob("report_*.json")
+    report = json.loads(written.read_text())
+    assert "key_source" not in report["generation"]["settings"]  # mock: no key at all
+    assert report["retrieval"]["index_size"] == 5  # the index on disk
+    search = subprocess.run(
+        [sys.executable, "scripts/literature_index.py", "--index", str(index), "search", "MYC"],
+        cwd=REPO,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    assert search.returncode == 0, search.stderr[-2000:]
+    assert "MYC and K562 study" in search.stdout
