@@ -74,7 +74,8 @@ A report's prediction provenance — model, decoding, accelerator, framework, th
 of every prediction file, and the commit that last changed the reference run — does not
 depend on the host having `git`. With git, the commit and the "modified since commit" flag
 come from `git log` and `git status` as before. Without it (the binary or the `.git`
-folder missing), they come from the committed `src/pipelines/reference_manifest.json`, and
+folder missing), or in a **shallow clone** — where `git log` can only name the clone's tip,
+which is wrong (found when CI's depth-1 checkout reported its own head) — they come from the committed `src/pipelines/reference_manifest.json`, and
 "modified" is decided by comparing each file's sha256 with the manifest's. A test keeps the
 manifest equal to what git says, and a test shows the provenance — and so the cache
 identity — is identical either way. If both were missing, the commit would read *unknown*
