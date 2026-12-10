@@ -519,8 +519,17 @@ def test_the_cli_still_works_offline_and_ignores_hosted_mode(tmp_path):
 # ----------------------------------------------------------------------------- no git
 
 
-def test_the_reference_manifest_matches_git():
+def _need_history() -> None:
     _need_git()
+    out = subprocess.run(
+        ["git", "rev-parse", "--is-shallow-repository"], cwd=REPO, capture_output=True, text=True
+    )
+    if out.stdout.strip() != "false":
+        pytest.skip("needs a git clone with full history")
+
+
+def test_the_reference_manifest_matches_git():
+    _need_history()
     from scripts.write_reference_manifest import build
 
     from src.pipelines.perturbation import REFERENCE_MANIFEST
@@ -541,7 +550,7 @@ def test_without_git_provenance_is_the_same_as_with_git(monkeypatch):
     from app import limits
     from src.pipelines import perturbation as pt
 
-    _need_git()
+    _need_history()
     with_git = pt.load_prediction()[1]
     _no_git(monkeypatch)
     without = pt.load_prediction()[1]
@@ -586,3 +595,23 @@ def test_the_app_shows_the_commit_without_git(google, monkeypatch):
         assert report_of(at).provenance.source_commit == commit["commit"]
     finally:
         resources.prediction.clear()
+
+
+def test_a_shallow_clone_uses_the_manifest(monkeypatch):
+    from src.pipelines import perturbation as pt
+
+    real = pt._git
+    tip = "f" * 40
+
+    def shallow(*args):
+        if args[:2] == ("rev-parse", "--is-shallow-repository"):
+            return "true"
+        if args[:1] == ("log",):
+            return tip  # what a depth-1 clone answers
+        return real(*args)
+
+    monkeypatch.setattr(pt, "_git", shallow)
+    manifest = json.loads(pt.REFERENCE_MANIFEST.read_text())
+    p = pt.load_prediction()[1]
+    assert p.source_commit == manifest["benchmarks/gpu_reference/greedy"]["commit"] != tip
+    assert p.modified_since_commit is False
