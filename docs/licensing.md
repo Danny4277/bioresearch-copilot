@@ -41,8 +41,18 @@ Europe PMC bulk content.
   (<https://ai.google.dev/gemma/prohibited_use_policy>).
 - The Gemma Terms place conditions on **distributing** Gemma or model derivatives
   (pass on the terms, keep the use restrictions enforceable, mark modified files, include
-  a notice file). This project distributes neither, so those conditions are not triggered;
-  they would apply to anyone who forks it and ships weights.
+  a notice file). The **repository** distributes neither, so those conditions are not
+  triggered by it; they would apply to anyone who forks it and ships weights.
+- **A public deployment is different** (re-read 2026-12-11, terms last modified
+  1 April 2026). The terms define Distribution to include "making Gemma or its
+  functionality available as a hosted service via API, web access, or any other electronic
+  or remote means ('Hosted Service')", and require that the section 3.2 use restrictions be
+  included "as an enforceable provision in any agreement (e.g., license agreement, terms of
+  use, etc.) governing the use", with notice to users. The Notice-file condition excludes
+  Hosted Services. The app runs EmbeddingGemma on its server to rank abstracts; under the
+  conservative reading a public deployment is a Hosted Service, and the app has no terms of
+  use yet. A private deployment used by the owner is not affected. See
+  [release/v0.1.1-pre-release-review.md](release/v0.1.1-pre-release-review.md), blocker B2.
 
 ### Gemini API
 
@@ -73,6 +83,13 @@ excerpts the report quotes (one or two sentences each, each shown with its citat
 Those excerpts are short quotations used for citation and verification. The same applies
 to the Markdown reports in `docs/examples/`. A test asserts that the committed example
 carries no abstracts.
+
+**What the hosted app shows.** Unlike the repository, a live report in the hosted app — on
+screen, in its JSON and Markdown exports, and when served from the cache to another visitor
+of the same suggested question — carries the retrieved abstracts as Europe PMC returned them,
+each with its citation and link. They are retrieved through the REST API for the visitor's
+own question and are not stored beyond the in-memory cache (at most 20 reports for
+24 hours).
 
 ## Asset inventory: what is committed, and under what
 

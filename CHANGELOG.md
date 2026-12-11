@@ -6,6 +6,15 @@ Notable changes to BioResearch Copilot. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- v0.1.1 pre-release review, draft release notes and deployment runbook (public
+  configuration, moving the deployment to `main`, rollback) in `docs/release/`. README,
+  limitations, licensing and data-privacy updated for the hosted app: early-access status,
+  external service dependencies, deployment limitations, the Gemini API regional
+  restriction on free-tier clients, and Gemma's Hosted Service terms. Secrets template:
+  recommended public budget of 10; the diagnostics flag marked testing-only.
+
 ### Fixed
 
 - Enabled primary buttons (*Generate report*) had white text on the white accent; their

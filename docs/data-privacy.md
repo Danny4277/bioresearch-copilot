@@ -67,7 +67,12 @@ Search and Maps grounding. That page does not say whether the 55 days applies to
 use, and it is not reconciled with the paid tier's "limited period of time".
 
 **Regional note.** The terms state that in the EEA, Switzerland and the UK the paid-tier
-data-use terms apply to all services, including free ones.
+data-use terms apply to all services, including free ones. Separately, under *Use
+Restrictions* (re-read 2026-12-11): "You may use only Paid Services when making API Clients
+available to users in the European Economic Area, Switzerland, or the United Kingdom." The
+shared key is free-tier, so a public deployment must not offer shared-key reports to users
+there; see [release/v0.1.1-pre-release-review.md](release/v0.1.1-pre-release-review.md),
+blocker B1.
 
 ### What this means in practice
 

@@ -68,7 +68,14 @@ the single consolidated list; the app's `SCIENTIFIC_LIMITATIONS` and the pipelin
 
 - One prediction (MYC CRISPRi knockdown, K562 cell 0). No live CellGemma inference: the
   app cannot answer a question about a different gene or cell line.
-- A single-user local app. Reports live in the browser session; there is no account
-  system, no persistence of generated reports and no hosting.
+- Reports live in the browser session; there is no account system and no persistence of
+  generated reports. The hosted app (an early-access research preview) keeps a small
+  in-memory cache of complete reports for the suggested questions.
+- **Hosted deployment.** Live reports depend on Europe PMC, Hugging Face and Gemini being
+  available, and take several minutes. Budgets, session allowances and the cache are held in
+  memory and reset on every restart or wake from sleep. In testing the app restarted twice in
+  about ten hours without action from us, cause not established, and the container's memory
+  counter reached its limit during reports while the app's own memory peaked at about
+  1.8 GB. Details: [step6-deployment-testing.md](step6-deployment-testing.md).
 - TPU verification of CellGemma (Step 1.4) is incomplete, blocked on v6e capacity, so the
   prediction has only been produced on a GPU.

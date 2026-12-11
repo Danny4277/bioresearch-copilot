@@ -110,7 +110,7 @@ repository. Template: [`.streamlit/secrets.toml.example`](../.streamlit/secrets.
 | `BIOCOPILOT_HOSTED` | yes | `"1"`: hosted mode |
 | `GEMINI_API_KEY` | for shared-key reports | from the **dedicated free-tier project with no billing account linked** |
 | `HF_TOKEN` | for any live report | a **fine-grained, read-only** Hugging Face token for an account that has accepted the EmbeddingGemma terms, scoped to `google/embeddinggemma-300m` |
-| `BIOCOPILOT_SHARED_DAILY_REQUESTS` and the other limits | no | [Step 4](step4-limits-and-cache.md). The budget of 100 is **provisional** until the project's actual free-tier quota is read in AI Studio. |
+| `BIOCOPILOT_SHARED_DAILY_REQUESTS` and the other limits | no | [Step 4](step4-limits-and-cache.md). Set below the project's verified free-tier quota: 20 requests a day for `gemini-3.8-flash` on the project used in testing, so **10** for a public deployment ([runbook](release/v0.1.1-deployment-runbook.md)). |
 | `BIOCOPILOT_DISABLE_SHARED_GENERATION`, `BIOCOPILOT_DISABLE_ALL_GENERATION` | no | administrator switches; take effect on the next interaction |
 
 **How they are read.** Each name is looked up in the environment first, then as a
@@ -250,8 +250,8 @@ Not done in this step. Each item is for the approved deployment step.
       **no Cloud billing account linked** (Google Cloud console → Billing → the project
       shows *no billing account*). Re-check after any change to the project.
 - [ ] Read the project's **actual free-tier request quota** for the configured model in
-      AI Studio, and set `BIOCOPILOT_SHARED_DAILY_REQUESTS` **below** it. Until then, 100
-      is provisional.
+      AI Studio, and set `BIOCOPILOT_SHARED_DAILY_REQUESTS` **below** it (10 for a
+      20-requests-a-day project).
 - [ ] Create the Gemini API key in that project. Do not reuse a key from another project.
 - [ ] A Hugging Face account has accepted the EmbeddingGemma terms; create a
       **fine-grained read-only** token scoped to `google/embeddinggemma-300m`.

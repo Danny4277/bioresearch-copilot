@@ -6,8 +6,8 @@
   <img alt="version" src="https://img.shields.io/badge/version-v0.1.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
-  <img alt="tests" src="https://img.shields.io/badge/tests-67%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
-  <img alt="status" src="https://img.shields.io/badge/status-research%20prototype-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="tests" src="https://img.shields.io/badge/tests-409%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="status" src="https://img.shields.io/badge/status-early--access%20research%20preview-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
 </p>
 
 # BioResearch Copilot
@@ -28,9 +28,12 @@ been published, and what experiment would settle it.
 perturbation predictions. **What it is not:** a live virtual-cell simulation platform, and
 not a clinically validated tool.
 
-> **Status.** v0.1.0 in preparation. Predictions are **precomputed**: the app interprets
-> one committed CellGemma prediction (MYC CRISPRi knockdown, K562 control cell 0) and
-> does not run CellGemma. TPU verification of CellGemma is blocked on v6e capacity.
+> **Status: early-access research preview.** v0.1.1 has been tested in a private
+> Streamlit Community Cloud deployment and is not yet public. Predictions are
+> **precomputed**: the app interprets one committed CellGemma prediction (MYC CRISPRi
+> knockdown, K562 control cell 0) and does not run CellGemma. Live reports depend on
+> external services (Europe PMC, Hugging Face, Gemini) and take several minutes. TPU
+> verification of CellGemma is blocked on v6e capacity.
 
 ![The app, from the introduction through the four report tabs to live mode](docs/media/demo.gif)
 
@@ -119,8 +122,12 @@ trust boundaries and the request-flow diagram: [docs/architecture.md](docs/archi
 - **Historical example (offline, default)** — the 2026-12-05 report, prompt
   `research-report-v1`, with the annotations added since. Abstracts are removed from the
   committed copy; metadata, links and the short verified excerpts are kept.
-- **Live report (Gemini)** — your own question against the same precomputed prediction.
-  When it fails, the app says which failure it was: established daily exhaustion (with the
+- **Live report (shared free-tier key)** — your own question against the same
+  precomputed prediction, using the app's own free-tier Gemini key within a small daily
+  budget. A report takes several minutes: about a hundred abstracts are fetched from
+  Europe PMC and embedded on CPU with EmbeddingGemma (downloaded from Hugging Face), then
+  Gemini writes the report. If a literature search fails, the report says its coverage is
+  incomplete and is never cached; if no paper is found, Gemini is not called. When it fails, the app says which failure it was: established daily exhaustion (with the
   next midnight-Pacific reset), a temporary rate limit (with Gemini's stated delay, if it
   gave one), an unidentified quota error (with no time), or a rejected key.
 - **Personal API key** — your own Gemini key in a masked field, held for that browser
@@ -136,8 +143,12 @@ trust boundaries and the request-flow diagram: [docs/architecture.md](docs/archi
 - **Hosting preparation** — a pinned, CPU-only dependency file for Streamlit Community
   Cloud, secrets read from Streamlit's secrets store (template with placeholders only), a
   hosted mode that builds the literature index per report from a bounded Europe PMC search
-  and never saves one, lazy model loading, and measured memory and latency. Not deployed.
+  and never saves one, lazy model loading, and measured memory and latency.
   See [docs/hosting.md](docs/hosting.md).
+- **Deployment testing** — tested privately on Streamlit Community Cloud on 2026-12-10/11:
+  time limits for Europe PMC and Gemini, a coverage record on every report, and measured
+  stage times and memory. See
+  [docs/step6-deployment-testing.md](docs/step6-deployment-testing.md).
 - **Install locally** — the quickstart below, inside the app.
 - **Tabs** — Report (evidence by label, interpretations, hypotheses, limitations,
   downloads), Publications (cards with links, scores and verified quotes), Prediction
@@ -161,8 +172,9 @@ Earlier captures of the first live Gemini run are kept with that write-up:
 [live report](docs/screenshots/live_report_top.png),
 [hypotheses](docs/screenshots/live_report_hypotheses.png).
 
-Release materials for v0.1.0 — the release notes, a draft announcement and a completed
-run of the release checklist — are in [docs/release/](docs/release/).
+Release materials — the v0.1.0 release notes, draft announcement and checklist, and the
+v0.1.1 draft release notes, pre-release review and deployment runbook — are in
+[docs/release/](docs/release/).
 
 Live runs are recorded in [docs/step3-live-demo.md](docs/step3-live-demo.md) and
 [docs/step4-live-demo.md](docs/step4-live-demo.md), with full exports in
@@ -183,6 +195,13 @@ The short list; the full one is [docs/limitations.md](docs/limitations.md).
 - **Evidence labels are the model's judgment** and skew generous; a verified excerpt
   shows that the paper says it, not that it supports the claim.
 - **Titles and abstracts only**, from the queries that were run.
+- **Hosted service limits.** Reports depend on Europe PMC, Hugging Face and Gemini being
+  available (a Europe PMC outage of more than four hours was seen in testing). Budgets,
+  session allowances and the cache are held in memory and reset whenever the app restarts
+  or wakes from sleep; the app restarted twice in about ten hours of testing for reasons
+  not established; and the container's memory counter reaches its limit during reports,
+  although the app itself peaks at about 1.8 GB. See
+  [docs/step6-deployment-testing.md](docs/step6-deployment-testing.md).
 - **Live reports are not reproducible word for word.** Europe PMC results, hosted model
   revisions and your environment all change underneath them; the audit trail is what is
   guaranteed, not the text. The stored historical example *is* fixed.
