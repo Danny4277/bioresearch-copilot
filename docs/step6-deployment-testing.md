@@ -189,8 +189,10 @@ seconds ÷ wall seconds (1.0 = one core).
 - **One restart was not initiated from this testing session**: the log shows the app
   starting on a new container at 23:36 UTC on 2026-12-10. Its cause is not established
   from the available evidence. Any restart clears the cache and counters.
-- A failure while loading resources (such as the Hugging Face refusal) writes no
-  `biocopilot.metrics` line, because it happens before the report's meter starts.
+- **Non-blocking:** a failure while loading resources (such as the Hugging Face refusal)
+  writes no `biocopilot.metrics` line, because it happens before the report's meter
+  starts. The visitor still sees the clear message, and no request is sent; only the
+  metrics log misses the attempt.
 - The container memory counter runs at its limit during reports (see above); process
   memory is 55 % of it.
 
@@ -198,7 +200,8 @@ seconds ÷ wall seconds (1.0 = one core).
 
 - [ ] Personal-key report with complete retrieval (1 request)
 - [x] Hugging Face invalid-token test (0 requests)
-- [ ] Real `HF_TOKEN` restored and the app rebooted
+- [x] Real `HF_TOKEN` restored and the app rebooted; EmbeddingGemma loads again (≈ 32 s on a
+  new container, process 1,360 MB) and the historical example works
 - [ ] Owner review of these results; PR #16 merged only after that
 - [ ] `BIOCOPILOT_DIAGNOSTICS` removed from the secrets
 - [ ] Deploy from `main` after the merge, then reboot; re-check the example and one cached report
