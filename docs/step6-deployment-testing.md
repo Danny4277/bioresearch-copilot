@@ -154,7 +154,7 @@ seconds ÷ wall seconds (1.0 = one core).
 | 16 | Scientific validation | ✅ excerpts verified in every report (4/4, 3/3, 2/2), no items dropped, no issues; decoder caveat and prediction tokens unchanged; evidence strength stated honestly (limited, insufficient) |
 | — | Incomplete coverage (live, during a Europe PMC outage) | ✅ warning in the app, provenance, both exports and limitations; Gemini not called; not cached (a new session ran its own search); no request used |
 | 12 | Personal-key report | ⏳ the owner's run fell in the Europe PMC outage: 0 papers, so Gemini was correctly not called (*insufficient evidence*, 0 requests). To repeat once Europe PMC is back (1 request) |
-| 15 | Hugging Face failure | ⏳ waiting for the owner to set an invalid `HF_TOKEN` and reboot (0 requests) |
+| 15 | Hugging Face failure | ✅ with `HF_TOKEN` set to an invalid value and a reboot onto a freshly provisioned machine (process at 194 MB, no model in memory): *The embedding model google/embeddinggemma-300m could not be downloaded: Hugging Face refused access. The administrator needs a valid read token (HF_TOKEN)…* after 18 s. No Gemini request (budget 16 of 16), no report or export produced, no token or key in the page or the log, the slot released (a second session got the same message, not *busy*), the historical example still opens with its tabs and downloads |
 | 10, 11, 13 | Session limit, admin switches, quota notices | covered offline; not repeated live (to save requests and avoid touching secrets) |
 
 ### Failures found and fixed during testing
@@ -186,15 +186,19 @@ seconds ÷ wall seconds (1.0 = one core).
 - **With 20 RPD the shared key serves about 8–16 reports a day**; counters and the cache
   reset on every restart, so a day's real total can exceed the app's budget across
   restarts (Google's 20 RPD remains the hard limit).
-- **The app restarted once without action from us** (23:36 UTC); a restart clears the
-  cache and counters.
+- **One restart was not initiated from this testing session**: the log shows the app
+  starting on a new container at 23:36 UTC on 2026-12-10. Its cause is not established
+  from the available evidence. Any restart clears the cache and counters.
+- A failure while loading resources (such as the Hugging Face refusal) writes no
+  `biocopilot.metrics` line, because it happens before the report's meter starts.
 - The container memory counter runs at its limit during reports (see above); process
   memory is 55 % of it.
 
 ### Release checklist (before any public use)
 
 - [ ] Personal-key report with complete retrieval (1 request)
-- [ ] Hugging Face invalid-token test, then the real token restored (0 requests)
+- [x] Hugging Face invalid-token test (0 requests)
+- [ ] Real `HF_TOKEN` restored and the app rebooted
 - [ ] Owner review of these results; PR #16 merged only after that
 - [ ] `BIOCOPILOT_DIAGNOSTICS` removed from the secrets
 - [ ] Deploy from `main` after the merge, then reboot; re-check the example and one cached report
