@@ -133,7 +133,7 @@ seconds ÷ wall seconds (1.0 = one core).
   embed in 27 s (2.5–3 minutes on the 2-CPU test container of Step 5). Search and Gemini
   are waiting time (0.01 cores).
 - **Latency is set by external services**: Europe PMC answered single requests in
-  0.9–22 s and was fully unavailable (503) for a period; Gemini took 57–230 s per request.
+  0.9–22 s and was fully unavailable (503 *Search service is temporarily unavailable*) for a long period, still down when checked every 2 minutes from 05:13 to 08:16 UTC on 2026-12-11; Gemini took 57–230 s per request.
 - Cold start after a reboot: dependencies ready 28 s after *Reboot*; the example opens in
   2.2 s; the first live report then loads the model in about 28 s. Idle app: 193 MB.
 
