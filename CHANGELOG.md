@@ -4,7 +4,28 @@ Notable changes to BioResearch Copilot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.1] — not yet released
+
+Planned as the first public, tagged release: an early-access research preview whose public
+deployment offers the historical example only.
+
+### Compliance
+
+- `TERMS_OF_USE.md` for hosted deployments: professional or academic research by adults
+  aged 18 or over; no clinical use or medical advice; no personal, patient, confidential,
+  unpublished or other sensitive input; the Gemini API's unpaid-service data use and its
+  regional restriction; the Gemma use restrictions as a provision governing use, with the
+  Gemma Terms of Use and Prohibited Use Policy linked; the status of literature content.
+- On a hosted deployment, public or private, a browser session must tick an acceptance box
+  before its first live report; the check is made on the server before any cache lookup,
+  limit, slot or request, and a new terms version asks again. Local installs are not gated.
+  The terms are readable on every page, and the About text states the audience.
+- Public launch configuration: hosted, historical example only, with both generation
+  switches on and no Gemini or Hugging Face credentials. The shared-key and personal-key
+  implementations are unchanged for private and local use.
+- `tests/test_terms.py`: the terms document, the acceptance gate in both live modes and for
+  cached reports, session and version behaviour, the ungated local install, and the public
+  example-only configuration (no request, no budget use, no model load).
 
 ### Documentation
 
@@ -100,7 +121,9 @@ Notable changes to BioResearch Copilot. The format follows
   [`docs/reproducibility.md`](docs/reproducibility.md): the stored prompt-v1 example is
   fixed, live prompt-v2 reports are not.
 
-## [0.1.0] — unreleased
+## [0.1.0] — never tagged
+
+Superseded by 0.1.1, the first tagged release; recorded here as history.
 
 The first end-to-end version: a precomputed CellGemma prediction, read against the
 published literature, presented in an app.

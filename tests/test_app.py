@@ -98,7 +98,13 @@ def widget(at, kind: str, key: str):
     return matches[0]
 
 
-def generate_button(at):
+def generate_button(at, accept_terms=True):
+    """The Generate button. On a hosted page it first ticks the terms box, as a visitor
+    must; ``tests/test_terms.py`` covers the gate itself with ``accept_terms=False``."""
+    if accept_terms:
+        for box in at.checkbox:
+            if box.key == "terms_box" and not box.value:
+                box.check()
     return next(b for b in at.get("button") if b.label == "Generate report")
 
 

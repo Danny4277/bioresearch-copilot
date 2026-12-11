@@ -70,9 +70,14 @@ use, and it is not reconciled with the paid tier's "limited period of time".
 data-use terms apply to all services, including free ones. Separately, under *Use
 Restrictions* (re-read 2026-12-11): "You may use only Paid Services when making API Clients
 available to users in the European Economic Area, Switzerland, or the United Kingdom." The
-shared key is free-tier, so a public deployment must not offer shared-key reports to users
-there; see [release/v0.1.1-pre-release-review.md](release/v0.1.1-pre-release-review.md),
-blocker B1.
+shared key is free-tier, and the app cannot tell where a visitor is, so **the public v0.1.1
+deployment offers no live reports at all**, with either key: personal keys are not assumed
+to exempt the hosted app from this restriction. Live reports remain for private hosted
+deployments, offered only to people for whom that use is permitted, and for local installs.
+The same terms say the Gemini API is for developers building "for professional or business
+purposes, not for consumer use", that users must be 18 or older, and that it may not be used
+in clinical practice or to give medical advice; the app's
+[terms of use](../TERMS_OF_USE.md) restate these for its users.
 
 ### What this means in practice
 

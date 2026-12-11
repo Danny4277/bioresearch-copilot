@@ -216,6 +216,9 @@ seconds ÷ wall seconds (1.0 = one core).
 - [ ] Owner review of these results; PR #16 merged only after that
 - [ ] `BIOCOPILOT_DIAGNOSTICS` removed from the secrets
 - [ ] Deploy from `main` after the merge, then reboot; re-check the example and one cached report
-- [ ] Decide the public budget (16 of 20 RPD) and whether the shared key stays enabled
+- [x] Public configuration decided: historical example only, both generation switches on, no
+  Gemini or Hugging Face credentials; budget 10 for any later compliant live use
+  ([runbook](release/v0.1.1-deployment-runbook.md))
+- [x] Hosted terms of use (`TERMS_OF_USE.md`) with an acceptance step before live reports
 - [ ] Visibility change, release and announcement only with the owner's explicit approval
 - [ ] GitHub Pages considered separately

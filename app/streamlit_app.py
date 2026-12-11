@@ -28,6 +28,7 @@ from app import (  # noqa: E402
     limits,
     resources,
     styles,
+    terms,
     views,
 )
 from app import view_models as vm  # noqa: E402
@@ -342,6 +343,9 @@ def generate(
     the shared key. Every message built from an exception is redacted, and in the personal
     mode the key's own value is scrubbed as well, whatever its shape.
     """
+    if not terms.may_generate(state, HOSTED):  # hosted: TERMS_OF_USE.md accepted first
+        st.warning(terms.NOT_ACCEPTED, icon=":material/gavel:")
+        return
     personal = gen_mode == PERSONAL
     if personal and state.personal_key is None:
         st.error("Enter your personal API key first.", icon=":material/key_off:")
@@ -617,6 +621,8 @@ else:
     if not personal and (paused or blocker is not None):
         _offer_cached_reports()
     blocked = paused or blocker is not None
+    if terms.required(HOSTED) and ready and not blocked:
+        views.terms_acceptance(state)
     st.caption(content.DO_NOT_SUBMIT)
     st.markdown("**Suggested questions**")
     st.caption("These fill in the box below. Nothing is sent until you press Generate report.")
@@ -709,3 +715,4 @@ if report is not None:
         views.provenance_tab(report)
 
 views.about()
+views.terms_of_use()

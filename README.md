@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v0.1.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="version" src="https://img.shields.io/badge/version-v0.1.1-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
-  <img alt="tests" src="https://img.shields.io/badge/tests-409%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="tests" src="https://img.shields.io/badge/tests-421%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="status" src="https://img.shields.io/badge/status-early--access%20research%20preview-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
 </p>
 
@@ -29,7 +29,10 @@ perturbation predictions. **What it is not:** a live virtual-cell simulation pla
 not a clinically validated tool.
 
 > **Status: early-access research preview.** v0.1.1 has been tested in a private
-> Streamlit Community Cloud deployment and is not yet public. Predictions are
+> Streamlit Community Cloud deployment and is not yet public. The planned public
+> deployment offers the **historical example only**; live reports are for private hosted
+> use and local installs. For professional or academic research by adults aged 18 or
+> over; not for clinical use. Hosted use is governed by [TERMS_OF_USE.md](TERMS_OF_USE.md). Predictions are
 > **precomputed**: the app interprets one committed CellGemma prediction (MYC CRISPRi
 > knockdown, K562 control cell 0) and does not run CellGemma. Live reports depend on
 > external services (Europe PMC, Hugging Face, Gemini) and take several minutes. TPU
@@ -122,15 +125,18 @@ trust boundaries and the request-flow diagram: [docs/architecture.md](docs/archi
 - **Historical example (offline, default)** — the 2026-12-05 report, prompt
   `research-report-v1`, with the annotations added since. Abstracts are removed from the
   committed copy; metadata, links and the short verified excerpts are kept.
-- **Live report (shared free-tier key)** — your own question against the same
+- **Live report (shared free-tier key)** — *private hosted deployments and local
+  installs; switched off on the public deployment.* Your own question against the same
   precomputed prediction, using the app's own free-tier Gemini key within a small daily
   budget. A report takes several minutes: about a hundred abstracts are fetched from
   Europe PMC and embedded on CPU with EmbeddingGemma (downloaded from Hugging Face), then
   Gemini writes the report. If a literature search fails, the report says its coverage is
-  incomplete and is never cached; if no paper is found, Gemini is not called. When it fails, the app says which failure it was: established daily exhaustion (with the
-  next midnight-Pacific reset), a temporary rate limit (with Gemini's stated delay, if it
+  incomplete and is never cached; if no paper is found, Gemini is not called. When it
+  fails, the app says which failure it was: established daily exhaustion (with the next
+  midnight-Pacific reset), a temporary rate limit (with Gemini's stated delay, if it
   gave one), an unidentified quota error (with no time), or a rejected key.
-- **Personal API key** — your own Gemini key in a masked field, held for that browser
+- **Personal API key** — *private hosted deployments and local installs; switched off on
+  the public deployment.* Your own Gemini key in a masked field, held for that browser
   session only and used for that session's requests alone, with its own quota state and no
   fallback to the shared key. The key is sent to the server hosting the app; your own
   project's Google terms and billing apply. See
@@ -260,6 +266,19 @@ embedding index, a validated research-report pipeline, and a Streamlit front end
 Out of scope for now: fine-tuning, authentication, Kubernetes, large-scale drug
 screening, multi-omics integration, patient-specific recommendations and multi-agent
 orchestration.
+
+## Terms of use
+
+Hosted deployments are governed by [TERMS_OF_USE.md](TERMS_OF_USE.md): professional or
+academic research by adults aged 18 or over, no clinical use or medical advice, no
+personal, patient, confidential or unpublished information, and the
+[Gemma Terms of Use](https://gemma.ai/resources/terms/) and
+[Prohibited Use Policy](https://gemma.ai/resources/prohibited-use/), which apply because the
+app runs EmbeddingGemma. On a hosted deployment each browser session accepts the terms
+before its first live report. The Gemini API's free tier may not be offered to users in the
+European Economic Area, Switzerland or the United Kingdom, so the public deployment offers
+no live reports; see [docs/data-privacy.md](docs/data-privacy.md). If you install the app
+yourself, the third-party terms apply to you directly.
 
 ## Licence and third-party terms
 

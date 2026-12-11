@@ -50,9 +50,23 @@ Europe PMC bulk content.
   included "as an enforceable provision in any agreement (e.g., license agreement, terms of
   use, etc.) governing the use", with notice to users. The Notice-file condition excludes
   Hosted Services. The app runs EmbeddingGemma on its server to rank abstracts; under the
-  conservative reading a public deployment is a Hosted Service, and the app has no terms of
-  use yet. A private deployment used by the owner is not affected. See
-  [release/v0.1.1-pre-release-review.md](release/v0.1.1-pre-release-review.md), blocker B2.
+  conservative reading a hosted deployment, public or private, is a Hosted Service.
+- **How v0.1.1 meets this.** [`TERMS_OF_USE.md`](../TERMS_OF_USE.md) governs every hosted
+  deployment. Its section 5 makes the section 3.2 restrictions a condition of use: no use
+  of the app or its outputs for the restricted uses in the Gemma Prohibited Use Policy
+  (incorporated by reference, linked with its date) or in violation of applicable law. It
+  links the Gemma Terms of Use with their date and gives notice that EmbeddingGemma is
+  provided under them. Each browser session on a hosted deployment must tick an acceptance
+  box before its first live report, checked on the server (`app/terms.py`,
+  `tests/test_terms.py`); the terms are readable on every page. The public deployment
+  offers the historical example only and never loads EmbeddingGemma, so in practice the
+  Gemma conditions bite on private hosted deployments with live reports.
+- **Open points.** Section 3.1 asks for "a copy of this Agreement" to be given to third-party
+  recipients and does not say whether a link suffices or whether hosted-service users are
+  recipients; the terms link the official text rather than reproducing Google's documents.
+  Adding verbatim copies (for example under `docs/third-party-terms/`) is the owner's
+  decision. The CellGemma weights are not run by the app, and CellGemma is not in the Gemma
+  Terms' appendix.
 
 ### Gemini API
 
@@ -90,6 +104,38 @@ of the same suggested question — carries the retrieved abstracts as Europe PMC
 each with its citation and link. They are retrieved through the REST API for the visitor's
 own question and are not stored beyond the in-memory cache (at most 20 reports for
 24 hours).
+
+### Abstracts: rights review for v0.1.1 (2026-12-11)
+
+Europe PMC's copyright page (read 2026-12-11) says the material it serves "is provided by
+the respective publishers or authors", that almost all of it is protected by copyright,
+that "the respective copyright holders retain rights for reproduction, redistribution and
+reuse", and that reuse beyond fair use "requires the written permission of the copyright
+owners". Content served through its REST, SOAP and OAI services is described as distributed
+under Creative Commons or similar licences that differ article by article. The EMBL-EBI
+terms of use (revised 14 October 2026) add no restrictions of their own but leave
+third-party rights in place and expect attribution. **API access is therefore not treated
+as a grant to redistribute abstracts.**
+
+| Where | What it holds | Assessment |
+| --- | --- | --- |
+| Literature index (`data/index`) | never committed (git-ignored; no index file has ever been tracked) | clear |
+| Historical example `app/examples/*.json` | metadata, links, identifiers; 12 `abstract` fields, all empty; 5 verbatim excerpts of 190–256 characters, one sentence each, with citation | short quotations for citation and verification; low risk |
+| `docs/examples/*.md` | the same 5 excerpts, plus one of 90 characters; no abstracts | low risk |
+| Screenshots and demo recording | titles, authors, links and the same one-sentence excerpts (checked visually) | low risk |
+| Tests | synthetic abstracts written for the tests | clear |
+| **Hosted live reports and their exports** | full abstracts, to the visitor who asked and, through the cache, to later visitors of the same suggested question | **unresolved for public use**; see below |
+
+**Public deployment.** The v0.1.1 public configuration offers the historical example only, so
+no full abstract is served or exported publicly; only the short excerpts above are.
+
+**Private hosted use.** Full abstracts are shown and exported to the people the owner admits,
+for checking a report against its sources. Whether serving them to invited users, and
+re-serving them from the cache, stays within fair dealing or each article's licence is not
+established here. Options for the owner, none implemented: keep live use to the owner; strip
+abstracts from exports and the shared cache (a report-schema change); or serve abstracts
+only where an article's licence permits (Europe PMC reports a licence per article). Any of
+these would leave retrieval, ranking and the abstracts given to Gemini unchanged.
 
 ## Asset inventory: what is committed, and under what
 

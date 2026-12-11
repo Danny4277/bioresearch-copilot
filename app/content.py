@@ -303,8 +303,8 @@ ACKNOWLEDGMENTS = (
 
 #: Shown directly above the question box in both live modes.
 DO_NOT_SUBMIT = (
-    "Your question is sent verbatim to Google's Gemini API. Do not submit patient "
-    "information, confidential research or unpublished sensitive data."
+    "Your question is sent verbatim to Google's Gemini API. Do not submit personal or "
+    "patient information, confidential research or unpublished sensitive data."
 )
 
 PRIVACY_NOTE = (
@@ -318,9 +318,11 @@ PRIVACY_NOTE = (
 )
 
 ABOUT = (
-    f"{PRODUCT_NAME} is an open research prototype, released under the {LICENSE} licence. "
-    "It is a tool for reading predictions against the literature, not a source of "
-    "biological or clinical conclusions."
+    f"{PRODUCT_NAME} is an early-access research preview, released under the {LICENSE} "
+    "licence, for professional or academic research by adults aged 18 or over. It is a "
+    "tool for reading predictions against the literature, not a source of biological or "
+    "clinical conclusions, and not for clinical use or medical advice. Hosted use is "
+    "governed by the Terms of Use below, which include the Gemma use restrictions."
 )
 
 SCIENTIFIC_LIMITATIONS = (
