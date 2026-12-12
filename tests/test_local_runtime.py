@@ -9,13 +9,13 @@ refused.
 
 from __future__ import annotations
 
-import socket
 from pathlib import Path
 
 import pytest
 
 from app import hosting_mode
 from src.retrieval import europe_pmc
+from tests import netguard
 from tests.test_app import generate_button, question_box, widget
 from tests.test_personal_key import fixture_papers
 
@@ -67,13 +67,7 @@ def local_runtime(monkeypatch, tmp_path):
     """A local install with no index, runtime retrieval, the mock LLM, the offline hashing
     embedder, a recording stand-in for Europe PMC and every socket refused."""
 
-    def refuse(*args, **kwargs):
-        raise AssertionError(f"a test tried to open a real network connection: {args!r}")
-
-    for name in ("connect", "connect_ex"):
-        monkeypatch.setattr(socket.socket, name, refuse)
-    monkeypatch.setattr(socket, "create_connection", refuse)
-    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    netguard.install(monkeypatch)
 
     calls = []
 

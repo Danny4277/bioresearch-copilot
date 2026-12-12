@@ -17,11 +17,12 @@ import json
 import logging
 import os
 import pickle
-import socket
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
+from tests import netguard
 
 if os.environ.get("BIOCOPILOT_REQUIRE_LLM_TESTS") == "1":
     import httpx2
@@ -50,7 +51,7 @@ TABS = ["Report", "Publications", "Prediction", "Provenance"]
 
 
 def body(kind, name):
-    return json.loads((FIXTURES / kind / name).read_text())
+    return json.loads((FIXTURES / kind / name).read_text(encoding="utf-8"))
 
 
 def success_payload():
@@ -98,13 +99,7 @@ class Google:
 def google(monkeypatch, tmp_path):
     """Offline guard, a shared key in the environment, and the mocked endpoint."""
 
-    def refuse(*args, **kwargs):
-        raise AssertionError(f"a test tried to open a real network connection: {args!r}")
-
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
-    monkeypatch.setattr(socket, "create_connection", refuse)
-    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    netguard.install(monkeypatch)
 
     endpoint = Google()
 

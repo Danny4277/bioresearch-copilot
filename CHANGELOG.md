@@ -30,9 +30,15 @@ deployment offers the historical example only.
   notebooks' list.
 - CI: a `local-install` job installs as the guide says on clean Ubuntu and Windows runners
   and runs the suite, the offline check and the doctor (no secrets, no model download).
-- Windows: the app no longer fails to start there. Its process metrics used the
-  Unix-only `resource` module; Windows now reads them from `time.process_time` and the
-  process memory counters.
+- Windows fixes found by the new CI job: the app failed to start (its process metrics
+  used the Unix-only `resource` module; Windows now uses `time.process_time` and the
+  process memory counters); reports, indexes and the manifest are read and written as
+  UTF-8 (the Windows default encoding could not write the report's minus signs);
+  provenance and reference-manifest paths use forward slashes on every platform; a
+  `.gitattributes` keeps LF line endings on checkout so the prediction files' recorded
+  checksums hold on Windows (no stored file changed); the command-line scripts replace,
+  rather than crash on, characters a legacy console cannot print. The tests' network
+  guard now allows loopback, which asyncio uses internally on Windows.
 - Tests: `tests/test_local_runtime.py` and `tests/test_doctor.py` (52 tests).
 
 ### Compliance

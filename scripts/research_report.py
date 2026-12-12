@@ -38,6 +38,9 @@ DEFAULT_QUESTION = (
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # a legacy Windows console cannot print
+        if hasattr(stream, "reconfigure"):  # every character: replace, never crash
+            stream.reconfigure(errors="replace")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("question", nargs="?", default=DEFAULT_QUESTION)
     p.add_argument("--run-dir", type=Path, default=DEMO_RUN_DIR, help="prediction folder")
@@ -133,8 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     args.out.mkdir(parents=True, exist_ok=True)
     base = args.out / f"report_{stamp}"
-    base.with_suffix(".json").write_text(report.model_dump_json(indent=2))
-    base.with_suffix(".md").write_text(render_markdown(report))
+    base.with_suffix(".json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    base.with_suffix(".md").write_text(render_markdown(report), encoding="utf-8")
 
     v, g = report.validation, report.generation
     print(f"status: {report.status} (evidence {report.evidence_sufficiency})")

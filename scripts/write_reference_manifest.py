@@ -21,7 +21,7 @@ from src.pipelines import perturbation as pt  # noqa: E402
 def build() -> dict:
     out = {}
     for run_dir in sorted(p for p in pt.GPU_REFERENCE.iterdir() if (p / "run_info.json").exists()):
-        rel = str(run_dir.relative_to(pt.REPO_ROOT))
+        rel = run_dir.relative_to(pt.REPO_ROOT).as_posix()
         commit = pt._git("log", "-1", "--format=%H", "--", rel)
         if not commit:
             raise SystemExit(f"git has no commit for {rel}")
@@ -33,5 +33,7 @@ def build() -> dict:
 
 
 if __name__ == "__main__":
-    pt.REFERENCE_MANIFEST.write_text(json.dumps(build(), indent=2) + "\n")
+    pt.REFERENCE_MANIFEST.write_text(
+        json.dumps(build(), indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     print(f"wrote {pt.REFERENCE_MANIFEST.relative_to(pt.REPO_ROOT)}")

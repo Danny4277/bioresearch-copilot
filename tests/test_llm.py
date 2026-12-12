@@ -126,7 +126,7 @@ def test_gemini_does_not_retry_confirmed_daily_exhaustion():
         (
             pathlib.Path(__file__).parent
             / "fixtures/gemini_errors/synthetic/429-daily-quota-failure.json"
-        ).read_text()
+        ).read_text(encoding="utf-8")
     )
     provider, models = _provider([daily, _response()], max_retries=3)
     with pytest.raises(LLMError) as info:

@@ -20,6 +20,8 @@ from pathlib import Path
 
 import pytest
 
+from tests import netguard
+
 if os.environ.get("BIOCOPILOT_REQUIRE_LLM_TESTS") == "1":
     import httpx2
     from google import genai
@@ -39,13 +41,7 @@ FAKE_KEY = "AIzaNOTAREALKEY0000000000000000000000000"
 def offline(monkeypatch):
     """No real network and no real key: either would make a test fail, not pass quietly."""
 
-    def refuse(*args, **kwargs):
-        raise AssertionError(f"a test tried to open a real network connection: {args!r}")
-
-    monkeypatch.setattr(socket.socket, "connect", refuse)
-    monkeypatch.setattr(socket.socket, "connect_ex", refuse)
-    monkeypatch.setattr(socket, "create_connection", refuse)
-    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    netguard.install(monkeypatch)
     for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         monkeypatch.delenv(name, raising=False)
 
@@ -56,7 +52,7 @@ def test_the_offline_guard_is_active():
 
 
 def body(kind: str, name: str) -> dict:
-    return json.loads((FIXTURES / kind / name).read_text())
+    return json.loads((FIXTURES / kind / name).read_text(encoding="utf-8"))
 
 
 def _retry_options():

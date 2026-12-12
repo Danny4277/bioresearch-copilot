@@ -20,7 +20,7 @@ APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
 
 
 def test_example_is_historical_and_has_no_restricted_content():
-    raw = DEFAULT_EXAMPLE.read_text()
+    raw = DEFAULT_EXAMPLE.read_text(encoding="utf-8")
     assert EXAMPLE.kind == "historical_example"
     assert all(e.abstract == "" for e in EXAMPLE.report.evidence)
     assert not re.search(r"AIza[0-9A-Za-z_-]{20,}|GEMINI_API_KEY=\S|hf_[A-Za-z0-9]{20,}", raw)
@@ -200,7 +200,9 @@ def test_live_mode_generates_once_and_reuses_the_report(app_test, monkeypatch, h
 def test_glossary_covers_every_term_the_views_explain():
     import re
 
-    used = set(re.findall(r'explain\(\s*"([a-z_]+)"', Path("app/views.py").read_text()))
+    used = set(
+        re.findall(r'explain\(\s*"([a-z_]+)"', Path("app/views.py").read_text(encoding="utf-8"))
+    )
     assert used, "no glossary terms are surfaced in the UI"
     assert used <= set(content.GLOSSARY)
     assert all(content.GLOSSARY[t].strip() for t in used)

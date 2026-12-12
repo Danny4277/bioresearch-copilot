@@ -88,8 +88,8 @@ REFERENCE_MANIFEST = Path(__file__).with_name("reference_manifest.json")
 
 def reference_manifest_entry(run_dir: Path) -> dict | None:
     try:
-        rel = str(run_dir.resolve().relative_to(REPO_ROOT))
-        return json.loads(REFERENCE_MANIFEST.read_text()).get(rel)
+        rel = run_dir.resolve().relative_to(REPO_ROOT).as_posix()
+        return json.loads(REFERENCE_MANIFEST.read_text(encoding="utf-8")).get(rel)
     except (ValueError, OSError, json.JSONDecodeError):
         return None
 
@@ -126,7 +126,7 @@ def _source_commit(run_dir: Path) -> tuple[str | None, bool | None]:
 
 def _display_path(path: Path) -> str:
     try:
-        return str(path.resolve().relative_to(REPO_ROOT))
+        return path.resolve().relative_to(REPO_ROOT).as_posix()
     except ValueError:
         return str(path)
 
@@ -140,8 +140,8 @@ def load_prediction(
     """Read a run folder; ``genes.npy`` (decoder gene order) defaults to the parent folder."""
     run_dir = Path(run_dir)
     genes_path = Path(genes_path) if genes_path else run_dir.parent / "genes.npy"
-    text = (run_dir / "generated_text.txt").read_text()
-    info = json.loads((run_dir / "run_info.json").read_text())
+    text = (run_dir / "generated_text.txt").read_text(encoding="utf-8")
+    info = json.loads((run_dir / "run_info.json").read_text(encoding="utf-8"))
     lfc = np.load(run_dir / "predicted_lfc.npy")
     baseline_path = run_dir.parent / "k562_baseline.npy"
     expr_path = run_dir / "predicted_expr.npy"

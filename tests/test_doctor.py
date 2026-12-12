@@ -3,12 +3,13 @@ Gemini request and, without --network, never touch the network."""
 
 from __future__ import annotations
 
-import socket
 import sys
 from types import SimpleNamespace
 
 import pytest
 from scripts import doctor
+
+from tests import netguard
 
 FAKE_GEMINI = "AIzaSyFAKEdoctorTEST000000000000000000000"
 FAKE_HF = "hf_FABRICATEDdoctorTOKEN0000000000000000"
@@ -16,13 +17,7 @@ FAKE_HF = "hf_FABRICATEDdoctorTOKEN0000000000000000"
 
 @pytest.fixture
 def offline(monkeypatch):
-    def refuse(*args, **kwargs):
-        raise AssertionError(f"the doctor opened a network connection: {args!r}")
-
-    for name in ("connect", "connect_ex"):
-        monkeypatch.setattr(socket.socket, name, refuse)
-    monkeypatch.setattr(socket, "create_connection", refuse)
-    monkeypatch.setattr(socket, "getaddrinfo", refuse)
+    netguard.install(monkeypatch)
 
 
 @pytest.fixture

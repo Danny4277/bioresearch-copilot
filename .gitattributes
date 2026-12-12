@@ -1,0 +1,12 @@
+# Check out text files with LF line endings on every platform, as they are stored.
+# Windows git converts to CRLF by default, which would change the bytes, and so the
+# recorded SHA-256 checksums, of the committed CellGemma prediction files.
+* text=auto eol=lf
+*.npy binary
+*.png binary
+*.gif binary
+*.jpg binary
+*.pdf binary
+*.ipynb text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

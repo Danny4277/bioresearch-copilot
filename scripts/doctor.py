@@ -701,6 +701,9 @@ def render(checks: list[Check]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):  # a legacy Windows console cannot print
+        if hasattr(stream, "reconfigure"):  # every character: replace, never crash
+            stream.reconfigure(errors="replace")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument(
         "--network",

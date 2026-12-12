@@ -63,8 +63,8 @@ def lfc_metrics(a: np.ndarray, b: np.ndarray) -> dict[str, float]:
 def compare_runs(ref_dir: str | Path, other_dir: str | Path) -> dict[str, object]:
     """Compare two run folders laid out like ``benchmarks/gpu_reference/greedy``."""
     ref_dir, other_dir = Path(ref_dir), Path(other_dir)
-    ref_genes = parse_signed_genes((ref_dir / "generated_text.txt").read_text())
-    other_genes = parse_signed_genes((other_dir / "generated_text.txt").read_text())
+    ref_genes = parse_signed_genes((ref_dir / "generated_text.txt").read_text(encoding="utf-8"))
+    other_genes = parse_signed_genes((other_dir / "generated_text.txt").read_text(encoding="utf-8"))
     result: dict[str, object] = {
         "genes_identical": ref_genes == other_genes,
         "first_gene_divergence": first_divergence(ref_genes, other_genes),

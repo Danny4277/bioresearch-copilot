@@ -556,11 +556,26 @@ _PROBE = textwrap.dedent(
     """
     import json, os, socket, sys
     sys.path.insert(0, {repo!r})
-    def refuse(*a, **k):
+    _connect, _create, _resolve = (
+        socket.socket.connect, socket.create_connection, socket.getaddrinfo)
+    def _local(address):  # loopback is not the network (asyncio on Windows uses it)
+        host = address[0] if isinstance(address, tuple) else address
+        return isinstance(host, str) and (host.startswith("127.") or host in ("::1", "localhost"))
+    def connect(self, address):
+        if _local(address):
+            return _connect(self, address)
         raise AssertionError("network")
-    socket.socket.connect = refuse
-    socket.create_connection = refuse
-    socket.getaddrinfo = refuse
+    def create_connection(address, *a, **k):
+        if _local(address):
+            return _create(address, *a, **k)
+        raise AssertionError("network")
+    def getaddrinfo(host, *a, **k):
+        if _local((host,)):
+            return _resolve(host, *a, **k)
+        raise AssertionError("network")
+    socket.socket.connect = connect
+    socket.create_connection = create_connection
+    socket.getaddrinfo = getaddrinfo
     for name in ("GEMINI_API_KEY", "GOOGLE_API_KEY", "HF_TOKEN"):
         os.environ.pop(name, None)
     os.environ["BIOCOPILOT_HOSTED"] = "1"
@@ -648,7 +663,9 @@ def test_the_secrets_file_is_ignored_and_the_template_holds_placeholders_only():
         ["git", "check-ignore", "-q", ".streamlit/secrets.toml"], cwd=REPO, capture_output=True
     )
     assert out.returncode == 0  # ignored
-    template = tomllib.loads((REPO / ".streamlit" / "secrets.toml.example").read_text())
+    template = tomllib.loads(
+        (REPO / ".streamlit" / "secrets.toml.example").read_text(encoding="utf-8")
+    )
     assert set(template) == {"BIOCOPILOT_HOSTED", "GEMINI_API_KEY", "HF_TOKEN"}
     assert template["GEMINI_API_KEY"].startswith("<placeholder")
     assert template["HF_TOKEN"].startswith("<placeholder")
@@ -660,7 +677,7 @@ def test_the_secrets_file_is_ignored_and_the_template_holds_placeholders_only():
 def test_hosted_dependencies_are_pinned_and_cpu_only():
     lines = [
         line.strip()
-        for line in (REPO / "app" / "requirements.txt").read_text().splitlines()
+        for line in (REPO / "app" / "requirements.txt").read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.startswith("#")
     ]
     options = [line for line in lines if line.startswith("-")]
@@ -707,7 +724,7 @@ def test_the_cli_still_works_offline_and_ignores_hosted_mode(tmp_path):
     )
     assert run.returncode == 0, run.stderr[-2000:]
     (written,) = out.glob("report_*.json")
-    report = json.loads(written.read_text())
+    report = json.loads(written.read_text(encoding="utf-8"))
     assert "key_source" not in report["generation"]["settings"]  # mock: no key at all
     assert report["retrieval"]["index_size"] == 5  # the index on disk
     search = subprocess.run(
@@ -740,7 +757,7 @@ def test_the_reference_manifest_matches_git():
 
     from src.pipelines.perturbation import REFERENCE_MANIFEST
 
-    assert json.loads(REFERENCE_MANIFEST.read_text()) == build(), (
+    assert json.loads(REFERENCE_MANIFEST.read_text(encoding="utf-8")) == build(), (
         "run python scripts/write_reference_manifest.py"
     )
 
@@ -767,7 +784,7 @@ def test_without_git_provenance_is_the_same_as_with_git(monkeypatch):
 
 def test_without_git_a_changed_prediction_file_is_reported_as_modified(monkeypatch, tmp_path):
     pt = _no_git(monkeypatch)
-    manifest = json.loads(pt.REFERENCE_MANIFEST.read_text())
+    manifest = json.loads(pt.REFERENCE_MANIFEST.read_text(encoding="utf-8"))
     entry = manifest["benchmarks/gpu_reference/greedy"]
     entry["file_sha256"]["predicted_lfc.npy"] = "0" * 64  # as if the file had changed
     fake = tmp_path / "manifest.json"
@@ -792,7 +809,9 @@ def test_without_git_or_manifest_the_rest_of_the_provenance_remains(monkeypatch,
 
 def test_the_app_shows_the_commit_without_git(google, monkeypatch):
     pt = _no_git(monkeypatch)
-    commit = json.loads(pt.REFERENCE_MANIFEST.read_text())["benchmarks/gpu_reference/greedy"]
+    commit = json.loads(pt.REFERENCE_MANIFEST.read_text(encoding="utf-8"))[
+        "benchmarks/gpu_reference/greedy"
+    ]
     resources.prediction.clear()
     try:
         at = session("live")
@@ -817,7 +836,7 @@ def test_a_shallow_clone_uses_the_manifest(monkeypatch):
         return real(*args)
 
     monkeypatch.setattr(pt, "_git", shallow)
-    manifest = json.loads(pt.REFERENCE_MANIFEST.read_text())
+    manifest = json.loads(pt.REFERENCE_MANIFEST.read_text(encoding="utf-8"))
     p = pt.load_prediction()[1]
     assert p.source_commit == manifest["benchmarks/gpu_reference/greedy"]["commit"] != tip
     assert p.modified_since_commit is False

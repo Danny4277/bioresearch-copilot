@@ -265,7 +265,7 @@ def live_status() -> LiveStatus:
     elif meta.exists():
         import json
 
-        info = json.loads(meta.read_text())
+        info = json.loads(meta.read_text(encoding="utf-8"))
         index_model, size = info.get("model_id", ""), int(info.get("count", 0))
     return LiveStatus(
         provider=name,
