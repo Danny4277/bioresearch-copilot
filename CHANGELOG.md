@@ -9,6 +9,29 @@ Notable changes to BioResearch Copilot. The format follows
 Planned as the first public, tagged release: an early-access research preview whose public
 deployment offers the historical example only.
 
+### Local installs
+
+- Runtime literature retrieval for local installs, reusing the hosted per-report Europe PMC
+  search and in-memory EmbeddingGemma index (same four queries, bounds, timeouts and
+  retrieval record). `BIOCOPILOT_RETRIEVAL` = `runtime`, `index` or `auto` (default: an
+  existing or named index is kept, otherwise runtime), in the app and
+  `scripts/research_report.py --retrieval`. A new install needs no index; indexed
+  retrieval is unchanged for those who build one. Retrieval only: no hosted terms step,
+  wording or report cache locally.
+- `scripts/doctor.py`: offline checks of Python, platform, packages, the committed
+  prediction files, memory, disk, retrieval mode and credential presence, and optional
+  `--network` checks of Europe PMC and Hugging Face model access (a metadata request). It
+  never sends a Gemini request, never downloads the model and never prints a credential.
+- `docs/install.md`: Python 3.12, per-platform steps for macOS (Apple silicon), Linux
+  x86-64 (CPU-only PyTorch) and Windows, measured install sizes and memory, which
+  dependency file is for what, and how to give the app a key. `.env.example` now says
+  that nothing loads `.env`; `.streamlit/local-secrets.toml.example` is the local template
+  (the existing one is for hosted deployments). `requirements.txt` is labelled as the
+  notebooks' list.
+- CI: a `local-install` job installs as the guide says on clean Ubuntu and Windows runners
+  and runs the suite, the offline check and the doctor (no secrets, no model download).
+- Tests: `tests/test_local_runtime.py` and `tests/test_doctor.py` (51 tests).
+
 ### Compliance
 
 - `TERMS_OF_USE.md` for hosted deployments: professional or academic research by adults

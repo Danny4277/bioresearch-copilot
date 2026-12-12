@@ -6,7 +6,7 @@
   <img alt="version" src="https://img.shields.io/badge/version-v0.1.1-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
-  <img alt="tests" src="https://img.shields.io/badge/tests-421%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="tests" src="https://img.shields.io/badge/tests-472%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="status" src="https://img.shields.io/badge/status-early--access%20research%20preview-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
 </p>
 
@@ -61,11 +61,15 @@ not a clinically validated tool.
 
 ## Quickstart
 
+Python 3.12 is recommended. Full instructions for macOS (Apple silicon), Linux and
+Windows, with measured disk and memory requirements, are in
+[docs/install.md](docs/install.md).
+
 Offline, no API key, no network, no model download:
 
 ```bash
 git clone https://github.com/Danny4277/bioresearch-copilot && cd bioresearch-copilot
-python3 -m venv .venv && . .venv/bin/activate
+python3.12 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev,app]"
 python scripts/verify_offline.py
 streamlit run app/streamlit_app.py       # http://localhost:8501, example mode
@@ -74,27 +78,30 @@ streamlit run app/streamlit_app.py       # http://localhost:8501, example mode
 That opens the **historical example**: a complete report generated on 2026-12-05, shown
 as recorded with its annotations.
 
-For **live reports** you need four things — a Gemini API key, the embedding extras,
-access to the gated EmbeddingGemma weights, and a literature index:
+For **live reports** you need your own Gemini API key, the embedding extras, access to
+the gated EmbeddingGemma weights, and an internet connection. Each report searches
+Europe PMC itself (runtime retrieval), so no literature index needs to be built:
 
 ```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu   # Linux only
 pip install -e ".[dev,embeddings,llm,app]"
 hf auth login                            # accept embeddinggemma-300m's terms first
-python scripts/literature_index.py build "MYC AND K562" --max-results 100
-export GEMINI_API_KEY=...                # set in the shell; never committed
+export GEMINI_API_KEY=...                # or .streamlit/secrets.toml; never committed
+python scripts/doctor.py --network       # checks the setup; no Gemini request
 streamlit run app/streamlit_app.py
 ```
 
-The app never asks for the key and never displays it. Each Generate press makes exactly
+Nothing loads a `.env` file. The app never displays the key. Each Generate press makes exactly
 one Gemini request; switching tabs, downloading or re-asking the same question reuses the
-report. Saving newly retrieved papers to the shared index is off by default.
+report. An index built with `scripts/literature_index.py` can still be used instead of
+runtime retrieval (`BIOCOPILOT_RETRIEVAL=index`; see docs/install.md).
 
 Command line, without the app:
 
 ```bash
 python scripts/research_report.py        # default MYC/K562 question
 python scripts/research_report.py "Is MYC required for ribosome biogenesis in K562?" \
-  --no-fetch --provider mock             # offline dry run
+  --provider mock                        # dry run: real retrieval, no Gemini request
 ```
 
 Reports are written to `data/reports/` (git-ignored) as Markdown and JSON. The default

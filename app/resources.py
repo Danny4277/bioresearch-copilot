@@ -87,7 +87,7 @@ def embedder(model_id: str) -> Embedder:
     """Loaded on the first live report, never at startup. The Hugging Face token is read
     here, passed to the download only, and is not an argument (arguments are cache keys)."""
     token = hosting_mode.setting(hosting_mode.HF_TOKEN_NAME, os.environ, secrets())
-    if hosted():
+    if hosted() or live_status().runtime:  # the measured runtime-retrieval batch size
         return get_embedder(model_id, token=token, batch_size=hosting_mode.EMBED_BATCH_SIZE)
     return get_embedder(model_id, token=token)
 
@@ -146,8 +146,8 @@ def hosting() -> Hosting:
 
 
 def index_version(path: Path, hosted_: bool = False) -> str:
-    """Identity of the literature index: on the hosted app, the runtime retrieval bounds;
-    locally, a hash of the index's metadata file on disk."""
+    """Identity of the literature index: with runtime retrieval (``hosted_`` True), the
+    retrieval bounds; with an index on disk, a hash of its metadata file."""
     import hashlib
 
     if hosted_:
@@ -170,6 +170,12 @@ class LiveStatus:
     embeddings_installed: bool
     hosted: bool = False
     hf_token_present: bool = False
+    #: ``runtime`` (a fresh in-memory index per report) or ``index`` (the index on disk).
+    retrieval: str = "index"
+
+    @property
+    def runtime(self) -> bool:
+        return self.hosted or self.retrieval == "runtime"
 
     @property
     def problems(self) -> list[str]:
@@ -192,12 +198,16 @@ class LiveStatus:
     def pipeline_problems(self) -> list[str]:
         """What stops retrieval, whichever key writes the report."""
         out = []
-        if self.hosted:  # a runtime index: no files, but the model must be loadable
+        if self.runtime:  # a runtime index: no files, but the model must be loadable
             if self.index_model.startswith("hashing"):
                 return out
             if not self.embeddings_installed:
-                out.append("sentence-transformers is missing from the hosted dependencies.")
-            elif not self.hf_token_present:
+                out.append(
+                    "sentence-transformers is missing from the hosted dependencies."
+                    if self.hosted
+                    else 'sentence-transformers is missing: `pip install -e ".[embeddings]"`.'
+                )
+            elif self.hosted and not self.hf_token_present:
                 out.append(
                     f"No Hugging Face token is configured, so the embedding model "
                     f"`{self.index_model}` cannot be downloaded. The administrator sets "
@@ -242,8 +252,15 @@ def live_status() -> LiveStatus:
     is_hosted = hosted()
     path = index_dir()
     meta = path / "meta.json"
+    retrieval = hosting_mode.retrieval_mode(
+        os.environ,
+        secrets(),
+        hosted=is_hosted,
+        index_present=meta.exists(),
+        index_configured=bool(os.environ.get(ENV_INDEX)),
+    )
     index_model, size = "", 0
-    if is_hosted:  # the files on disk, if any, are ignored
+    if is_hosted or retrieval == "runtime":  # the files on disk, if any, are ignored
         index_model = hosting_mode.embedding_model(os.environ, secrets())
     elif meta.exists():
         import json
@@ -257,7 +274,7 @@ def live_status() -> LiveStatus:
         sdk_installed=importlib.util.find_spec("google") is not None
         and importlib.util.find_spec("google.genai") is not None,
         index_path=path,
-        index_present=is_hosted or meta.exists(),
+        index_present=retrieval == "runtime" or meta.exists(),
         index_model=index_model,
         index_size=size,
         embeddings_installed=importlib.util.find_spec("sentence_transformers") is not None,
@@ -265,4 +282,5 @@ def live_status() -> LiveStatus:
         hf_token_present=bool(
             hosting_mode.setting(hosting_mode.HF_TOKEN_NAME, os.environ, secrets())
         ),
+        retrieval=retrieval,
     )

@@ -88,13 +88,15 @@ MODE_CARDS = (
     ModeCard(
         title="Live report (Gemini)",
         needs=(
-            "Four things: a Gemini API key in `GEMINI_API_KEY`, set in the shell that starts "
-            "Streamlit (the app never asks for it and never displays it); the embedding "
+            "Four things: a Gemini API key, in `GEMINI_API_KEY` in the shell that starts "
+            "Streamlit or in the git-ignored `.streamlit/secrets.toml` (the app never "
+            "displays it); the embedding "
             'extras, `pip install -e ".[embeddings,llm,app]"`; access to the '
             "`google/embeddinggemma-300m` weights, a gated Hugging Face repository you must "
-            "accept and be logged in for, downloaded once on first use; and a literature "
-            "index on disk, built with `scripts/literature_index.py` (the sidebar shows "
-            "whether one was found). The sidebar reports anything missing before you start."
+            "accept and be logged in for, downloaded once on first use; and a network "
+            "connection: each report searches Europe PMC (runtime retrieval), so no index is "
+            "needed, although an index built with `scripts/literature_index.py` can be used "
+            "instead. `python scripts/doctor.py` and the sidebar report anything missing."
         ),
         cost=(
             "One Gemini request per report. A report can take several minutes, depending "

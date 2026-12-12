@@ -153,7 +153,7 @@ with st.sidebar:
             f"Shared key today: {hosting.budget.remaining} of {CFG.shared_daily_requests} "
             "requests left (this app's budget)"
         )
-    if HOSTED:
+    if status.runtime:
         st.caption(f"Index: built for each report from Europe PMC · `{status.index_model}`")
     else:
         st.caption(
@@ -186,18 +186,18 @@ with st.sidebar:
             "Search Europe PMC for new papers",
             value=True,
             key="fetch",
-            disabled=mode not in GENERATING or HOSTED,
+            disabled=mode not in GENERATING or status.runtime,
             help="Always on here: this app keeps no index between reports."
-            if HOSTED
+            if status.runtime
             else "Off: only papers already in the local index are considered.",
         )
         save = st.toggle(
             "Save new papers to the shared index",
             value=False,
             key="save",
-            disabled=mode not in GENERATING or not fetch or HOSTED,
+            disabled=mode not in GENERATING or not fetch or status.runtime,
             help="Not available here: this app keeps nothing between reports."
-            if HOSTED
+            if status.runtime
             else "Off: new papers are used for this report only and the index on disk is "
             "unchanged.",
         )
@@ -275,7 +275,7 @@ def identity_for(question: str, settings: dict) -> limits.CacheIdentity | None:
         prompt_sha256=PROMPT_SHA256,
         pipeline_config=pipeline_config(settings),
         embedding_model=status.index_model,
-        index_version=resources.index_version(status.index_path, HOSTED),
+        index_version=resources.index_version(status.index_path, status.runtime),
         gemini_model=settings["model"],
     )
 
@@ -437,7 +437,7 @@ def _run(
             inner, secret, before_attempt, deadline_s=GENERATION_DEADLINE_S
         )
         del inner
-        if HOSTED:  # no index on disk: a fresh in-memory one per report, never saved
+        if status.runtime:  # no index on disk: a fresh in-memory one per report, never saved
             handle = None
             emb = resources.embedder(status.index_model)
         else:
@@ -448,7 +448,9 @@ def _run(
         return None, None
     except Exception as e:  # missing packages, gated model access, network, memory
         model_id = status.index_model or "the embedding model"
-        message = hosting_mode.resource_problem(e, model_id, resources.secret_values())
+        message = hosting_mode.resource_problem(
+            e, model_id, resources.secret_values(), hosted=HOSTED
+        )
         st.error(access.scrub(message, secret), icon=":material/cloud_off:")
         return None, None
 
@@ -480,7 +482,7 @@ def _run(
         llm.add_before_attempt(count_request)
 
         try:
-            if HOSTED:
+            if status.runtime:
                 report = run_research(
                     question,
                     predictions=predictions,
@@ -656,7 +658,10 @@ else:
         )
     # Enforced on the server: whatever the widgets or session state say, k stays in range
     # and, on the hosted app, search stays on and index saving off.
-    settings = hosting_mode.enforce_settings({"k": k, "fetch": fetch, "save": save}, HOSTED)
+    # Runtime retrieval (hosted, or local by choice) also forces search on and saving off.
+    settings = hosting_mode.enforce_settings(
+        {"k": k, "fetch": fetch, "save": save}, HOSTED or status.runtime
+    )
     settings = {
         **settings,
         "model": status.personal_model if personal else status.model,
@@ -692,6 +697,13 @@ else:
                 "also downloads the embedding model. How long it takes depends on Europe "
                 "PMC and Gemini being available; if a literature search fails, the report "
                 "says so. Cached suggested questions open at once."
+            )
+        elif status.runtime:
+            st.caption(
+                "A new report takes a few minutes: up to about a hundred abstracts are "
+                "searched for on Europe PMC and embedded with EmbeddingGemma on this "
+                "computer, then Gemini writes the report. The first report also downloads "
+                "the embedding model. Times and paper counts vary with Europe PMC and Gemini."
             )
     elif personal and state.personal_key is None and status.personal_ready:
         st.caption("Enter your personal API key above to generate a report.")

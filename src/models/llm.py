@@ -194,8 +194,8 @@ class GeminiProvider:
         elif client is None:
             if not any(os.environ.get(v) for v in API_KEY_ENV_VARS):
                 raise LLMError(
-                    "No Gemini API key: set GEMINI_API_KEY in your environment "
-                    "(see .env.example). Keys are never read from files in the repo."
+                    "No Gemini API key: set GEMINI_API_KEY in your environment (the app "
+                    "also reads .streamlit/secrets.toml; see docs/install.md)."
                 )
             try:
                 from google import genai  # optional dependency

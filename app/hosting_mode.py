@@ -7,11 +7,16 @@ Hosted mode **enforces**, on the server, whatever the browser sends:
   builds a fresh in-memory index from a bounded live Europe PMC search, ranks it with
   EmbeddingGemma on CPU, and discards it with the report. Index saving is off and cannot
   be turned on: the setting is forced, not defaulted.
-- **Bounded retrieval.** At most 25 papers per query, 2 result pages per query, a 15 s
-  timeout and 1 retry per page, and a 60 s deadline for the whole search of one report.
-  A query that fails or runs past the deadline is recorded in the report's retrieval
-  record, never raised.
+- **Bounded retrieval.** At most 25 papers per query, 2 result pages per query, a 30 s
+  timeout per request with 1 retry (after a timeout too), and 150 s of search time for one
+  report. A query that fails, is cut short or runs past the budget is recorded in the
+  report's retrieval record, never raised.
 - **Fixed settings.** Search stays on and the number of abstracts stays within 4–20.
+
+**Runtime retrieval locally (v0.1.1).** The same per-report search and in-memory index are
+the recommended local workflow too (``BIOCOPILOT_RETRIEVAL``, see ``retrieval_mode``). Only
+retrieval is shared: a local install does not become hosted, so the hosted wording, terms
+gate and cache stay off.
 
 Secrets are read from the environment first, then from Streamlit's secrets as top-level
 keys. The values are handed to the client that needs them and never stored elsewhere.
@@ -31,6 +36,12 @@ from src.models.embeddings import DEFAULT_MODEL_ID
 from src.retrieval import europe_pmc
 
 ENV_HOSTED = "BIOCOPILOT_HOSTED"
+#: Local installs: ``runtime`` (search Europe PMC for each report and keep no index),
+#: ``index`` (the index on disk, built with scripts/literature_index.py) or ``auto`` (the
+#: default: the index if ``BIOCOPILOT_INDEX`` is set or an index exists at the default
+#: path, else runtime). Hosted is always runtime.
+ENV_RETRIEVAL = "BIOCOPILOT_RETRIEVAL"
+RETRIEVAL_CHOICES = ("auto", "runtime", "index")
 #: The embedding model for the runtime index. Plan A is EmbeddingGemma on CPU; this exists
 #: so tests can use the offline hashing embedder. Changing it on the hosted app is a
 #: retrieval change that needs its own evaluation and approval (hosting plan, 2.4).
@@ -74,6 +85,34 @@ def first_setting(names: Sequence[str], env: Mapping[str, str], secrets: Any = N
 
 def is_hosted(env: Mapping[str, str], secrets: Any = None) -> bool:
     return (setting(ENV_HOSTED, env, secrets) or "").lower() in _TRUE
+
+
+def retrieval_choice(env: Mapping[str, str], secrets: Any = None) -> str:
+    """The configured choice, ``auto`` when unset or not one of ``RETRIEVAL_CHOICES``."""
+    value = (setting(ENV_RETRIEVAL, env, secrets) or "auto").lower()
+    return value if value in RETRIEVAL_CHOICES else "auto"
+
+
+def retrieval_mode(
+    env: Mapping[str, str],
+    secrets: Any = None,
+    *,
+    hosted: bool,
+    index_present: bool,
+    index_configured: bool = False,
+) -> str:
+    """``runtime`` or ``index``: how this process finds papers for a report.
+
+    Hosted deployments always use runtime retrieval. Locally an explicit choice wins;
+    ``auto`` keeps indexed retrieval for an install that has an index or names one with
+    ``BIOCOPILOT_INDEX`` (so existing setups behave as before) and otherwise uses runtime
+    retrieval, so a new install needs no index-building step."""
+    if hosted:
+        return "runtime"
+    choice = retrieval_choice(env, secrets)
+    if choice == "auto":
+        return "index" if index_present or index_configured else "runtime"
+    return choice
 
 
 def embedding_model(env: Mapping[str, str], secrets: Any = None) -> str:
@@ -190,8 +229,12 @@ def _scrub(text: str, secrets: Sequence[str]) -> str:
     return redact(text, 300)
 
 
-def resource_problem(e: BaseException, model_id: str, secrets: Sequence[str] = ()) -> str:
+def resource_problem(
+    e: BaseException, model_id: str, secrets: Sequence[str] = (), hosted: bool = True
+) -> str:
     """A visitor-safe message for a failure to load a live resource.
+
+    ``hosted=False`` words the fixes for someone running their own install.
 
     Classifies Hugging Face access failures, download/network failures, memory and missing
     packages by exception type name and message (no import of the libraries needed), and
@@ -202,6 +245,13 @@ def resource_problem(e: BaseException, model_id: str, secrets: Sequence[str] = (
     text = " ".join(str(x) for x in chain).lower()
     refused = ("gated repo", "401 client error", "403 client error", "unauthorized", "forbidden")
     if names & {"GatedRepoError"} or any(w in text for w in refused):
+        if not hosted:
+            return (
+                f"The embedding model `{model_id}` could not be downloaded: Hugging Face "
+                "refused access. Accept the model's terms on its Hugging Face page while "
+                "signed in, then run `hf auth login` (or set `HF_TOKEN`) and check with "
+                "`python scripts/doctor.py --network`."
+            )
         return (
             f"The embedding model `{model_id}` could not be downloaded: Hugging Face refused "
             "access. The administrator needs a valid read token (`HF_TOKEN`) for an account "

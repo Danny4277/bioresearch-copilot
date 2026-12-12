@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:  # a newer push to the same branch cancels the older run (free minutes)
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -60,3 +64,57 @@ jobs:
         run: pytest -q
       - name: Measure (offline)
         run: python scripts/measure_hosting.py
+
+  local-install:
+    # A clean install the way docs/install.md tells researchers to do it, on the platforms
+    # it supports (macOS on Apple silicon is tested by hand: macOS runners cost 10x the
+    # free minutes on a private repository). Then the suite, the offline check and the
+    # setup doctor. No secrets, no model download, no Gemini request: the tests use the
+    # mock LLM, the hashing embedder and offline Europe PMC fixtures.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history: provenance names the reference run's commit
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (docs/install.md)
+        run: |
+          python -m venv .venv
+          if [ "$RUNNER_OS" = "Windows" ]; then PY=.venv/Scripts/python; else PY=.venv/bin/python; fi
+          echo "PY=$PY" >> "$GITHUB_ENV"
+          $PY -m pip install --upgrade pip
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            $PY -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
+          fi
+          $PY -m pip install --no-cache-dir -e ".[dev,embeddings,llm,app]"
+          $PY -c "import torch; assert torch.version.cuda is None, torch.version.cuda; print('torch', torch.__version__)"
+      - name: Measure the environment
+        run: |
+          $PY - <<'PY'
+          import os, sys
+          total = 0
+          for root, _, files in os.walk(sys.prefix):
+              for f in files:
+                  p = os.path.join(root, f)
+                  if not os.path.islink(p):
+                      total += os.path.getsize(p)
+          print(f"virtual environment: {total / 1e9:.2f} GB")
+          PY
+      - name: Offline check
+        run: $PY scripts/verify_offline.py
+      - name: Setup doctor (offline)
+        run: $PY scripts/doctor.py
+      - name: Test
+        env:
+          BIOCOPILOT_REQUIRE_LLM_TESTS: "1"
+        run: $PY -m pytest -q

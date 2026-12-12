@@ -217,19 +217,21 @@ LOCAL_INSTALL_INTRO = (
 )
 LOCAL_OFFLINE_COMMANDS = """\
 git clone https://github.com/Danny4277/bioresearch-copilot && cd bioresearch-copilot
-python3 -m venv .venv && . .venv/bin/activate
+python3.12 -m venv .venv && . .venv/bin/activate   # Windows: see the install guide
 pip install -e ".[dev,app]"
 python scripts/verify_offline.py
 streamlit run app/streamlit_app.py"""
 LOCAL_LIVE_COMMANDS = """\
-pip install -e ".[dev,embeddings,llm,app]"
+pip install -e ".[embeddings,llm,app]"
 hf auth login                            # accept embeddinggemma-300m's terms first
-python scripts/literature_index.py build "MYC AND K562" --max-results 100
-export GEMINI_API_KEY=...                # set in your shell; never committed
-streamlit run app/streamlit_app.py"""
+export GEMINI_API_KEY=...                # or .streamlit/secrets.toml, or Personal API key mode
+python scripts/doctor.py --network       # checks the setup; sends no Gemini request
+streamlit run app/streamlit_app.py       # each report searches Europe PMC; no index needed"""
 LOCAL_KEY_NOTE = (
-    "Create a key in Google AI Studio. Keep it in your shell environment: the app never asks "
-    "for it, never displays it and never writes it into a report."
+    "Create a key in Google AI Studio, under your own agreement with Google; check that you "
+    "are eligible to use the Gemini API where you are. Keep it in your shell environment or "
+    "in the git-ignored .streamlit/secrets.toml, or paste it into Personal API key mode for "
+    "one browser session: the app never displays it and never writes it into a report."
 )
 
 
