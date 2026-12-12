@@ -18,12 +18,16 @@ from __future__ import annotations
 
 import logging
 import os
-import resource
 import sys
 import threading
 import time
 from collections import deque
 from pathlib import Path
+
+try:
+    import resource  # Unix only
+except ImportError:  # Windows: see _windows_peak_rss_bytes and time.process_time
+    resource = None
 
 ENV_DIAGNOSTICS = "BIOCOPILOT_DIAGNOSTICS"
 log = logging.getLogger("biocopilot.metrics")
@@ -68,12 +72,46 @@ def rss_mb() -> float | None:
     return None
 
 
+def _windows_peak_rss_bytes() -> int:
+    """Peak working set of this process (Windows), or 0 if it cannot be read."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class Counters(ctypes.Structure):
+            _fields_ = [
+                ("cb", wintypes.DWORD),
+                ("PageFaultCount", wintypes.DWORD),
+                ("PeakWorkingSetSize", ctypes.c_size_t),
+                ("WorkingSetSize", ctypes.c_size_t),
+                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                ("PagefileUsage", ctypes.c_size_t),
+                ("PeakPagefileUsage", ctypes.c_size_t),
+            ]
+
+        counters = Counters()
+        counters.cb = ctypes.sizeof(Counters)
+        process = ctypes.windll.kernel32.GetCurrentProcess()
+        if ctypes.windll.psapi.GetProcessMemoryInfo(process, ctypes.byref(counters), counters.cb):
+            return int(counters.PeakWorkingSetSize)
+    except Exception:
+        pass
+    return 0
+
+
 def peak_rss_mb() -> float:
+    if resource is None:
+        return round(_windows_peak_rss_bytes() / (1024 * 1024), 1)
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return round(peak / (1024 * 1024 if sys.platform == "darwin" else 1024), 1)
 
 
 def cpu_seconds() -> float:
+    if resource is None:
+        return time.process_time()  # user + system time of this process
     r = resource.getrusage(resource.RUSAGE_SELF)
     return r.ru_utime + r.ru_stime
 

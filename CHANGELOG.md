@@ -30,7 +30,10 @@ deployment offers the historical example only.
   notebooks' list.
 - CI: a `local-install` job installs as the guide says on clean Ubuntu and Windows runners
   and runs the suite, the offline check and the doctor (no secrets, no model download).
-- Tests: `tests/test_local_runtime.py` and `tests/test_doctor.py` (51 tests).
+- Windows: the app no longer fails to start there. Its process metrics used the
+  Unix-only `resource` module; Windows now reads them from `time.process_time` and the
+  process memory counters.
+- Tests: `tests/test_local_runtime.py` and `tests/test_doctor.py` (52 tests).
 
 ### Compliance
 

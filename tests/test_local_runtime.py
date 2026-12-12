@@ -290,3 +290,16 @@ def test_cli_ignores_hosted_mode(local_runtime, monkeypatch, capsys, tmp_path):
     monkeypatch.setenv("BIOCOPILOT_RETRIEVAL", "index")
     missing = str(tmp_path / "nothing")
     assert research_report.main(["--provider", "mock", "--index", missing]) == 2
+
+
+# ----------------------------------------------------------------------------- Windows
+
+
+def test_metrics_work_without_the_unix_resource_module(monkeypatch):
+    """Windows has no ``resource`` module: the app must still import and measure."""
+    from app import diagnostics
+
+    monkeypatch.setattr(diagnostics, "resource", None)
+    assert isinstance(diagnostics.peak_rss_mb(), float)
+    assert diagnostics.cpu_seconds() >= 0
+    assert "peak_rss_mb" in diagnostics.snapshot()
