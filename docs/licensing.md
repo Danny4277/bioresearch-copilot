@@ -198,7 +198,7 @@ the underlying material.
 | `benchmarks/gpu_reference/genes.npy` | The 18,238-symbol gene axis of that dataset (HGNC symbols in upstream order) | Same grant as above; symbols are facts in any case — low risk |
 | `benchmarks/tpu_smoke/tpu_smoke.json` | Original timing output | Apache-2.0, clear |
 | `app/examples/*.json`, `docs/examples/*.md` | Gemini output, plus third-party bibliographic metadata and short verbatim quotations from abstracts | Mixed; see "Publication quotations" |
-| `notebooks/01_cellgemma_inference.ipynb` | Adapted from Google's published CellGemma inference notebook | Derived from third-party code — **check before publication** |
+| `notebooks/01_cellgemma_inference.ipynb` | Adapted from Google's published CellGemma inference notebook | Derived from third-party code; Apache-2.0 upstream — **resolved**: attribution and modification list in the notebook and `NOTICE` (see "Notebook" below) |
 | `docs/screenshots/*.png` | Screenshots of this app, which display the above | Inherit the status of what they show |
 
 ### Model outputs (generated text, predicted expression, LFC)

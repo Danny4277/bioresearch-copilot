@@ -47,7 +47,8 @@ def test_the_terms_document_carries_the_required_provisions():
     assert "https://aistudio.google.com/docs/terms" in text
     assert "human reviewers" in text
     assert "European Economic Area, Switzerland or the United Kingdom" in text
-    assert "The public deployment\n  offers no live reports." in text
+    assert "There is no public hosted deployment offering live reports." in text
+    assert "install and run with\n  your own credentials" in text
     for word in ("personal information", "patient", "confidential", "unpublished"):
         assert word in text
     # Non-clinical use and literature rights.

@@ -60,7 +60,7 @@ chatbot, or a clinically validated tool.
 
 | | Needs | Takes |
 | --- | --- | --- |
-| **Historical example** — read a complete recorded report, offline | Python 3.12, git | 0.41 GB, under a minute to install |
+| **Historical example** — read a complete recorded report, offline | Python 3.12, git | 0.44 GB, under a minute to install |
 | **Live reports** — ask your own questions | the above, a free Hugging Face account, your own Gemini API key | 1.45–1.85 GB plus a 1.26 GB model download; a few minutes per report |
 
 Sizes were measured on clean installs (macOS on Apple silicon, Linux x86-64, Windows
@@ -257,7 +257,7 @@ is medical advice. Deployments for other people are governed by
 - EmbeddingGemma: [model page](https://gemma.ai/models/embeddinggemma/) ·
   [Hugging Face](https://huggingface.co/google/embeddinggemma-300m)
 - Europe PMC: [site](https://europepmc.org/) ·
-  [REST API](https://www.ebi.ac.uk/europepmc/webservices/restfulwebservice)
+  [REST API](https://europepmc.org/RestfulWebService)
 - Gemini API: [Google AI Studio](https://aistudio.google.com/) ·
   [Gemini API terms](https://aistudio.google.com/docs/terms) ·
   [Google APIs Terms of Service](https://developers.google.com/terms)

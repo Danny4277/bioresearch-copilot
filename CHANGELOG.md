@@ -91,6 +91,16 @@ deployment offers the historical example only.
   `NOTICE` states non-affiliation. Data-privacy and hosting documents updated for local
   installs.
 
+- Final release verification: `docs/release/v0.1.1-release-checklist.md` (verification
+  results, licensing and redistribution, credential and personal-data scan, blockers,
+  merge recommendation, public repository settings), a runbook procedure that removes the
+  hosted credentials before the repository becomes public, exact tagging steps, and
+  outlines for a project page and two articles. Terms of use §4 updated for the local-first
+  release (terms version `2026-12-11.2`, so hosted sessions accept again).
+- Consistency fixes: the macOS example-only environment is 0.44 GB in decimal units (it was
+  given in GiB); a dead Europe PMC REST link replaced; `research_report.py --index` help
+  names `BIOCOPILOT_INDEX`; the announcement draft mentions bringing your own key.
+
 ### Fixed
 
 - Enabled primary buttons (*Generate report*) had white text on the white accent; their

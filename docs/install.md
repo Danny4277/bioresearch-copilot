@@ -29,12 +29,13 @@ tested on everywhere.
 ## Measured requirements
 
 Measured on 2026-12-11. These are measurements of one run on each platform, not
-guarantees: sizes change with dependency versions.
+guarantees: sizes change with dependency versions. Sizes are decimal gigabytes (10⁹ bytes)
+of the files on disk.
 
 | | Example only | Live reports |
 | --- | --- | --- |
 | Install time, macOS arm64 (no pip cache, fast connection) | 16 s | 55 s |
-| Virtual environment, macOS arm64 | 0.41 GB | 1.5 GB |
+| Virtual environment, macOS arm64 | 0.44 GB | 1.5 GB |
 | Virtual environment, Linux x86-64 (CPU PyTorch, Python 3.12.16) ¹ | — | 1.85 GB |
 | Virtual environment, Windows x86-64 (Python 3.12.10) ¹ | — | 1.45 GB |
 | EmbeddingGemma download (Hugging Face cache, once) | none | 1.26 GB |

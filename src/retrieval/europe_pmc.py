@@ -1,7 +1,7 @@
 """Search Europe PMC and return papers with their abstracts.
 
 Uses the public REST API (no key needed):
-https://www.ebi.ac.uk/europepmc/webservices/restfulwebservice
+https://europepmc.org/RestfulWebService
 Results are paged with ``cursorMark``; 429 and 5xx responses are retried with backoff.
 """
 

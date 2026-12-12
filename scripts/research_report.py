@@ -44,7 +44,9 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("question", nargs="?", default=DEFAULT_QUESTION)
     p.add_argument("--run-dir", type=Path, default=DEMO_RUN_DIR, help="prediction folder")
-    p.add_argument("--index", type=Path, help="index folder (default data/index)")
+    p.add_argument(
+        "--index", type=Path, help="index folder (default: $BIOCOPILOT_INDEX, else data/index)"
+    )
     p.add_argument(
         "--retrieval",
         choices=hosting_mode.RETRIEVAL_CHOICES,

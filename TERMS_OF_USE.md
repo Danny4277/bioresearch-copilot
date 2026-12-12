@@ -1,6 +1,6 @@
 # Terms of use for hosted BioResearch Copilot
 
-Version 2026-12-11. These terms govern the use of any hosted deployment of BioResearch
+Version 2026-12-11.2. These terms govern the use of any hosted deployment of BioResearch
 Copilot run from this repository, public or private, by anyone who opens it. On a hosted
 deployment you accept them by ticking the acceptance box before your first live report in a
 browser session. If you do not accept them, do not generate reports; you can still read the
@@ -44,9 +44,14 @@ Google's Gemini API.
 - **A personal key** is used under your own agreement with Google, and your own project's
   data-use terms and billing apply. The app holds it for your browser session only.
 - Those terms allow only paid services when an API client is made available to users in
-  the European Economic Area, Switzerland or the United Kingdom. **The public deployment
-  offers no live reports.** A private deployment with live reports is offered only to people
-  for whom that use is permitted.
+  the European Economic Area, Switzerland or the United Kingdom.
+- **BioResearch Copilot is released as open-source software that you install and run with
+  your own credentials. There is no public hosted deployment offering live reports.** A
+  hosted deployment that uses the shared free-tier key is offered only to people for whom
+  that use is permitted.
+- **If you install the app yourself**, your use of the Gemini API is governed by your own
+  agreement with Google, including its regional, age and data-use terms; the open-source
+  licence does not exempt any use from them.
 
 Read the terms themselves: <https://aistudio.google.com/docs/terms>. A summary with dates is
 in [`docs/data-privacy.md`](docs/data-privacy.md).
