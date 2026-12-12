@@ -1,0 +1,61 @@
+name: Bug report
+description: Something does not work as documented (installing, starting the app, generating or exporting a report).
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. **Never paste an API key or token here**, even a revoked one.
+        Security problems belong in a private report: see SECURITY.md.
+        The [troubleshooting guide](https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/troubleshooting.md) may already have the fix.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Include the exact message the app or command showed.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. streamlit run app/streamlit_app.py
+        2. Choose "Live report (Gemini)" ...
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Where
+      options:
+        - Installing
+        - Historical example
+        - Live report (key from environment or secrets.toml)
+        - Personal API key mode
+        - Command line (scripts/research_report.py)
+        - A hosted deployment
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `python scripts/doctor.py`
+      description: It reports where credentials were found, never their values. Check before pasting anyway.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Report provenance (if a report is involved)
+      description: From the Provenance tab or an export — model and prompt versions, prediction commit, queries and coverage. Do not paste abstracts.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: This report contains no API key, token, patient information or confidential research data.
+          required: true

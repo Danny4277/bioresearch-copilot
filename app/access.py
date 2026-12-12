@@ -20,6 +20,7 @@ enters ``st.cache_resource``, the environment, a log, a report or an export.
 from __future__ import annotations
 
 import math
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -216,19 +217,32 @@ LOCAL_INSTALL_INTRO = (
 )
 LOCAL_OFFLINE_COMMANDS = """\
 git clone https://github.com/Danny4277/bioresearch-copilot && cd bioresearch-copilot
-python3 -m venv .venv && . .venv/bin/activate
+python3.12 -m venv .venv && . .venv/bin/activate   # Windows: see the install guide
 pip install -e ".[dev,app]"
 python scripts/verify_offline.py
 streamlit run app/streamlit_app.py"""
 LOCAL_LIVE_COMMANDS = """\
-pip install -e ".[dev,embeddings,llm,app]"
+pip install -e ".[embeddings,llm,app]"
 hf auth login                            # accept embeddinggemma-300m's terms first
-python scripts/literature_index.py build "MYC AND K562" --max-results 100
-export GEMINI_API_KEY=...                # set in your shell; never committed
-streamlit run app/streamlit_app.py"""
+export GEMINI_API_KEY=...                # or .streamlit/secrets.toml, or Personal API key mode
+python scripts/doctor.py --network       # checks the setup; sends no Gemini request
+streamlit run app/streamlit_app.py       # each report searches Europe PMC; no index needed"""
+#: Live mode on a local install: whose key it is, what limits apply, and that costs are the
+#: researcher's. Each sentence is a test assertion.
+LOCAL_KEY_SOURCE = "Your API key (environment or .streamlit/secrets.toml)"
+LOCAL_USAGE_NOTE = (
+    "**Your own key.** On this local install, live reports use your own Gemini API key "
+    "and count against your own Google project's quota; this app sets no daily or "
+    "per-session cap of its own. Depending on how your project is set up, for example "
+    "with billing enabled, your requests may incur charges: check your account in Google "
+    "AI Studio. Requests are still sent one report at a time, with timeouts and bounded "
+    "retries."
+)
 LOCAL_KEY_NOTE = (
-    "Create a key in Google AI Studio. Keep it in your shell environment: the app never asks "
-    "for it, never displays it and never writes it into a report."
+    "Create a key in Google AI Studio, under your own agreement with Google; check that you "
+    "are eligible to use the Gemini API where you are. Keep it in your shell environment or "
+    "in the git-ignored .streamlit/secrets.toml, or paste it into Personal API key mode for "
+    "one browser session: the app never displays it and never writes it into a report."
 )
 
 
@@ -473,11 +487,17 @@ def hosting_notice(
     limit: int | None = None,
     resets_at: datetime | None = None,
     browser_tz: str | None = None,
+    hosted: bool = True,
 ) -> Notice:
-    """A refusal by this app's limits. Reasons: ``busy``, ``budget``, ``session``,
+    """A refusal by this app's limits. ``hosted=False`` words it for a local install, where
+    the switches are the researcher's own settings and there is no shared capacity.
+
+    Reasons: ``busy``, ``budget``, ``session``,
     ``kill_switch`` (shared generation off), ``all_disabled`` (all fresh generation off),
     ``too_long``. Only ``budget`` has a reset time: it is this app's own
     counter, which restarts at midnight Pacific, so the time is known rather than guessed."""
+    if not hosted and reason in LOCAL_NOTICES:
+        return LOCAL_NOTICES[reason]
     if reason == "busy":
         return Notice(
             kind="hosting_busy",
@@ -553,6 +573,41 @@ def hosting_notice(
     raise ValueError(f"unknown hosting limit {reason!r}")
 
 
+LOCAL_NOT_GEMINI = "This is a setting of this install, not a Gemini quota."
+#: The same refusals on a local install. The budget and session allowance never apply there.
+LOCAL_NOTICES = {
+    "busy": Notice(
+        kind="hosting_busy",
+        severity="warning",
+        title="Another report is being generated right now",
+        body=(
+            "The app generates one report at a time. Wait for the other one to finish; "
+            f"nothing was sent. {LOCAL_NOT_GEMINI}"
+        ),
+    ),
+    "kill_switch": Notice(
+        kind="hosting_kill_switch",
+        severity="warning",
+        title="Live reports with the configured key are switched off",
+        body=(
+            "BIOCOPILOT_DISABLE_SHARED_GENERATION is set for this install, so the key in the "
+            "environment or .streamlit/secrets.toml is not used. Unset it and reload to "
+            "resume. The historical example and Personal API key mode still work. "
+            f"{LOCAL_NOT_GEMINI}"
+        ),
+    ),
+    "all_disabled": Notice(
+        kind="hosting_all_disabled",
+        severity="warning",
+        title="New reports are switched off",
+        body=(
+            "BIOCOPILOT_DISABLE_ALL_GENERATION is set for this install, so no new report is "
+            "generated with any key. Unset it and reload to resume. The historical example "
+            f"still works. {LOCAL_NOT_GEMINI}"
+        ),
+    ),
+}
+
 NO_FALLBACK = "The shared key was not used instead."
 
 
@@ -605,8 +660,15 @@ class FailureRecorder:
         inner: Any,
         secret: str | None = None,
         before_attempt: Any = None,
+        deadline_s: float | None = None,
+        clock: Any = time.monotonic,
     ):
         self._inner = inner
+        # The whole report's time for Gemini, from its first request: retries and a
+        # re-ask after malformed output share it.
+        self._deadline_s = deadline_s
+        self._deadline: float | None = None
+        self._clock = clock
         # Called before every outbound attempt of this request (shared-key budget and kill
         # switch). Injected per request, so the shared provider object is never modified.
         self._before_attempt = before_attempt
@@ -620,9 +682,25 @@ class FailureRecorder:
         self.failure: ApiFailure | None = None
         self.error_message: str | None = None
 
+    def add_before_attempt(self, fn: Any) -> None:
+        """Also call ``fn`` before every outbound attempt, after the existing hook (so a
+        limit that refuses the attempt stops it before ``fn`` runs)."""
+        previous = self._before_attempt
+
+        def chained() -> None:
+            if previous is not None:
+                previous()
+            fn()
+
+        self._before_attempt = chained
+
     def generate_json(self, **kwargs: Any) -> LLMResponse:
         if self._before_attempt is not None:
             kwargs["before_attempt"] = self._before_attempt
+        if self._deadline_s is not None:
+            if self._deadline is None:
+                self._deadline = self._clock() + self._deadline_s
+            kwargs["deadline"] = self._deadline
         try:
             return self._inner.generate_json(**kwargs)
         except LLMError as e:

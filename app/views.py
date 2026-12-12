@@ -8,7 +8,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from app import access, content
+from app import access, content, terms
 from app import view_models as vm
 from src.pipelines.examples import HistoricalExample
 from src.pipelines.perturbation import DECODER_CAVEAT
@@ -118,6 +118,31 @@ def about() -> None:
         st.markdown("**Scientific limitations**")
         for item in content.SCIENTIFIC_LIMITATIONS:
             st.caption(f"- {item}")
+
+
+def _terms_markdown() -> str:
+    """TERMS_OF_USE.md with its repository-relative links pointed at the repository."""
+    md = terms.text()
+    for target in ("docs/data-privacy.md", "LICENSE"):
+        md = md.replace(f"]({target})", f"]({content.REPO_URL}/blob/main/{target})")
+    return md
+
+
+def terms_acceptance(state) -> None:
+    """Hosted deployments only: the session accepts the terms before its first live report."""
+    with st.container(border=True):
+        st.markdown(terms.SUMMARY)
+        with st.expander("Read the Terms of Use", icon=":material/gavel:"):
+            st.markdown(_terms_markdown())
+        ticked = st.checkbox(
+            terms.CHECKBOX_LABEL, value=terms.accepted(state), key=terms.WIDGET_KEY
+        )
+        terms.record(state, ticked)
+
+
+def terms_of_use() -> None:
+    with st.expander("Terms of use", icon=":material/gavel:"):
+        st.markdown(_terms_markdown())
 
 
 def explain(term: str, label: str | None = None) -> None:
@@ -477,6 +502,8 @@ def provenance_tab(report: ResearchReport) -> None:
     st.subheader("Retrieval")
     _kv(
         {
+            "Literature coverage": r.literature_coverage or "not recorded",
+            "Incomplete queries": "; ".join(r.incomplete_queries) or "none",
             "Index": f"{r.index_size} papers, {r.index_model_id}",
             "New papers added": r.added_to_index,
             "Errors": "; ".join(r.errors) or "none",
@@ -485,7 +512,7 @@ def provenance_tab(report: ResearchReport) -> None:
     st.dataframe(
         pd.DataFrame(
             [
-                {"Europe PMC query": q, "results": r.fetched.get(q, "not run")}
+                {"Europe PMC query": q, "results": str(r.fetched.get(q, "not run"))}
                 for q in r.europe_pmc_queries
             ]
         ),

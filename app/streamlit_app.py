@@ -23,15 +23,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import (  # noqa: E402
     access,
     content,
+    diagnostics,
     hosting_mode,
     limits,
     resources,
     styles,
+    terms,
     views,
 )
 from app import view_models as vm  # noqa: E402
 from src.models.api_errors import redact  # noqa: E402
-from src.models.llm import LLMError  # noqa: E402
+from src.models.llm import GENERATION_DEADLINE_S, LLMError  # noqa: E402
 from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
 from src.pipelines.research_pipeline import (  # noqa: E402
     PROMPT_VERSION,
@@ -136,6 +138,7 @@ with st.sidebar:
         help="The example needs no API key, network or model download. A personal API key "
         "is held for this browser session only.",
     )
+    resources.started()  # one startup metrics line per process
     status = resources.live_status()
     hosting = resources.hosting()
     CFG = hosting.config
@@ -143,14 +146,18 @@ with st.sidebar:
     st.markdown("**Live setup**")
     st.caption(f"LLM: {status.provider} · `{status.model}`")
     if status.provider == "gemini":
-        st.caption(f"Server API key: {'detected' if status.key_present else 'not found'}")
+        found = "detected" if status.key_present else "not found"
+        if HOSTED:
+            st.caption(f"Server API key (shared): {found}")
+        else:
+            st.caption(f"{access.LOCAL_KEY_SOURCE}: {found}")
     st.caption(f"Personal key: {'set for this session' if state.personal_key else 'not set'}")
     if HOSTED:
         st.caption(
             f"Shared key today: {hosting.budget.remaining} of {CFG.shared_daily_requests} "
             "requests left (this app's budget)"
         )
-    if HOSTED:
+    if status.runtime:
         st.caption(f"Index: built for each report from Europe PMC · `{status.index_model}`")
     else:
         st.caption(
@@ -158,6 +165,16 @@ with st.sidebar:
             if status.index_present
             else "Index: not found"
         )
+    if resources.diagnostics_enabled():
+        with st.expander("Diagnostics (deployment testing)", icon=":material/monitoring:"):
+            st.caption(
+                "Process figures only: no question, report, key or visitor information. "
+                "Shown while BIOCOPILOT_DIAGNOSTICS is on."
+            )
+            st.json(diagnostics.snapshot(), expanded=True)
+            if diagnostics.RECENT:
+                st.markdown("**Recent fresh reports (this process)**")
+                st.dataframe(list(diagnostics.RECENT), hide_index=True)
     with st.expander("Advanced settings", icon=":material/tune:"):
         st.caption("Defaults suit most questions. These apply to live reports only.")
         k = st.slider(
@@ -173,18 +190,18 @@ with st.sidebar:
             "Search Europe PMC for new papers",
             value=True,
             key="fetch",
-            disabled=mode not in GENERATING or HOSTED,
+            disabled=mode not in GENERATING or status.runtime,
             help="Always on here: this app keeps no index between reports."
-            if HOSTED
+            if status.runtime
             else "Off: only papers already in the local index are considered.",
         )
         save = st.toggle(
             "Save new papers to the shared index",
             value=False,
             key="save",
-            disabled=mode not in GENERATING or not fetch or HOSTED,
+            disabled=mode not in GENERATING or not fetch or status.runtime,
             help="Not available here: this app keeps nothing between reports."
-            if HOSTED
+            if status.runtime
             else "Off: new papers are used for this report only and the index on disk is "
             "unchanged.",
         )
@@ -262,7 +279,7 @@ def identity_for(question: str, settings: dict) -> limits.CacheIdentity | None:
         prompt_sha256=PROMPT_SHA256,
         pipeline_config=pipeline_config(settings),
         embedding_model=status.index_model,
-        index_version=resources.index_version(status.index_path, HOSTED),
+        index_version=resources.index_version(status.index_path, status.runtime),
         gemini_model=settings["model"],
     )
 
@@ -282,15 +299,21 @@ def serve_cached(identity: limits.CacheIdentity | None, key: str) -> bool:
 
 def personal_blocker() -> access.Notice | None:
     """The only app limit on a personal key besides the shared concurrency slot."""
-    return access.hosting_notice("all_disabled") if all_off() else None
+    return access.hosting_notice("all_disabled", hosted=HOSTED) if all_off() else None
 
 
 def shared_blocker() -> access.Notice | None:
-    """This app's own limits on the shared key, checked before anything is sent."""
+    """This app's own limits on the server's key, checked before anything is sent.
+
+    The administrator switches apply everywhere. The daily budget and the per-session
+    allowance protect a hosted deployment's shared key; on a local install the key is the
+    researcher's own and only their provider's quota applies."""
     if all_off():
-        return access.hosting_notice("all_disabled")
+        return access.hosting_notice("all_disabled", hosted=HOSTED)
     if shared_off():
-        return access.hosting_notice("kill_switch")
+        return access.hosting_notice("kill_switch", hosted=HOSTED)
+    if not HOSTED:
+        return None
     if hosting.budget.remaining <= 0:
         return access.hosting_notice(
             "budget",
@@ -330,6 +353,9 @@ def generate(
     the shared key. Every message built from an exception is redacted, and in the personal
     mode the key's own value is scrubbed as well, whatever its shape.
     """
+    if not terms.may_generate(state, HOSTED):  # hosted: TERMS_OF_USE.md accepted first
+        st.warning(terms.NOT_ACCEPTED, icon=":material/gavel:")
+        return
     personal = gen_mode == PERSONAL
     if personal and state.personal_key is None:
         st.error("Enter your personal API key first.", icon=":material/key_off:")
@@ -343,17 +369,19 @@ def generate(
         return
     with hosting.gate.slot() as got:
         if not got:
-            views.failure_panel(access.hosting_notice("busy"), HOSTED, switch_mode, gen_mode)
+            views.failure_panel(
+                access.hosting_notice("busy", hosted=HOSTED), HOSTED, switch_mode, gen_mode
+            )
             return
         if use_cache and serve_cached(identity, key):  # filled by another visitor meanwhile
             return
-        if not personal:
+        if not personal and HOSTED:  # the per-session allowance is a hosted limit
             state.shared_reports_used += 1
         state.served.pop(key, None)  # a fresh report replaces a cached one on show
         if personal:
             guard = hosting.personal_attempt_guard(all_off)
         else:
-            guard = hosting.shared_attempt_guard(shared_off, all_off)
+            guard = hosting.shared_attempt_guard(shared_off, all_off, count_budget=HOSTED)
         secret = state.personal_key.reveal() if personal else None
         opened: list = []  # this call's personal provider, local to this call only
         try:
@@ -417,9 +445,11 @@ def _run(
         else:
             inner = resources.provider(status.provider, status.model)
         # Per request, so a failure recorded here belongs to this session only.
-        llm = access.FailureRecorder(inner, secret, before_attempt)
+        llm = access.FailureRecorder(
+            inner, secret, before_attempt, deadline_s=GENERATION_DEADLINE_S
+        )
         del inner
-        if HOSTED:  # no index on disk: a fresh in-memory one per report, never saved
+        if status.runtime:  # no index on disk: a fresh in-memory one per report, never saved
             handle = None
             emb = resources.embedder(status.index_model)
         else:
@@ -430,11 +460,16 @@ def _run(
         return None, None
     except Exception as e:  # missing packages, gated model access, network, memory
         model_id = status.index_model or "the embedding model"
-        message = hosting_mode.resource_problem(e, model_id, resources.secret_values())
+        message = hosting_mode.resource_problem(
+            e, model_id, resources.secret_values(), hosted=HOSTED
+        )
         st.error(access.scrub(message, secret), icon=":material/cloud_off:")
         return None, None
 
     state.generation_count += 1
+    meter = diagnostics.ReportMeter(
+        diagnostics.next_report_no(), settings.get("key_source") or "unknown"
+    )
     with st.status("Generating report…", expanded=True) as box:
 
         def progress(stage: str) -> None:
@@ -442,8 +477,24 @@ def _run(
             box.update(label=label)
             box.write(label)
 
+        def on_event(kind: str, info: dict) -> None:
+            meter.stage("gemini" if kind in ("gemini_request", "generating") else kind)
+            label = vm.event_label(kind, info)
+            if label:
+                box.update(label=label)
+                box.write(label)
+
+        requests_sent = [0]
+
+        def count_request() -> None:  # every outbound Gemini attempt, retries included
+            requests_sent[0] += 1
+            meter.gemini_requests = requests_sent[0]
+            on_event("gemini_request", {"request": requests_sent[0]})
+
+        llm.add_before_attempt(count_request)
+
         try:
-            if HOSTED:
+            if status.runtime:
                 report = run_research(
                     question,
                     predictions=predictions,
@@ -455,6 +506,7 @@ def _run(
                     config=pipeline_config(settings),
                     search_fn=hosting_mode.bounded_search(),
                     progress=progress,
+                    events=on_event,
                 )
             else:
                 with handle.lock:
@@ -470,13 +522,16 @@ def _run(
                         provider=llm,
                         config=pipeline_config(settings),
                         progress=progress,
+                        events=on_event,
                     )
                     if settings["save"] and report.retrieval.added_to_index:
                         store.save(handle.path)
         except Exception as e:  # the pipeline handles API errors itself; this is a backstop
+            meter.finish("error")
             box.update(label="Report generation failed", state="error")
             st.error(f"Unexpected error ({type(e).__name__}): {safe(e)}")
             return None, None
+        meter.finish(report.status)
         llm.forget()
         if report.generation is not None and report.generation.error:
             report.generation.error = access.scrub(report.generation.error, secret)
@@ -496,6 +551,7 @@ def failure_notice(record: access.FailureRecord, personal: bool) -> access.Notic
             limit=CFG.shared_daily_requests,
             resets_at=hosting.budget.resets_at(),
             browser_tz=browser_timezone(),
+            hosted=HOSTED,
         )
     return access.quota_notice(
         record.failure,
@@ -580,6 +636,10 @@ else:
     if not personal and (paused or blocker is not None):
         _offer_cached_reports()
     blocked = paused or blocker is not None
+    if terms.required(HOSTED) and ready and not blocked:
+        views.terms_acceptance(state)
+    if not HOSTED and not personal:
+        st.info(access.LOCAL_USAGE_NOTE, icon=":material/account_balance_wallet:")
     st.caption(content.DO_NOT_SUBMIT)
     st.markdown("**Suggested questions**")
     st.caption("These fill in the box below. Nothing is sent until you press Generate report.")
@@ -613,7 +673,10 @@ else:
         )
     # Enforced on the server: whatever the widgets or session state say, k stays in range
     # and, on the hosted app, search stays on and index saving off.
-    settings = hosting_mode.enforce_settings({"k": k, "fetch": fetch, "save": save}, HOSTED)
+    # Runtime retrieval (hosted, or local by choice) also forces search on and saving off.
+    settings = hosting_mode.enforce_settings(
+        {"k": k, "fetch": fetch, "save": save}, HOSTED or status.runtime
+    )
     settings = {
         **settings,
         "model": status.personal_model if personal else status.model,
@@ -644,9 +707,18 @@ else:
         if HOSTED:
             st.caption(
                 "On this hosted app a new report takes several minutes: about a hundred "
-                "abstracts are searched for and embedded on a shared CPU, and the first "
-                "report after the app wakes also downloads the embedding model. Cached "
-                "suggested questions open at once."
+                "abstracts are searched for on Europe PMC and embedded on a shared CPU, "
+                "Gemini then writes the report, and the first report after the app wakes "
+                "also downloads the embedding model. How long it takes depends on Europe "
+                "PMC and Gemini being available; if a literature search fails, the report "
+                "says so. Cached suggested questions open at once."
+            )
+        elif status.runtime:
+            st.caption(
+                "A new report takes a few minutes: up to about a hundred abstracts are "
+                "searched for on Europe PMC and embedded with EmbeddingGemma on this "
+                "computer, then Gemini writes the report. The first report also downloads "
+                "the embedding model. Times and paper counts vary with Europe PMC and Gemini."
             )
     elif personal and state.personal_key is None and status.personal_ready:
         st.caption("Enter your personal API key above to generate a report.")
@@ -670,3 +742,4 @@ if report is not None:
         views.provenance_tab(report)
 
 views.about()
+views.terms_of_use()

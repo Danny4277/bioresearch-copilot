@@ -35,7 +35,7 @@ class APIError(Exception):
 
 
 def fixture_error(kind, name):
-    return APIError(json.loads((FIXTURES / kind / name).read_text()))
+    return APIError(json.loads((FIXTURES / kind / name).read_text(encoding="utf-8")))
 
 
 def failure(kind, name):
@@ -99,7 +99,7 @@ def test_a_failed_personal_key_is_never_pointed_at_the_shared_key():
 def test_links_point_where_they_say():
     assert access.AI_STUDIO_KEY_URL == "https://aistudio.google.com/apikey"
     assert access.QUICKSTART_URL.endswith("/bioresearch-copilot#quickstart")
-    readme = Path("README.md").read_text()
+    readme = Path("README.md").read_text(encoding="utf-8")
     assert "\n## Quickstart\n" in readme  # the anchor exists
 
 

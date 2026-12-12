@@ -19,7 +19,13 @@ from pydantic import ValidationError
 
 from src.models.embeddings import Embedder
 from src.models.llm import LLMError, LLMProvider, inline_json_schema
-from src.pipelines.evidence import SearchFn, build_retrieval_plan, retrieve_evidence
+from src.pipelines.evidence import (
+    EventFn,
+    SearchFn,
+    _emitter,
+    build_retrieval_plan,
+    retrieve_evidence,
+)
 from src.pipelines.perturbation import DECODER_CAVEAT
 from src.pipelines.schemas import (
     ExperimentContext,
@@ -28,6 +34,7 @@ from src.pipelines.schemas import (
     ModelPredictions,
     PredictionProvenance,
     ResearchReport,
+    RetrievalRecord,
     RetrievedEvidence,
     ValidationSummary,
     empty_llm_report,
@@ -167,6 +174,7 @@ def automatic_limitations(
     provenance: PredictionProvenance,
     evidence: list[RetrievedEvidence],
     validation: ValidationSummary,
+    retrieval: RetrievalRecord | None = None,
 ) -> list[str]:
     """Limitations stated by code, independent of the LLM."""
     out = [
@@ -184,6 +192,13 @@ def automatic_limitations(
         "are the LLM's judgment and are not independently verified.",
         DECODER_CAVEAT,
     ]
+    if retrieval is not None and retrieval.literature_coverage == "incomplete":
+        n = len(retrieval.incomplete_queries)
+        out.append(
+            f"Literature coverage is incomplete: {n} of {len(retrieval.europe_pmc_queries)} "
+            "planned Europe PMC queries failed, were cut short or were not run, so relevant "
+            "papers may be missing from the evidence."
+        )
     counts = validation.relationship_counts
     if evidence and not (counts.get("contradicts") or counts.get("inconclusive")):
         out.append(
@@ -210,11 +225,17 @@ def run_research(
     config: PipelineConfig | None = None,
     search_fn: SearchFn = europe_pmc.search,
     progress: Callable[[str], None] | None = None,
+    events: EventFn | None = None,
 ) -> ResearchReport:
     """Run the whole pipeline. ``progress(stage)`` is called with each stage name in
-    ``STAGES`` as it starts, for UIs; it must not raise."""
+    ``STAGES`` as it starts, for UIs; it must not raise.
+
+    ``events(kind, info)`` reports finer progress as it actually happens: ``search`` and
+    ``embedding`` per Europe PMC query, ``ranking``, ``generating`` per Gemini attempt,
+    ``validating``. Exceptions in it are swallowed. Neither callback changes the report."""
     config = config or PipelineConfig()
     notify = progress or (lambda stage: None)
+    emit = _emitter(events)
     created = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     notify("retrieving")
@@ -227,6 +248,7 @@ def run_research(
         search_fn=search_fn,
         max_results_per_query=config.max_results_per_query,
         k=config.k,
+        events=events,
     )
     evidence = retrieval.evidence
 
@@ -267,6 +289,7 @@ def run_research(
         attempt_prompt = prompt
         for attempt in range(1, config.max_attempts + 1):
             generation.attempts = attempt
+            emit("generating", attempt=attempt, attempts=config.max_attempts)
             try:
                 resp = provider.generate_json(
                     system=SYSTEM_PROMPT,
@@ -316,6 +339,7 @@ def run_research(
             )
 
     notify("validating")
+    emit("validating", evidence=len(evidence))
     cleaned, validation = validate_report(llm_report, evidence, predictions)
     sufficiency = cleaned.evidence_sufficiency
     if status == "complete" and len(evidence) < config.min_evidence:
@@ -336,7 +360,9 @@ def run_research(
         interpretations=cleaned.interpretations,
         hypotheses=cleaned.hypotheses,
         limitations=cleaned.limitations,
-        automatic_limitations=automatic_limitations(context, provenance, evidence, validation),
+        automatic_limitations=automatic_limitations(
+            context, provenance, evidence, validation, retrieval.record
+        ),
         evidence=evidence,
         retrieval=retrieval.record,
         generation=generation,

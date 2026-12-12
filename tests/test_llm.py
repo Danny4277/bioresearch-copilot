@@ -85,6 +85,7 @@ def test_gemini_request_and_response_fields():
         "response_mime_type": "application/json",
         "response_json_schema": {"type": "object"},
         "temperature": 0.2,
+        "http_options": {"timeout": 300_000},  # REQUEST_TIMEOUT_S, in milliseconds
     }
     assert out.text == '{"ok": true}'
     assert out.model_version == "gemini-3.8-flash-001"
@@ -125,7 +126,7 @@ def test_gemini_does_not_retry_confirmed_daily_exhaustion():
         (
             pathlib.Path(__file__).parent
             / "fixtures/gemini_errors/synthetic/429-daily-quota-failure.json"
-        ).read_text()
+        ).read_text(encoding="utf-8")
     )
     provider, models = _provider([daily, _response()], max_retries=3)
     with pytest.raises(LLMError) as info:
@@ -179,3 +180,96 @@ def test_mock_provider_sequence_and_errors():
     with pytest.raises(LLMError):
         mock.generate_json(system="s", prompt="p", schema={})
     assert len(mock.calls) == 3
+
+
+# ----------------------------------------------------------------------------- time limits
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+class TimedModels(FakeModels):
+    """Each outcome takes ``took`` seconds of the fake clock."""
+
+    def __init__(self, outcomes, clock, took):
+        super().__init__(outcomes)
+        self.clock, self.took = clock, took
+
+    def generate_content(self, **kwargs):
+        # A request cannot outlast its own timeout.
+        self.clock.t += min(self.took, kwargs["config"]["http_options"]["timeout"] / 1000)
+        return super().generate_content(**kwargs)
+
+
+def _timed(outcomes, took, **kw):
+    clock = Clock()
+    models = TimedModels(outcomes, clock, took)
+
+    def sleep(seconds):
+        clock.t += seconds
+
+    provider = GeminiProvider(
+        "gemini-3.8-flash",
+        client=SimpleNamespace(models=models),
+        sleep=sleep,
+        clock=clock,
+        **kw,
+    )
+    return provider, models, clock
+
+
+class ReadTimeout(Exception):  # named like httpx's, which classify recognises
+    pass
+
+
+def test_a_client_side_timeout_is_one_request_and_is_not_retried():
+    provider, models, _ = _timed([ReadTimeout("timed out"), _response()], took=300)
+    with pytest.raises(LLMError) as info:
+        provider.generate_json(system="s", prompt="p", schema={})
+    assert len(models.calls) == 1
+    assert info.value.failure.kind == "timeout" and not info.value.retryable
+
+
+def test_each_request_carries_the_timeout_cut_to_the_time_left():
+    from src.models.llm import GENERATION_DEADLINE_S
+
+    provider, models, clock = _timed([APIError(503), _response()], took=200)
+    provider.generate_json(system="s", prompt="p", schema={}, deadline=GENERATION_DEADLINE_S)
+    timeouts = [c["config"]["http_options"]["timeout"] for c in models.calls]
+    assert timeouts[0] == 300_000  # the full per-request timeout
+    assert timeouts[1] == 218_000  # 420 s - 200 s - a 2 s wait
+    assert clock.t < GENERATION_DEADLINE_S
+
+
+def test_the_deadline_stops_retries_and_counts_only_what_was_sent():
+    sent = []
+    provider, models, clock = _timed([APIError(503)] * 10, took=150, max_retries=5)
+    with pytest.raises(LLMError) as info:
+        provider.generate_json(
+            system="s",
+            prompt="p",
+            schema={},
+            deadline=420.0,
+            before_attempt=lambda: sent.append(clock.t),
+        )
+    # 150 s, wait 2 s, 150 s, wait 4 s: 306 s used. The third request gets the 114 s left;
+    # after it no wait or request fits before the deadline.
+    assert len(models.calls) == len(sent) == 3
+    assert models.calls[2]["config"]["http_options"]["timeout"] == 114_000
+    assert clock.t == 420.0
+    assert info.value.failure.kind == "timeout" and "ran out after 3 request(s)" in str(info.value)
+
+
+def test_no_request_starts_without_enough_time_left():
+    sent = []
+    provider, models, _ = _timed([_response()], took=1)
+    with pytest.raises(LLMError):
+        provider.generate_json(
+            system="s", prompt="p", schema={}, deadline=29.0, before_attempt=lambda: sent.append(1)
+        )
+    assert models.calls == [] and sent == []  # nothing sent, nothing counted

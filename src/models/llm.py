@@ -26,6 +26,12 @@ ENV_MODEL = "BIOCOPILOT_LLM_MODEL"
 API_KEY_ENV_VARS = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
 DEFAULT_PROVIDER = "gemini"
 DEFAULT_MODELS = {"gemini": "gemini-3.8-flash", "mock": "mock-model"}
+#: Per Gemini request. The first successful hosted request took 230 s.
+REQUEST_TIMEOUT_S = 300.0
+#: Per report, across every Gemini request it makes (retries and schema re-asks included).
+GENERATION_DEADLINE_S = 420.0
+#: No new request starts with less time than this left before the deadline.
+MIN_ATTEMPT_S = 30.0
 #: Kept for callers that import it. ``GeminiProvider`` no longer decides by status code:
 #: :func:`src.models.api_errors.classify` reads the google.rpc envelope, so a 429 that is
 #: established daily exhaustion is not retried even though 429 appears here.
@@ -155,6 +161,8 @@ class GeminiProvider:
         max_retry_delay: float = 30.0,
         sleep: Callable[[float], None] = time.sleep,
         api_key: str | None = None,
+        request_timeout_s: float = REQUEST_TIMEOUT_S,
+        clock: Callable[[], float] = time.monotonic,
     ):
         """``api_key`` passes a key explicitly, for a personal key held by the caller.
 
@@ -167,6 +175,8 @@ class GeminiProvider:
         self.max_retries = max_retries
         self.backoff = backoff
         self.max_retry_delay = max_retry_delay
+        self.request_timeout_s = request_timeout_s
+        self._clock = clock
         self._sleep = sleep
         #: The last classified failure, for the UI. Reset on every failed call.
         self.last_failure: ApiFailure | None = None
@@ -184,8 +194,8 @@ class GeminiProvider:
         elif client is None:
             if not any(os.environ.get(v) for v in API_KEY_ENV_VARS):
                 raise LLMError(
-                    "No Gemini API key: set GEMINI_API_KEY in your environment "
-                    "(see .env.example). Keys are never read from files in the repo."
+                    "No Gemini API key: set GEMINI_API_KEY in your environment (the app "
+                    "also reads .streamlit/secrets.toml; see docs/install.md)."
                 )
             try:
                 from google import genai  # optional dependency
@@ -239,7 +249,15 @@ class GeminiProvider:
         temperature: float | None = None,
         max_output_tokens: int | None = None,
         before_attempt: Callable[[], None] | None = None,
+        deadline: float | None = None,
     ) -> LLMResponse:
+        """One structured-JSON generation, retrying transient failures.
+
+        Every request times out after ``request_timeout_s``. ``deadline`` (a ``clock()``
+        time) bounds the whole call, retries and waits included: a request's timeout is cut
+        to the time left, no request starts with less than ``MIN_ATTEMPT_S`` left, and no
+        wait runs into that margin. A client-side timeout is not retried.
+        """
         config: dict[str, Any] = {
             "system_instruction": system,
             "response_mime_type": "application/json",
@@ -253,6 +271,12 @@ class GeminiProvider:
         if self._client is None:
             raise LLMError("This Gemini provider has been closed.")
         for attempt in range(self.max_retries + 1):
+            timeout = self.request_timeout_s
+            if deadline is not None:
+                left = deadline - self._clock()
+                if left < MIN_ATTEMPT_S:
+                    raise _deadline_error(attempt)
+                timeout = min(timeout, left)
             # Per outbound attempt, retries included: a hosting guard (budget, kill switch)
             # may refuse this one by raising an LLMError, and then nothing is sent.
             if before_attempt is not None:
@@ -260,7 +284,9 @@ class GeminiProvider:
             start = time.perf_counter()
             try:
                 resp = self._client.models.generate_content(
-                    model=self.model_id, contents=prompt, config=config
+                    model=self.model_id,
+                    contents=prompt,
+                    config={**config, "http_options": {"timeout": int(timeout * 1000)}},
                 )
             except Exception as e:  # SDK and transport errors vary; the envelope decides
                 failure = classify(e)
@@ -271,7 +297,10 @@ class GeminiProvider:
                     and attempt < self.max_retries
                 )
                 if retry:
-                    self._sleep(self._delay(attempt, failure))
+                    delay = self._delay(attempt, failure)
+                    if deadline is not None and self._clock() + delay > deadline - MIN_ATTEMPT_S:
+                        raise _deadline_error(attempt + 1, failure) from None
+                    self._sleep(delay)
                     continue
                 label = f" {failure.http_status}" if failure.http_status else ""
                 # ``from None``: the SDK exception, which may quote upstream text or a key,
@@ -301,6 +330,20 @@ class GeminiProvider:
                 latency_s=latency,
             )
         raise RuntimeError("unreachable")
+
+
+def _deadline_error(attempts_sent: int, last: ApiFailure | None = None) -> LLMError:
+    failure = ApiFailure(
+        kind="timeout",
+        message=(
+            f"The time allowed for Gemini on this report ({GENERATION_DEADLINE_S:.0f} s) ran "
+            f"out after {attempts_sent} request(s); no further request was sent."
+        ),
+        retryable=False,
+        detail_source="exception",
+        detail=last.detail if last else None,
+    )
+    return LLMError(f"Gemini API error: {failure.message}", failure=failure)
 
 
 class MockLLMProvider:
@@ -334,6 +377,7 @@ class MockLLMProvider:
         temperature: float | None = None,
         max_output_tokens: int | None = None,
         before_attempt: Callable[[], None] | None = None,
+        deadline: float | None = None,
     ) -> LLMResponse:
         if before_attempt is not None:
             before_attempt()

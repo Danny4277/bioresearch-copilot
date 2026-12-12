@@ -6,6 +6,7 @@ import hashlib
 import json
 from dataclasses import dataclass, field
 
+from src.pipelines.render import coverage_warning
 from src.pipelines.schemas import (
     RELATIONSHIPS,
     ModelPredictions,
@@ -17,9 +18,32 @@ POSITIVE = "Positive residual (+)"
 NEGATIVE = "Negative residual (−)"
 STAGE_LABELS = {
     "retrieving": "Searching Europe PMC and ranking papers…",
-    "generating": "Waiting for Gemini (often 1–2 minutes)…",
+    "generating": "Waiting for Gemini (this can take several minutes)…",
     "validating": "Checking citations, excerpts and genes…",
 }
+
+
+def event_label(kind: str, info: dict) -> str | None:
+    """The status line for one pipeline progress event, from what actually happened."""
+    if kind == "search":
+        return f"Searching Europe PMC: query {info['query_no']} of {info['queries']}…"
+    if kind == "embedding":
+        return (
+            f"Embedding {info['papers']} abstracts from query {info['query_no']} of "
+            f"{info['queries']} (EmbeddingGemma on CPU)…"
+        )
+    if kind == "ranking":
+        return f"Ranking {info['papers']} papers against {info['texts']} ranking texts…"
+    if kind == "gemini_request":
+        n = info.get("request", 1)
+        return "Waiting for Gemini…" if n == 1 else f"Waiting for Gemini (request {n})…"
+    if kind == "generating" and info.get("attempt", 1) > 1:
+        return "Gemini's reply did not match the report format; asking once more…"
+    if kind == "validating":
+        return f"Checking citations, excerpts and genes against {info['evidence']} papers…"
+    return None
+
+
 LABELING_NOTE = (
     "Evidence labels (supports, contradicts, contextual, inconclusive) are the LLM's "
     "judgment and are not independently verified. A verified excerpt shows that the paper "
@@ -189,6 +213,9 @@ class Notice:
 
 def report_notices(report: ResearchReport) -> list[Notice]:
     out: list[Notice] = []
+    coverage = coverage_warning(report.retrieval)
+    if coverage:
+        out.append(Notice("warning", coverage))
     g = report.generation
     if report.status == "llm_error":
         out.append(Notice("error", f"The LLM call failed: {g.error if g else 'unknown error'}"))

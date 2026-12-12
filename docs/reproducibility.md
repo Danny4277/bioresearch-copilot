@@ -60,8 +60,9 @@ pip install -e ".[dev,app]"                  # offline: app, example, tests
 pip install -e ".[dev,embeddings,llm,app]"   # everything, including live reports
 ```
 
-Python 3.10 or newer. Verified on CPython 3.12 (clean clone, Linux-style venv) and 3.14
-(the development environment).
+Python 3.10 or newer; 3.12 is recommended and tested on macOS (Apple silicon), Linux and
+Windows. Per-platform steps, including CPU-only PyTorch on Linux, and measured sizes are in
+[install.md](install.md).
 
 **Pinned (macOS arm64 only).** `requirements-lock-arm64.txt` is a `pip freeze` of the
 Apple-silicon environment in which v0.1.0 was developed, the app screenshotted and the

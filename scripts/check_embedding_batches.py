@@ -50,13 +50,13 @@ def main() -> int:
         fetched = {
             q: [p.to_dict() for p in search(q, max_results=25)] for q in plan.europe_pmc_queries
         }
-        args.save_papers.write_text(json.dumps(fetched))
+        args.save_papers.write_text(json.dumps(fetched), encoding="utf-8")
         print(f"saved {sum(map(len, fetched.values()))} results to {args.save_papers}")
         return 0
     if not args.papers:
         ap.error("--papers or --save-papers is required")
 
-    raw = json.loads(args.papers.read_text())
+    raw = json.loads(args.papers.read_text(encoding="utf-8"))
     fetched = {q: [Paper.from_dict(d) for d in ps] for q, ps in raw.items()}
 
     from src.models.embeddings import SentenceTransformerEmbedder

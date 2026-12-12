@@ -90,12 +90,12 @@ class VectorStore:
             for p in self.papers:
                 f.write(json.dumps(p.to_dict(), ensure_ascii=False) + "\n")
         meta = {"model_id": self.model_id, "dim": self.dim, "count": len(self.papers)}
-        (d / "meta.json").write_text(json.dumps(meta, indent=2))
+        (d / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
     @classmethod
     def load(cls, directory: str | Path) -> VectorStore:
         d = Path(directory)
-        meta = json.loads((d / "meta.json").read_text())
+        meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
         store = cls(meta["model_id"], int(meta["dim"]))
         with open(d / "papers.jsonl", encoding="utf-8") as f:
             papers = [Paper.from_dict(json.loads(line)) for line in f if line.strip()]

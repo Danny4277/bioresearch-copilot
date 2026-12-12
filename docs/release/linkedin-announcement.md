@@ -37,7 +37,8 @@ a README.
 It's a research assistant for interpreting perturbation predictions — not a virtual-cell
 simulator, and not a clinical tool.
 
-Apache-2.0, runs offline with no API key for the worked example:
+It's open source (Apache-2.0) and runs on your own computer: the worked example works
+offline with no API key, and live reports use your own Gemini key.
 github.com/Danny4277/bioresearch-copilot
 
 #ComputationalBiology #SingleCell #AI #OpenSource #Bioinformatics
@@ -54,8 +55,9 @@ Europe PMC papers against it, and has Gemini write a report — then validates i
 citations stripped, every quotation checked verbatim against its abstract, gene directions
 checked against the prediction, and a full provenance record attached to every export.
 
-Precomputed prediction, documented limitations, Apache-2.0, offline example that needs no
-API key: github.com/Danny4277/bioresearch-copilot
+Precomputed prediction, documented limitations, Apache-2.0. Install it, read the offline
+example with no key, and bring your own Gemini key for live reports:
+github.com/Danny4277/bioresearch-copilot
 
 #ComputationalBiology #AI #OpenSource
 

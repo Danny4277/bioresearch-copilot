@@ -88,15 +88,21 @@ MODE_CARDS = (
     ModeCard(
         title="Live report (Gemini)",
         needs=(
-            "Four things: a Gemini API key in `GEMINI_API_KEY`, set in the shell that starts "
-            "Streamlit (the app never asks for it and never displays it); the embedding "
+            "Four things: a Gemini API key, in `GEMINI_API_KEY` in the shell that starts "
+            "Streamlit or in the git-ignored `.streamlit/secrets.toml` (the app never "
+            "displays it); the embedding "
             'extras, `pip install -e ".[embeddings,llm,app]"`; access to the '
             "`google/embeddinggemma-300m` weights, a gated Hugging Face repository you must "
-            "accept and be logged in for, downloaded once on first use; and a literature "
-            "index on disk, built with `scripts/literature_index.py` (the sidebar shows "
-            "whether one was found). The sidebar reports anything missing before you start."
+            "accept and be logged in for, downloaded once on first use; and a network "
+            "connection: each report searches Europe PMC (runtime retrieval), so no index is "
+            "needed, although an index built with `scripts/literature_index.py` can be used "
+            "instead. `python scripts/doctor.py` and the sidebar report anything missing."
         ),
-        cost="One Gemini request per report, usually 1–2 minutes.",
+        cost=(
+            "One Gemini request per report, on your own Google project's quota; depending "
+            "on its billing setup, requests may incur charges. A report can take several "
+            "minutes, depending on Europe PMC and Gemini."
+        ),
         body=(
             "Ask your own question about the same precomputed prediction. The question "
             "changes which papers are retrieved and how the report is written."
@@ -137,7 +143,10 @@ HOSTED_LIVE_CARD = ModeCard(
         "Nothing from you: the app uses a shared Gemini free-tier key. Its capacity is "
         "limited and shared by every visitor, so it can run out; the app says so when it does."
     ),
-    cost="One Gemini request per report, usually 1–2 minutes.",
+    cost=(
+        "One Gemini request per report. A live report takes several minutes and depends on "
+        "Europe PMC and Gemini being available; cached suggested questions open at once."
+    ),
     body=(
         "Ask your own question about the same precomputed prediction. The question "
         "changes which papers are retrieved and how the report is written."
@@ -297,8 +306,8 @@ ACKNOWLEDGMENTS = (
 
 #: Shown directly above the question box in both live modes.
 DO_NOT_SUBMIT = (
-    "Your question is sent verbatim to Google's Gemini API. Do not submit patient "
-    "information, confidential research or unpublished sensitive data."
+    "Your question is sent verbatim to Google's Gemini API. Do not submit personal or "
+    "patient information, confidential research or unpublished sensitive data."
 )
 
 PRIVACY_NOTE = (
@@ -312,9 +321,11 @@ PRIVACY_NOTE = (
 )
 
 ABOUT = (
-    f"{PRODUCT_NAME} is an open research prototype, released under the {LICENSE} licence. "
-    "It is a tool for reading predictions against the literature, not a source of "
-    "biological or clinical conclusions."
+    f"{PRODUCT_NAME} is an early-access research preview, released under the {LICENSE} "
+    "licence, for professional or academic research by adults aged 18 or over. It is a "
+    "tool for reading predictions against the literature, not a source of biological or "
+    "clinical conclusions, and not for clinical use or medical advice. Hosted use is "
+    "governed by the Terms of Use below, which include the Gemma use restrictions."
 )
 
 SCIENTIFIC_LIMITATIONS = (

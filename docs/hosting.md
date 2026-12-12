@@ -1,9 +1,26 @@
 # Hosting on Streamlit Community Cloud (v0.1.1 Step 5)
 
+Merged to `main` as PR #15, merge commit `727c235` (2026-12-09), after three pre-merge
+checks: batch-size consistency (§2.2), provenance without git (§2.1), and both CI jobs green.
+
 How the app is prepared to run on Streamlit Community Cloud at no cost: what the bundle
 contains, what hosted mode enforces, how secrets are configured, what it costs in memory
 and time, the deployment checklist, and troubleshooting. **The app has not been deployed**;
 deploying is a separate, approved step.
+
+> **Status (2026-12-11).** The app was later deployed privately for testing
+> ([step6-deployment-testing.md](step6-deployment-testing.md)), and v0.1.1 is released
+> local-first: researchers install it themselves ([install.md](install.md)), and the
+> private deployment is kept for demonstrations. There is no public deployment.
+>
+> **Deploying it for other people.** Whoever deploys the app for others operates a Gemma
+> "Hosted Service" (EmbeddingGemma runs on the server) and a Gemini API client, under their
+> own agreements with Google. `BIOCOPILOT_HOSTED=1` switches on what this project provides
+> for that: the [terms of use](../TERMS_OF_USE.md) with the Gemma use restrictions,
+> accepted before the first live report in each session; the shared-key budget, session
+> allowance and report cache; and the hosted wording. Read
+> [licensing.md](licensing.md) and [data-privacy.md](data-privacy.md) first, including the
+> Gemini API's regional restriction on unpaid services.
 
 Plan A from the [hosting plan](hosting-plan-v0.1.1.md) is unchanged: CPU EmbeddingGemma for
 retrieval, the precomputed CellGemma prediction, Gemini free tier for synthesis, prompt
@@ -47,7 +64,7 @@ below is enforced on the server, whatever the browser sends (`app/hosting_mode.p
 | Literature index | **Built per report in memory** from a live Europe PMC search, ranked with EmbeddingGemma, discarded with the report. `data/index` is neither read nor written. | `data/index` on disk, as before |
 | Index saving | **Off, and cannot be turned on**: the toggle is disabled and the server forces it off | Optional, off by default |
 | Europe PMC search | **Always on** (there is no index without it) | Optional |
-| Retrieval bounds | ≤25 papers and ≤2 result pages per query, 15 s timeout and 1 retry per page, **60 s for the whole search of one report**. A query that fails or passes the deadline is recorded in the report's retrieval record. | unbounded paging, 30 s timeout, 3 retries (unchanged) |
+| Retrieval bounds | ≤25 papers and ≤2 result pages per query, **30 s timeout per request and 1 retry after a timeout or a 429/5xx answer, 150 s of search time per report** across every request, page, retry and wait (embedding between queries is not counted). Revised in Step 6 from 15 s and 60 s, which lost 2–3 of 4 queries on the deployed app. A query that fails, is cut short or is not run makes the report's `literature_coverage` *incomplete*: the app and both exports warn, and the report is never cached. | unbounded paging, 30 s timeout, 3 retries (unchanged) |
 | Abstracts given to Gemini | 4–20 (default 12), clamped on the server | the same |
 | Embedding batch size | 8 (lower peak memory; same embeddings) | 32 |
 | Limits and cache | [Step 4](step4-limits-and-cache.md): concurrency 1, daily budget, per-session allowance, switches, cache | not shown |
@@ -107,7 +124,7 @@ repository. Template: [`.streamlit/secrets.toml.example`](../.streamlit/secrets.
 | `BIOCOPILOT_HOSTED` | yes | `"1"`: hosted mode |
 | `GEMINI_API_KEY` | for shared-key reports | from the **dedicated free-tier project with no billing account linked** |
 | `HF_TOKEN` | for any live report | a **fine-grained, read-only** Hugging Face token for an account that has accepted the EmbeddingGemma terms, scoped to `google/embeddinggemma-300m` |
-| `BIOCOPILOT_SHARED_DAILY_REQUESTS` and the other limits | no | [Step 4](step4-limits-and-cache.md). The budget of 100 is **provisional** until the project's actual free-tier quota is read in AI Studio. |
+| `BIOCOPILOT_SHARED_DAILY_REQUESTS` and the other limits | no | [Step 4](step4-limits-and-cache.md). Set below the project's verified free-tier quota: 20 requests a day for `gemini-3.8-flash` on the project used in testing, so **10** for a deployment for others ([runbook](release/v0.1.1-deployment-runbook.md)). |
 | `BIOCOPILOT_DISABLE_SHARED_GENERATION`, `BIOCOPILOT_DISABLE_ALL_GENERATION` | no | administrator switches; take effect on the next interaction |
 
 **How they are read.** Each name is looked up in the environment first, then as a
@@ -247,8 +264,8 @@ Not done in this step. Each item is for the approved deployment step.
       **no Cloud billing account linked** (Google Cloud console → Billing → the project
       shows *no billing account*). Re-check after any change to the project.
 - [ ] Read the project's **actual free-tier request quota** for the configured model in
-      AI Studio, and set `BIOCOPILOT_SHARED_DAILY_REQUESTS` **below** it. Until then, 100
-      is provisional.
+      AI Studio, and set `BIOCOPILOT_SHARED_DAILY_REQUESTS` **below** it (10 for a
+      20-requests-a-day project).
 - [ ] Create the Gemini API key in that project. Do not reuse a key from another project.
 - [ ] A Hugging Face account has accepted the EmbeddingGemma terms; create a
       **fine-grained read-only** token scoped to `google/embeddinggemma-300m`.
@@ -302,7 +319,7 @@ the app from the Community Cloud dashboard to stop it entirely.
 | *The app ran out of memory* / the app restarts during a report | the container is below ~1.7 GB available | check the resource view; Plan B is the remedy if this persists (needs approval) |
 | A report takes several minutes | expected on CPU (§4) | cached suggested questions open at once |
 | *Another report is being generated right now* | concurrency limit of 1 | wait; raise `BIOCOPILOT_MAX_CONCURRENT_GENERATIONS` only if memory allows (embedding one report added about 0.7 GB above the loaded model) |
-| Retrieval errors in the Publications tab, or *insufficient evidence* | Europe PMC slow or down, or the 60 s search deadline reached | retry later; the report states what failed |
+| *Incomplete literature coverage* warning | Europe PMC slow or down, or the 150 s search budget used up | retry later; the report states which queries failed, and it is not cached |
 | *This app's daily budget for the shared key is used up* | the app's own counter, not Google's | restarts at midnight Pacific, or with the app |
 | *Today's shared free-tier Gemini quota is used up* | the project's real daily quota | resets at midnight Pacific; personal keys still work |
 | Counters and cache reset unexpectedly | the app slept (12 h without traffic⁶), rebooted or redeployed | expected: they are in memory |
@@ -314,9 +331,10 @@ without traffic for 12 hours go to sleep"), read 2026-12-09.
 
 ## 7. Local installation and the CLI
 
-Unchanged. Without `BIOCOPILOT_HOSTED`, the app reads `data/index` from disk, search and
-index saving stay optional, the limits panel is hidden, and the key comes from the shell
-as before. `pip install -e ".[dev,app,llm,embeddings]"` and `requirements.txt` at the root
+See [install.md](install.md). Since the local-first release, a local install uses the same
+runtime retrieval by default (`BIOCOPILOT_RETRIEVAL`, `auto` keeps an existing index), and
+the shared-key budget, session allowance, report cache and terms step apply only with
+`BIOCOPILOT_HOSTED`. As at Step 5: `pip install -e ".[dev,app,llm,embeddings]"` and `requirements.txt` at the root
 are untouched; `scripts/research_report.py` and `scripts/literature_index.py` behave as
 before (tested). The one additive change to shared code: `europe_pmc.search` gained an
 optional `max_pages` cap (default: none, as before), and the embedders an optional

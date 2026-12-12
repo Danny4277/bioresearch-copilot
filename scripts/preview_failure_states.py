@@ -45,7 +45,9 @@ st.set_page_config(page_title="Failure states (review)", layout="wide")
 styles.apply()
 kind = st.query_params.get("kind", "daily")
 folder, name = CASES.get(kind, CASES["daily"])
-failure = classify(FixtureError(json.loads((FIXTURES / folder / name).read_text())), now=NOW)
+failure = classify(
+    FixtureError(json.loads((FIXTURES / folder / name).read_text(encoding="utf-8"))), now=NOW
+)
 views.header()
 st.info(
     f"**Simulated error state.** Rendered from the {folder} test fixture `{name}`, not from "

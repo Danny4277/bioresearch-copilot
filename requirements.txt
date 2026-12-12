@@ -1,3 +1,8 @@
+# Notebooks only (TPU and Colab notebooks in notebooks/): unpinned, includes the
+# single-cell stack. NOT for the app. To install the app use pyproject.toml, as described
+# in docs/install.md:   pip install -e ".[embeddings,llm,app]"
+# (app/requirements.txt is the pinned list for Streamlit Community Cloud only.)
+
 # Core
 torch
 transformers

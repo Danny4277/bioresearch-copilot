@@ -39,7 +39,7 @@ class APIError(Exception):
 
 
 def load(kind: str, name: str) -> dict:
-    return json.loads((FIXTURES / kind / name).read_text())
+    return json.loads((FIXTURES / kind / name).read_text(encoding="utf-8"))
 
 
 def from_fixture(kind: str, name: str) -> ApiFailure:

@@ -31,6 +31,24 @@ def _preds(preds: list[str]) -> str:
     return f" _(predictions: {' '.join(preds)})_" if preds else ""
 
 
+def coverage_warning(retrieval) -> str | None:
+    """The incomplete-coverage warning shown with a report, or ``None`` when coverage was
+    complete, not searched, or not recorded."""
+    if retrieval.literature_coverage != "incomplete":
+        return None
+    n, total = len(retrieval.incomplete_queries), len(retrieval.europe_pmc_queries)
+    return (
+        f"Incomplete literature coverage: {n} of {total} planned Europe PMC queries failed, "
+        "were cut short or were not run, so relevant papers may be missing from the "
+        "evidence. The report is shown, but it is not used as a shared cached answer."
+    )
+
+
+def coverage_warning_lines(retrieval) -> list[str]:
+    text = coverage_warning(retrieval)
+    return [f"> **Warning.** {text}", ""] if text else []
+
+
 def render_markdown(r: ResearchReport) -> str:
     c, p, m = r.context, r.provenance, r.model_predictions
     out = [
@@ -41,6 +59,7 @@ def render_markdown(r: ResearchReport) -> str:
         f"**Status:** {r.status} · **Evidence:** {r.evidence_sufficiency} · "
         f"**Created:** {r.created_at}",
         "",
+        *coverage_warning_lines(r.retrieval),
         "## Summary",
         "",
         r.summary,
@@ -121,6 +140,12 @@ def render_markdown(r: ResearchReport) -> str:
         ]
         if g.error:
             out.append(f"- Error: {g.error}")
+    rr = r.retrieval
+    out += ["", "## Literature retrieval", ""]
+    out.append(f"- Literature coverage: **{rr.literature_coverage or 'not recorded'}**")
+    out += [f"- Query: `{q}` ({rr.fetched.get(q, 0)} papers)" for q in rr.europe_pmc_queries]
+    out.append(f"- Index: {rr.index_size} papers, {rr.index_model_id or 'model not recorded'}")
+    out += [f"- {e}" for e in rr.errors]
     out += ["", "## References (retrieved evidence)", ""]
     out += [
         f"- [{e.evidence_id}] {format_citation(_paper(e))} (score {e.best_score:.3f})"

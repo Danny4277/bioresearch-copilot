@@ -4,7 +4,102 @@ Notable changes to BioResearch Copilot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.1] — not yet released
+
+Planned as the first public, tagged release: an early-access research preview whose public
+deployment offers the historical example only.
+
+### Local installs
+
+- Runtime literature retrieval for local installs, reusing the hosted per-report Europe PMC
+  search and in-memory EmbeddingGemma index (same four queries, bounds, timeouts and
+  retrieval record). `BIOCOPILOT_RETRIEVAL` = `runtime`, `index` or `auto` (default: an
+  existing or named index is kept, otherwise runtime), in the app and
+  `scripts/research_report.py --retrieval`. A new install needs no index; indexed
+  retrieval is unchanged for those who build one. Retrieval only: no hosted terms step,
+  wording or report cache locally.
+- `scripts/doctor.py`: offline checks of Python, platform, packages, the committed
+  prediction files, memory, disk, retrieval mode and credential presence, and optional
+  `--network` checks of Europe PMC and Hugging Face model access (a metadata request). It
+  never sends a Gemini request, never downloads the model and never prints a credential.
+- `docs/install.md`: Python 3.12, per-platform steps for macOS (Apple silicon), Linux
+  x86-64 (CPU-only PyTorch) and Windows, measured install sizes and memory, which
+  dependency file is for what, and how to give the app a key. `.env.example` now says
+  that nothing loads `.env`; `.streamlit/local-secrets.toml.example` is the local template
+  (the existing one is for hosted deployments). `requirements.txt` is labelled as the
+  notebooks' list.
+- CI: a `local-install` job installs as the guide says on clean Ubuntu and Windows runners
+  and runs the suite, the offline check and the doctor (no secrets, no model download).
+- Windows fixes found by the new CI job: the app failed to start (its process metrics
+  used the Unix-only `resource` module; Windows now uses `time.process_time` and the
+  process memory counters); reports, indexes and the manifest are read and written as
+  UTF-8 (the Windows default encoding could not write the report's minus signs);
+  provenance and reference-manifest paths use forward slashes on every platform; a
+  `.gitattributes` keeps LF line endings on checkout so the prediction files' recorded
+  checksums hold on Windows (no stored file changed); the command-line scripts replace,
+  rather than crash on, characters a legacy console cannot print. The tests' network
+  guard now allows loopback, which asyncio uses internally on Windows.
+- Hosted shared-key caps no longer apply to local installs: the daily request budget and
+  the three-report session allowance are enforced only on hosted deployments. Locally the
+  key is the researcher's own; the switches, concurrency slot, timeouts, bounded retries,
+  provider quota handling and key-source provenance are unchanged. Local live mode names
+  the key's source and says that requests may incur charges depending on the researcher's
+  own provider account (`tests/test_local_limits.py`, 18 tests).
+- Tests: `tests/test_local_runtime.py` and `tests/test_doctor.py` (52 tests).
+
+### Compliance
+
+- `TERMS_OF_USE.md` for hosted deployments: professional or academic research by adults
+  aged 18 or over; no clinical use or medical advice; no personal, patient, confidential,
+  unpublished or other sensitive input; the Gemini API's unpaid-service data use and its
+  regional restriction; the Gemma use restrictions as a provision governing use, with the
+  Gemma Terms of Use and Prohibited Use Policy linked; the status of literature content.
+- On a hosted deployment, public or private, a browser session must tick an acceptance box
+  before its first live report; the check is made on the server before any cache lookup,
+  limit, slot or request, and a new terms version asks again. Local installs are not gated.
+  The terms are readable on every page, and the About text states the audience.
+- Public launch configuration: hosted, historical example only, with both generation
+  switches on and no Gemini or Hugging Face credentials. The shared-key and personal-key
+  implementations are unchanged for private and local use. (Superseded as a release plan
+  by the local-first release; the configuration remains available and tested.)
+- `tests/test_terms.py`: the terms document, the acceptance gate in both live modes and for
+  cached reports, session and version behaviour, the ungated local install, and the public
+  example-only configuration (no request, no budget use, no model load).
+
+### Documentation
+
+- v0.1.1 pre-release review, draft release notes and deployment runbook (public
+  configuration, moving the deployment to `main`, rollback) in `docs/release/`. README,
+  limitations, licensing and data-privacy updated for the hosted app: early-access status,
+  external service dependencies, deployment limitations, the Gemini API regional
+  restriction on free-tier clients, and Gemma's Hosted Service terms. Secrets template:
+  recommended public budget of 10; the diagnostics flag marked testing-only.
+- Local-first release documentation: README rewritten for researchers installing the app
+  with their own credentials, with live Gemini results and mocked-provider results
+  labelled apart; `docs/tutorial.md` (historical example, offline check, dry run without
+  Gemini, first live report, reading a report critically) and `docs/troubleshooting.md`
+  (every app notice and setup failure); `CITATION.cff` (author provisional);
+  `SECURITY.md` (private reporting, credential handling); `CONTRIBUTING.md` updated
+  (Python 3.12, doctor, no live requests in tests, secrets.toml, licence of contributions);
+  issue templates for bug reports, scientific issues and feature requests.
+- Release notes and runbook revised for the local-first release: no public hosted app;
+  the private deployment kept for demonstrations; protecting it before the repository is
+  made public; tagging and rollback.
+- Licensing review completed: the Google APIs Terms of Service (no credentials in open
+  source, no exemption for local use, non-endorsement), local exports and the tutorial's
+  excerpts, and the dependency licences re-read from a clean install (all permissive).
+  `NOTICE` states non-affiliation. Data-privacy and hosting documents updated for local
+  installs.
+
+- Final release verification: `docs/release/v0.1.1-release-checklist.md` (verification
+  results, licensing and redistribution, credential and personal-data scan, blockers,
+  merge recommendation, public repository settings), a runbook procedure that removes the
+  hosted credentials before the repository becomes public, exact tagging steps, and
+  outlines for a project page and two articles. Terms of use §4 updated for the local-first
+  release (terms version `2026-12-11.2`, so hosted sessions accept again).
+- Consistency fixes: the macOS example-only environment is 0.44 GB in decimal units (it was
+  given in GiB); a dead Europe PMC REST link replaced; `research_report.py --index` help
+  names `BIOCOPILOT_INDEX`; the announcement draft mentions bringing your own key.
 
 ### Fixed
 
@@ -13,11 +108,21 @@ Notable changes to BioResearch Copilot. The format follows
 
 ### Added
 
+- v0.1.1 Step 6 (private deployment testing): real pipeline progress events in the
+  status box; `biocopilot.metrics` log lines and an opt-in diagnostics panel with stage
+  times, CPU use, process memory and the container's limits. Fixes from the first cloud
+  runs: Europe PMC requests time out after 30 s with one retry, within 150 s of search
+  time per report; each report records `literature_coverage` (complete, incomplete, not
+  searched) and the queries that failed, warns in the app and both exports when coverage
+  is incomplete, and is then never cached (cache version 2); every Gemini request times
+  out after 300 s, client-side timeouts are not retried, and one report's Gemini requests
+  share a 420 s deadline. The landing page no longer promises 1–2 minutes.
+
 - v0.1.1 Step 5: hosting preparation for Streamlit Community Cloud — `app/requirements.txt`
   (Python 3.12, pinned, CPU-only PyTorch through `--find-links`), a placeholder-only
   `.streamlit/secrets.toml.example`, secrets read from the environment or `st.secrets`,
   and a hosted mode that builds a per-report in-memory index from a bounded Europe PMC
-  search (25 papers and 2 pages per query, 60 s per report), forces search on and index
+  search (25 papers and 2 pages per query), forces search on and index
   saving off on the server, and loads EmbeddingGemma (batch 8) only on the first live
   report. Clear messages for missing secrets and model-access, network and memory
   failures. Measured in a clean Debian 11, 2-CPU, 2.7 GB container: about 1.7 GB peak and
@@ -81,7 +186,9 @@ Notable changes to BioResearch Copilot. The format follows
   [`docs/reproducibility.md`](docs/reproducibility.md): the stored prompt-v1 example is
   fixed, live prompt-v2 reports are not.
 
-## [0.1.0] — unreleased
+## [0.1.0] — never tagged
+
+Superseded by 0.1.1, the first tagged release; recorded here as history.
 
 The first end-to-end version: a precomputed CellGemma prediction, read against the
 published literature, presented in an app.

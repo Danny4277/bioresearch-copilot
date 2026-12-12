@@ -1,7 +1,7 @@
 """Search Europe PMC and return papers with their abstracts.
 
 Uses the public REST API (no key needed):
-https://www.ebi.ac.uk/europepmc/webservices/restfulwebservice
+https://europepmc.org/RestfulWebService
 Results are paged with ``cursorMark``; 429 and 5xx responses are retried with backoff.
 """
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 import html
 import re
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -86,17 +87,56 @@ def parse_result(r: dict[str, Any]) -> Paper:
     )
 
 
+class DeadlineReached(requests.Timeout):
+    """The caller's overall time budget ran out before or between requests."""
+
+
+class SearchIncomplete(requests.RequestException):
+    """A query failed after some pages had arrived. ``papers`` holds what arrived, so the
+    caller can keep them and still record the query as cut short."""
+
+    def __init__(self, message: str, papers: list[Paper]):
+        super().__init__(message)
+        self.papers = papers
+
+
+def _remaining(deadline: float | None, clock: Callable[[], float]) -> float | None:
+    return None if deadline is None else deadline - clock()
+
+
 def _get(
     session: requests.Session,
     params: dict[str, Any],
     timeout: float,
     retries: int,
     backoff: float,
+    *,
+    retry_timeouts: bool = False,
+    deadline: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
 ) -> dict[str, Any]:
+    """One page. Retries 429/5xx (and, with ``retry_timeouts``, a timed-out request) up to
+    ``retries`` times. With ``deadline`` (a ``clock()`` time), no request or wait runs past
+    it: each request's timeout is cut to the time left, and none starts once it is gone."""
     for attempt in range(retries + 1):
-        resp = session.get(SEARCH_URL, params=params, timeout=timeout)
+        left = _remaining(deadline, clock)
+        if left is not None and left <= 0:
+            raise DeadlineReached("search time budget used up")
+        try:
+            resp = session.get(
+                SEARCH_URL, params=params, timeout=timeout if left is None else min(timeout, left)
+            )
+        except requests.Timeout:
+            if retry_timeouts and attempt < retries:
+                continue
+            raise
         if resp.status_code in RETRY_STATUS and attempt < retries:
-            time.sleep(backoff * 2**attempt)
+            wait = backoff * 2**attempt
+            left = _remaining(deadline, clock)
+            if left is not None and wait >= left:
+                raise DeadlineReached("search time budget used up before a retry")
+            sleep(wait)
             continue
         resp.raise_for_status()
         return resp.json()
@@ -113,6 +153,9 @@ def search(
     retries: int = 3,
     backoff: float = 1.0,
     max_pages: int | None = None,
+    retry_timeouts: bool = False,
+    deadline: float | None = None,
+    clock: Callable[[], float] = time.monotonic,
 ) -> list[Paper]:
     """Return up to ``max_results`` papers matching a Europe PMC query, in relevance order.
 
@@ -121,6 +164,11 @@ def search(
     unless ``require_abstract`` is False. ``max_pages`` caps the number of result pages
     requested (default: no cap, as before), so skipping abstract-less results cannot page on
     without end.
+
+    ``retry_timeouts`` also retries a timed-out request (within ``retries``). ``deadline``
+    (a ``clock()`` time) bounds every request, page and retry of this query; past it the
+    search stops. A failure after some pages arrived raises :class:`SearchIncomplete` with
+    those papers; a failure before any arrived raises the original error.
     """
     if max_results <= 0:
         return []
@@ -141,7 +189,23 @@ def search(
                 "pageSize": min(MAX_PAGE_SIZE, max(25, max_results)),
                 "cursorMark": cursor,
             }
-            data = _get(session, params, timeout, retries, backoff)
+            try:
+                data = _get(
+                    session,
+                    params,
+                    timeout,
+                    retries,
+                    backoff,
+                    retry_timeouts=retry_timeouts,
+                    deadline=deadline,
+                    clock=clock,
+                )
+            except (requests.RequestException, ValueError) as e:
+                if papers:
+                    raise SearchIncomplete(
+                        f"stopped after {len(papers)} papers: {type(e).__name__}: {e}", papers
+                    ) from e
+                raise
             results = (data.get("resultList") or {}).get("result") or []
             for r in results:
                 paper = parse_result(r)

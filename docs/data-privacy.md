@@ -7,7 +7,7 @@ API. The offline historical example sends nothing anywhere.
 
 | Destination | What is sent | When |
 |---|---|---|
-| Europe PMC (`ebi.ac.uk`) | Four generated search queries: the perturbation target, cell line, knockdown terms and the predicted gene symbols. Your question text is **not** sent. | Each live report, unless "Search Europe PMC for new papers" is off |
+| Europe PMC (`ebi.ac.uk`) | Four generated search queries: the perturbation target, cell line, knockdown terms and the predicted gene symbols. Your question text is **not** sent. | Each live report (always with runtime retrieval, the default; with an index on disk, unless "Search Europe PMC for new papers" is off) |
 | Gemini API (Google) | **Your question, verbatim**; the experimental context (cell line, perturbation, dataset, notes); the 25 ranked signed gene tokens and their ranks; and the top-ranked retrieved abstracts (up to `k`, truncated to 3,000 characters each) | Once per report, when you press Generate |
 | Hugging Face | A model download on first use of EmbeddingGemma, and your HF credentials for the gated repository | First run only |
 
@@ -67,7 +67,31 @@ Search and Maps grounding. That page does not say whether the 55 days applies to
 use, and it is not reconciled with the paid tier's "limited period of time".
 
 **Regional note.** The terms state that in the EEA, Switzerland and the UK the paid-tier
-data-use terms apply to all services, including free ones.
+data-use terms apply to all services, including free ones. Separately, under *Use
+Restrictions* (re-read 2026-12-11): "You may use only Paid Services when making API Clients
+available to users in the European Economic Area, Switzerland, or the United Kingdom." The
+shared key is free-tier, and the app cannot tell where a visitor is, so **the public v0.1.1
+deployment offers no live reports at all**, with either key: personal keys are not assumed
+to exempt the hosted app from this restriction. Live reports remain for private hosted
+deployments, offered only to people for whom that use is permitted, and for local installs.
+
+**Local installs.** When you run the app on your own computer with your own key, you are
+the one using the Gemini API, under your own agreement with Google (the Gemini API
+Additional Terms and the Google APIs Terms of Service, which apply alongside them).
+**Neither the project's open-source licence nor the use of your own key exempts any use
+from Google's terms**, including the regional restriction above, the age and
+professional-use conditions, and the prohibition on clinical use. Whether unpaid (free
+tier) use is appropriate for you depends on where you are, whether you make the app
+available to anyone else, and what you send: read the terms for your own situation. If you
+run the app for other people, you are operating an API client for them, with the
+obligations that brings (for example a privacy notice, and requiring your users to comply
+with the terms). The Google APIs Terms of Service also forbid using the APIs to transmit
+protected health information without Google's written consent; the app is not for patient
+data in any case.
+The same terms say the Gemini API is for developers building "for professional or business
+purposes, not for consumer use", that users must be 18 or older, and that it may not be used
+in clinical practice or to give medical advice; the app's
+[terms of use](../TERMS_OF_USE.md) restate these for its users.
 
 ### What this means in practice
 
@@ -91,7 +115,10 @@ public REST API, which Europe PMC provides for automated access
 - `scripts/research_report.py` writes reports to `data/reports/`, which is git-ignored.
 - Saving newly retrieved papers into `data/index` is **off by default** in the app and
   also git-ignored.
-- **Cached reports are shared between visitors**, but only for the four predefined
+- **Local installs cache nothing.** The shared report cache below exists only on hosted
+  deployments; on your own computer each report lives in your browser session (or in
+  `data/reports/` from the command line) and nowhere else.
+- **Cached reports are shared between visitors** on a hosted deployment, but only for the four predefined
   suggested questions asked with the default settings on the hosted shared key, and only
   when the report completed and passed validation. Your own questions, edited suggestions
   and anything generated with a personal key are never cached. The cache is in memory,
