@@ -35,14 +35,16 @@ guarantees: sizes change with dependency versions.
 | --- | --- | --- |
 | Install time, macOS arm64 (no pip cache, fast connection) | 16 s | 55 s |
 | Virtual environment, macOS arm64 | 0.41 GB | 1.5 GB |
-| Virtual environment, Linux x86-64 (CPU PyTorch) | — | see note ¹ |
-| Virtual environment, Windows x86-64 | — | see note ¹ |
+| Virtual environment, Linux x86-64 (CPU PyTorch, Python 3.12.16) ¹ | — | 1.85 GB |
+| Virtual environment, Windows x86-64 (Python 3.12.10) ¹ | — | 1.45 GB |
 | EmbeddingGemma download (Hugging Face cache, once) | none | 1.26 GB |
 | Repository clone (with history) | 22 MB | 22 MB |
 | Peak memory of one report, command line, macOS arm64 | — | 1.07 GB |
 | Peak memory of one report, Streamlit app, Linux container (2 CPUs) ² | — | 1.78 GB |
 
-¹ Printed by the `local-install` CI job ("Measure the environment"); see the latest run.
+¹ Clean installs on GitHub-hosted runners (the `local-install` CI job, which prints the
+size on every run); both installed `torch 2.15.0+cpu`. The full suite (473 tests), the
+offline check and `scripts/doctor.py` passed on both.
 
 ² From deployment testing of the hosted app, which uses the same runtime retrieval and
 embedding batch size (docs/step6-deployment-testing.md).
