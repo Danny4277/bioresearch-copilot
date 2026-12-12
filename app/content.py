@@ -99,8 +99,9 @@ MODE_CARDS = (
             "instead. `python scripts/doctor.py` and the sidebar report anything missing."
         ),
         cost=(
-            "One Gemini request per report. A report can take several minutes, depending "
-            "on how quickly Gemini responds."
+            "One Gemini request per report, on your own Google project's quota; depending "
+            "on its billing setup, requests may incur charges. A report can take several "
+            "minutes, depending on Europe PMC and Gemini."
         ),
         body=(
             "Ask your own question about the same precomputed prediction. The question "

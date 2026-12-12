@@ -39,6 +39,12 @@ deployment offers the historical example only.
   checksums hold on Windows (no stored file changed); the command-line scripts replace,
   rather than crash on, characters a legacy console cannot print. The tests' network
   guard now allows loopback, which asyncio uses internally on Windows.
+- Hosted shared-key caps no longer apply to local installs: the daily request budget and
+  the three-report session allowance are enforced only on hosted deployments. Locally the
+  key is the researcher's own; the switches, concurrency slot, timeouts, bounded retries,
+  provider quota handling and key-source provenance are unchanged. Local live mode names
+  the key's source and says that requests may incur charges depending on the researcher's
+  own provider account (`tests/test_local_limits.py`, 18 tests).
 - Tests: `tests/test_local_runtime.py` and `tests/test_doctor.py` (52 tests).
 
 ### Compliance

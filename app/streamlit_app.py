@@ -146,7 +146,11 @@ with st.sidebar:
     st.markdown("**Live setup**")
     st.caption(f"LLM: {status.provider} · `{status.model}`")
     if status.provider == "gemini":
-        st.caption(f"Server API key: {'detected' if status.key_present else 'not found'}")
+        found = "detected" if status.key_present else "not found"
+        if HOSTED:
+            st.caption(f"Server API key (shared): {found}")
+        else:
+            st.caption(f"{access.LOCAL_KEY_SOURCE}: {found}")
     st.caption(f"Personal key: {'set for this session' if state.personal_key else 'not set'}")
     if HOSTED:
         st.caption(
@@ -295,15 +299,21 @@ def serve_cached(identity: limits.CacheIdentity | None, key: str) -> bool:
 
 def personal_blocker() -> access.Notice | None:
     """The only app limit on a personal key besides the shared concurrency slot."""
-    return access.hosting_notice("all_disabled") if all_off() else None
+    return access.hosting_notice("all_disabled", hosted=HOSTED) if all_off() else None
 
 
 def shared_blocker() -> access.Notice | None:
-    """This app's own limits on the shared key, checked before anything is sent."""
+    """This app's own limits on the server's key, checked before anything is sent.
+
+    The administrator switches apply everywhere. The daily budget and the per-session
+    allowance protect a hosted deployment's shared key; on a local install the key is the
+    researcher's own and only their provider's quota applies."""
     if all_off():
-        return access.hosting_notice("all_disabled")
+        return access.hosting_notice("all_disabled", hosted=HOSTED)
     if shared_off():
-        return access.hosting_notice("kill_switch")
+        return access.hosting_notice("kill_switch", hosted=HOSTED)
+    if not HOSTED:
+        return None
     if hosting.budget.remaining <= 0:
         return access.hosting_notice(
             "budget",
@@ -359,17 +369,19 @@ def generate(
         return
     with hosting.gate.slot() as got:
         if not got:
-            views.failure_panel(access.hosting_notice("busy"), HOSTED, switch_mode, gen_mode)
+            views.failure_panel(
+                access.hosting_notice("busy", hosted=HOSTED), HOSTED, switch_mode, gen_mode
+            )
             return
         if use_cache and serve_cached(identity, key):  # filled by another visitor meanwhile
             return
-        if not personal:
+        if not personal and HOSTED:  # the per-session allowance is a hosted limit
             state.shared_reports_used += 1
         state.served.pop(key, None)  # a fresh report replaces a cached one on show
         if personal:
             guard = hosting.personal_attempt_guard(all_off)
         else:
-            guard = hosting.shared_attempt_guard(shared_off, all_off)
+            guard = hosting.shared_attempt_guard(shared_off, all_off, count_budget=HOSTED)
         secret = state.personal_key.reveal() if personal else None
         opened: list = []  # this call's personal provider, local to this call only
         try:
@@ -539,6 +551,7 @@ def failure_notice(record: access.FailureRecord, personal: bool) -> access.Notic
             limit=CFG.shared_daily_requests,
             resets_at=hosting.budget.resets_at(),
             browser_tz=browser_timezone(),
+            hosted=HOSTED,
         )
     return access.quota_notice(
         record.failure,
@@ -625,6 +638,8 @@ else:
     blocked = paused or blocker is not None
     if terms.required(HOSTED) and ready and not blocked:
         views.terms_acceptance(state)
+    if not HOSTED and not personal:
+        st.info(access.LOCAL_USAGE_NOTE, icon=":material/account_balance_wallet:")
     st.caption(content.DO_NOT_SUBMIT)
     st.markdown("**Suggested questions**")
     st.caption("These fill in the box below. Nothing is sent until you press Generate report.")

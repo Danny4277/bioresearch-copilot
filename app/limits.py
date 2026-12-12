@@ -497,11 +497,15 @@ class Hosting:
         self,
         shared_off: Callable[[], bool],
         all_off: Callable[[], bool] = lambda: False,
+        count_budget: bool = True,
     ) -> Callable[[], None]:
-        """Called before **every** outbound shared-key attempt, retries included.
+        """Called before **every** outbound attempt with the server's key, retries included.
 
-        Checks both administrator switches, then atomically reserves one request from the
-        daily budget; raises ``HostingLimit`` instead of letting the attempt go out.
+        Checks both administrator switches, then, on a hosted deployment, atomically
+        reserves one request from the daily budget; raises ``HostingLimit`` instead of
+        letting the attempt go out. ``count_budget=False`` is a local install: the key is
+        the researcher's own, so this app's shared-key budget does not apply (the switches
+        still do, and the provider's own quota answers are still handled).
         """
 
         def guard() -> None:
@@ -509,7 +513,7 @@ class Hosting:
                 raise HostingLimit("all_disabled")
             if shared_off():
                 raise HostingLimit("kill_switch")
-            if not self.budget.reserve():
+            if count_budget and not self.budget.reserve():
                 raise HostingLimit("budget")
 
         return guard

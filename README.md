@@ -6,7 +6,7 @@
   <img alt="version" src="https://img.shields.io/badge/version-v0.1.1-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.10%2B-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
-  <img alt="tests" src="https://img.shields.io/badge/tests-473%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="tests" src="https://img.shields.io/badge/tests-490%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="status" src="https://img.shields.io/badge/status-early--access%20research%20preview-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
 </p>
 

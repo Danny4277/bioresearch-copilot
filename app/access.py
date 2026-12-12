@@ -227,6 +227,17 @@ hf auth login                            # accept embeddinggemma-300m's terms fi
 export GEMINI_API_KEY=...                # or .streamlit/secrets.toml, or Personal API key mode
 python scripts/doctor.py --network       # checks the setup; sends no Gemini request
 streamlit run app/streamlit_app.py       # each report searches Europe PMC; no index needed"""
+#: Live mode on a local install: whose key it is, what limits apply, and that costs are the
+#: researcher's. Each sentence is a test assertion.
+LOCAL_KEY_SOURCE = "Your API key (environment or .streamlit/secrets.toml)"
+LOCAL_USAGE_NOTE = (
+    "**Your own key.** On this local install, live reports use your own Gemini API key "
+    "and count against your own Google project's quota; this app sets no daily or "
+    "per-session cap of its own. Depending on how your project is set up, for example "
+    "with billing enabled, your requests may incur charges: check your account in Google "
+    "AI Studio. Requests are still sent one report at a time, with timeouts and bounded "
+    "retries."
+)
 LOCAL_KEY_NOTE = (
     "Create a key in Google AI Studio, under your own agreement with Google; check that you "
     "are eligible to use the Gemini API where you are. Keep it in your shell environment or "
@@ -476,11 +487,17 @@ def hosting_notice(
     limit: int | None = None,
     resets_at: datetime | None = None,
     browser_tz: str | None = None,
+    hosted: bool = True,
 ) -> Notice:
-    """A refusal by this app's limits. Reasons: ``busy``, ``budget``, ``session``,
+    """A refusal by this app's limits. ``hosted=False`` words it for a local install, where
+    the switches are the researcher's own settings and there is no shared capacity.
+
+    Reasons: ``busy``, ``budget``, ``session``,
     ``kill_switch`` (shared generation off), ``all_disabled`` (all fresh generation off),
     ``too_long``. Only ``budget`` has a reset time: it is this app's own
     counter, which restarts at midnight Pacific, so the time is known rather than guessed."""
+    if not hosted and reason in LOCAL_NOTICES:
+        return LOCAL_NOTICES[reason]
     if reason == "busy":
         return Notice(
             kind="hosting_busy",
@@ -555,6 +572,41 @@ def hosting_notice(
         )
     raise ValueError(f"unknown hosting limit {reason!r}")
 
+
+LOCAL_NOT_GEMINI = "This is a setting of this install, not a Gemini quota."
+#: The same refusals on a local install. The budget and session allowance never apply there.
+LOCAL_NOTICES = {
+    "busy": Notice(
+        kind="hosting_busy",
+        severity="warning",
+        title="Another report is being generated right now",
+        body=(
+            "The app generates one report at a time. Wait for the other one to finish; "
+            f"nothing was sent. {LOCAL_NOT_GEMINI}"
+        ),
+    ),
+    "kill_switch": Notice(
+        kind="hosting_kill_switch",
+        severity="warning",
+        title="Live reports with the configured key are switched off",
+        body=(
+            "BIOCOPILOT_DISABLE_SHARED_GENERATION is set for this install, so the key in the "
+            "environment or .streamlit/secrets.toml is not used. Unset it and reload to "
+            "resume. The historical example and Personal API key mode still work. "
+            f"{LOCAL_NOT_GEMINI}"
+        ),
+    ),
+    "all_disabled": Notice(
+        kind="hosting_all_disabled",
+        severity="warning",
+        title="New reports are switched off",
+        body=(
+            "BIOCOPILOT_DISABLE_ALL_GENERATION is set for this install, so no new report is "
+            "generated with any key. Unset it and reload to resume. The historical example "
+            f"still works. {LOCAL_NOT_GEMINI}"
+        ),
+    ),
+}
 
 NO_FALLBACK = "The shared key was not used instead."
 

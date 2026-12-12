@@ -28,13 +28,20 @@ substitutes for it.
 | Limit | Initial value | Setting | Scope |
 | --- | --- | --- | --- |
 | Fresh report generations running at once | **1** | `BIOCOPILOT_MAX_CONCURRENT_GENERATIONS` (1–8) | process, both key types |
-| Shared-key Gemini requests per Pacific day, **retries included** | **100** (provisional) | `BIOCOPILOT_SHARED_DAILY_REQUESTS` | process, shared key only |
-| Fresh shared-key reports per browser session | **3** | `BIOCOPILOT_SESSION_SHARED_REPORTS` | session, shared key only |
+| Shared-key Gemini requests per Pacific day, **retries included** | **100** (provisional) | `BIOCOPILOT_SHARED_DAILY_REQUESTS` | process, shared key only; **hosted deployments only** |
+| Fresh shared-key reports per browser session | **3** | `BIOCOPILOT_SESSION_SHARED_REPORTS` | session, shared key only; **hosted deployments only** |
 | Question length | **2,000** characters | `BIOCOPILOT_MAX_QUESTION_CHARS` | every request |
 | Output tokens | **8,192** | `BIOCOPILOT_MAX_OUTPUT_TOKENS` (4,096–32,768) | every request |
 | Shared-generation switch | off | `BIOCOPILOT_DISABLE_SHARED_GENERATION=1`, in the environment or Streamlit secrets | fresh shared-key reports |
 | All-generation switch | off | `BIOCOPILOT_DISABLE_ALL_GENERATION=1`, in the environment or Streamlit secrets | every fresh report, shared and personal |
 | Cached reports | **20**, **24 h** TTL | `BIOCOPILOT_CACHE_MAX_REPORTS`, `BIOCOPILOT_CACHE_TTL_HOURS` | process |
+
+**Local installs (v0.1.1 local-first release).** The daily budget and the per-session
+allowance apply only when `BIOCOPILOT_HOSTED` is on. On a local install the key in the
+environment or `.streamlit/secrets.toml` is the researcher's own, so only their provider's
+quota applies; the concurrency slot, question length, output tokens, both switches,
+provider quota handling and attempt accounting apply everywhere
+(`tests/test_local_limits.py`).
 
 An unparsable or out-of-range setting falls back to the default, never to something looser.
 The daily budget of 100 is **provisional**: our own placeholder, not a statement of Google's

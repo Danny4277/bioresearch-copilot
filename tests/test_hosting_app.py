@@ -121,8 +121,9 @@ def test_the_slot_is_always_released(google, monkeypatch, outcome):
         hosting_ = hosting()
         guard = hosting_.shared_attempt_guard
 
-        def switched_on(shared_off, all_off=lambda: False):
-            return guard(lambda: True, all_off)
+        def switched_on(shared_off, all_off=lambda: False, count_budget=True):
+            assert count_budget  # hosted: the daily budget is charged
+            return guard(lambda: True, all_off, count_budget)
 
         monkeypatch.setattr(hosting_, "shared_attempt_guard", switched_on)
     ask(alice)

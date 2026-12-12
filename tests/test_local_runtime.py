@@ -186,10 +186,9 @@ def test_a_local_runtime_report_reuses_the_hosted_retrieval_and_nothing_hosted(
     assert report.generation.settings["key_source"] == "local_environment"
     assert report.validation is not None
 
-    # Nothing hosted happened, and nothing was written. The app's own request counter
-    # moves exactly as it does for an index install (one mock request); see
-    # test_runtime_and_index_retrieval_count_requests_alike.
-    assert resources.hosting().budget.used == budget_before + 1
+    # Nothing hosted happened, and nothing was written: no hosted budget is charged
+    # locally (see test_runtime_and_index_retrieval_count_requests_alike).
+    assert resources.hosting().budget.used == budget_before
     assert len(resources.hosting().cache) == 0
     assert not index.exists()
 
@@ -240,7 +239,7 @@ def test_runtime_and_index_retrieval_count_requests_alike(local_runtime, monkeyp
             widget(at, "toggle", "fetch").set_value(False).run()
         _one_report(at)
         used[mode] = (resources.hosting().budget.used, len(resources.hosting().cache))
-    assert used["runtime"] == used["index"] == (1, 0)
+    assert used["runtime"] == used["index"] == (0, 0)  # local: no hosted budget, no cache
 
 
 # ----------------------------------------------------------------------------- the CLI
