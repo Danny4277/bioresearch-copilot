@@ -4,6 +4,11 @@ Copyright 2026 the BioResearch Copilot authors
 This product includes software and data developed by third parties. The notices
 below are required attributions; the full review is in docs/licensing.md.
 
+BioResearch Copilot is an independent research project. It is not affiliated with,
+sponsored by or endorsed by Google, EMBL-EBI (Europe PMC) or Hugging Face. Gemini,
+Gemma, CellGemma and EmbeddingGemma are names of Google products, used here only to
+say what the software uses.
+
 -------------------------------------------------------------------------------
 1. CellGemma model repository (Apache License 2.0)
 -------------------------------------------------------------------------------

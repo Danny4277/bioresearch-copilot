@@ -8,6 +8,20 @@ contains, what hosted mode enforces, how secrets are configured, what it costs i
 and time, the deployment checklist, and troubleshooting. **The app has not been deployed**;
 deploying is a separate, approved step.
 
+> **Status (2026-12-11).** The app was later deployed privately for testing
+> ([step6-deployment-testing.md](step6-deployment-testing.md)), and v0.1.1 is released
+> local-first: researchers install it themselves ([install.md](install.md)), and the
+> private deployment is kept for demonstrations. There is no public deployment.
+>
+> **Deploying it for other people.** Whoever deploys the app for others operates a Gemma
+> "Hosted Service" (EmbeddingGemma runs on the server) and a Gemini API client, under their
+> own agreements with Google. `BIOCOPILOT_HOSTED=1` switches on what this project provides
+> for that: the [terms of use](../TERMS_OF_USE.md) with the Gemma use restrictions,
+> accepted before the first live report in each session; the shared-key budget, session
+> allowance and report cache; and the hosted wording. Read
+> [licensing.md](licensing.md) and [data-privacy.md](data-privacy.md) first, including the
+> Gemini API's regional restriction on unpaid services.
+
 Plan A from the [hosting plan](hosting-plan-v0.1.1.md) is unchanged: CPU EmbeddingGemma for
 retrieval, the precomputed CellGemma prediction, Gemini free tier for synthesis, prompt
 `research-report-v2` and the validation as they are. No Gemini embeddings, no BM25, no
@@ -110,7 +124,7 @@ repository. Template: [`.streamlit/secrets.toml.example`](../.streamlit/secrets.
 | `BIOCOPILOT_HOSTED` | yes | `"1"`: hosted mode |
 | `GEMINI_API_KEY` | for shared-key reports | from the **dedicated free-tier project with no billing account linked** |
 | `HF_TOKEN` | for any live report | a **fine-grained, read-only** Hugging Face token for an account that has accepted the EmbeddingGemma terms, scoped to `google/embeddinggemma-300m` |
-| `BIOCOPILOT_SHARED_DAILY_REQUESTS` and the other limits | no | [Step 4](step4-limits-and-cache.md). Set below the project's verified free-tier quota: 20 requests a day for `gemini-3.8-flash` on the project used in testing, so **10** for a public deployment ([runbook](release/v0.1.1-deployment-runbook.md)). |
+| `BIOCOPILOT_SHARED_DAILY_REQUESTS` and the other limits | no | [Step 4](step4-limits-and-cache.md). Set below the project's verified free-tier quota: 20 requests a day for `gemini-3.8-flash` on the project used in testing, so **10** for a deployment for others ([runbook](release/v0.1.1-deployment-runbook.md)). |
 | `BIOCOPILOT_DISABLE_SHARED_GENERATION`, `BIOCOPILOT_DISABLE_ALL_GENERATION` | no | administrator switches; take effect on the next interaction |
 
 **How they are read.** Each name is looked up in the environment first, then as a
@@ -317,9 +331,10 @@ without traffic for 12 hours go to sleep"), read 2026-12-09.
 
 ## 7. Local installation and the CLI
 
-Unchanged. Without `BIOCOPILOT_HOSTED`, the app reads `data/index` from disk, search and
-index saving stay optional, the limits panel is hidden, and the key comes from the shell
-as before. `pip install -e ".[dev,app,llm,embeddings]"` and `requirements.txt` at the root
+See [install.md](install.md). Since the local-first release, a local install uses the same
+runtime retrieval by default (`BIOCOPILOT_RETRIEVAL`, `auto` keeps an existing index), and
+the shared-key budget, session allowance, report cache and terms step apply only with
+`BIOCOPILOT_HOSTED`. As at Step 5: `pip install -e ".[dev,app,llm,embeddings]"` and `requirements.txt` at the root
 are untouched; `scripts/research_report.py` and `scripts/literature_index.py` behave as
 before (tested). The one additive change to shared code: `europe_pmc.search` gained an
 optional `max_pages` cap (default: none, as before), and the embedders an optional

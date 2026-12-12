@@ -1,0 +1,27 @@
+# Citation metadata (Citation File Format 1.2.0). GitHub shows it as "Cite this repository".
+# Provisional: the author entry and the release date are to be confirmed at release.
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "BioResearch Copilot: literature-grounded interpretation of CellGemma perturbation predictions"
+abstract: >-
+  Open-source research software that interprets a precomputed CellGemma single-cell
+  perturbation prediction (MYC CRISPRi knockdown in K562 cells) against the published
+  literature. It retrieves candidate papers from Europe PMC, ranks them locally with
+  EmbeddingGemma, asks Gemini for a structured report, and validates every citation,
+  quotation and gene reference before display. It is a research aid, not a clinical tool.
+authors:
+  - given-names: Daniel
+    family-names: Hernandez
+version: 0.1.1
+license: Apache-2.0
+repository-code: "https://github.com/Danny4277/bioresearch-copilot"
+keywords:
+  - single-cell
+  - perturbation prediction
+  - CRISPRi
+  - CellGemma
+  - literature retrieval
+  - retrieval-augmented generation
+  - Europe PMC
+  - research software

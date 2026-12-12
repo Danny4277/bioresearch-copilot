@@ -1,0 +1,43 @@
+name: Scientific issue
+description: A report, label, caveat or sentence in the app that misstates or overstates the evidence.
+labels: [science]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Scientific accuracy is the project's first rule: a misleading label or sentence is a bug.
+        **Do not paste full abstracts** (they belong to their publishers); a citation and a short quotation are enough.
+        Never paste an API key or token.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong
+      description: The claim, label or text, where it appears, and why it is wrong or overstated.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Papers (DOI or PMID), a short quotation, or reasoning that shows the problem.
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of problem
+      options:
+        - Evidence label (supports / contradicts / contextual / inconclusive)
+        - Excerpt quoted out of context
+        - Prediction or gene direction misread
+        - Missing or weak caveat
+        - Interface or documentation wording
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: provenance
+    attributes:
+      label: Report provenance
+      description: From the Provenance tab or an export, if a generated report is involved (historical example or your own).
+      render: text

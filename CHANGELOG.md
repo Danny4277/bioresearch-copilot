@@ -60,7 +60,8 @@ deployment offers the historical example only.
   The terms are readable on every page, and the About text states the audience.
 - Public launch configuration: hosted, historical example only, with both generation
   switches on and no Gemini or Hugging Face credentials. The shared-key and personal-key
-  implementations are unchanged for private and local use.
+  implementations are unchanged for private and local use. (Superseded as a release plan
+  by the local-first release; the configuration remains available and tested.)
 - `tests/test_terms.py`: the terms document, the acceptance gate in both live modes and for
   cached reports, session and version behaviour, the ungated local install, and the public
   example-only configuration (no request, no budget use, no model load).
@@ -73,6 +74,22 @@ deployment offers the historical example only.
   external service dependencies, deployment limitations, the Gemini API regional
   restriction on free-tier clients, and Gemma's Hosted Service terms. Secrets template:
   recommended public budget of 10; the diagnostics flag marked testing-only.
+- Local-first release documentation: README rewritten for researchers installing the app
+  with their own credentials, with live Gemini results and mocked-provider results
+  labelled apart; `docs/tutorial.md` (historical example, offline check, dry run without
+  Gemini, first live report, reading a report critically) and `docs/troubleshooting.md`
+  (every app notice and setup failure); `CITATION.cff` (author provisional);
+  `SECURITY.md` (private reporting, credential handling); `CONTRIBUTING.md` updated
+  (Python 3.12, doctor, no live requests in tests, secrets.toml, licence of contributions);
+  issue templates for bug reports, scientific issues and feature requests.
+- Release notes and runbook revised for the local-first release: no public hosted app;
+  the private deployment kept for demonstrations; protecting it before the repository is
+  made public; tagging and rollback.
+- Licensing review completed: the Google APIs Terms of Service (no credentials in open
+  source, no exemption for local use, non-endorsement), local exports and the tutorial's
+  excerpts, and the dependency licences re-read from a clean install (all permissive).
+  `NOTICE` states non-affiliation. Data-privacy and hosting documents updated for local
+  installs.
 
 ### Fixed
 

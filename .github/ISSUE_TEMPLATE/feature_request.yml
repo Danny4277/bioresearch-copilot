@@ -1,0 +1,24 @@
+name: Feature request
+description: Propose a change or an addition.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The project is deliberately narrow: one precomputed CellGemma prediction, Europe PMC
+        abstracts and validated reports, for research use. Proposals that widen it are welcome
+        as discussions before any code.
+  - type: textarea
+    id: need
+    attributes:
+      label: The research need
+      description: What you are trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you would change. Note any effect on validation, privacy, cost or the terms of the services the app uses.
+    validations:
+      required: true

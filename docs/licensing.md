@@ -1,6 +1,8 @@
 # Licences, third-party terms and what this repository redistributes
 
-Reviewed on 2026-12-05 for the v0.1.0 release. Each claim below names the page it came
+Reviewed on 2026-12-05 for the v0.1.0 release and updated on 2026-12-11 for the local-first
+v0.1.1 release (researchers install and run the app with their own credentials; a private
+hosted deployment is kept for demonstrations). Each claim below names the page it came
 from. This is a record of what those pages say, not legal advice.
 
 ## This project
@@ -58,9 +60,18 @@ Europe PMC bulk content.
   links the Gemma Terms of Use with their date and gives notice that EmbeddingGemma is
   provided under them. Each browser session on a hosted deployment must tick an acceptance
   box before its first live report, checked on the server (`app/terms.py`,
-  `tests/test_terms.py`); the terms are readable on every page. The public deployment
-  offers the historical example only and never loads EmbeddingGemma, so in practice the
-  Gemma conditions bite on private hosted deployments with live reports.
+  `tests/test_terms.py`); the terms are readable on every page. The example-only public configuration (prepared
+  and tested, not deployed: the release is local-first) never loads EmbeddingGemma, so in
+  practice the Gemma conditions bite on hosted deployments with live reports.
+- **Local installs.** A researcher who installs the app downloads EmbeddingGemma
+  themselves, from Hugging Face, after accepting the Gemma Terms with their own account,
+  and runs it on their own computer for their own research. The repository distributes
+  neither the weights nor a hosted service, so the distribution conditions are not
+  triggered by publishing it; the researcher's use is governed directly by the Gemma Terms
+  they accepted, including the Prohibited Use Policy. Someone who deploys the app for other
+  people becomes the operator of a Hosted Service and takes on section 3.1 themselves;
+  `TERMS_OF_USE.md` and its acceptance step (switched on by `BIOCOPILOT_HOSTED`) are the
+  mechanism this project provides for that, and `docs/hosting.md` says so.
 - **Open points.** Section 3.1 asks for "a copy of this Agreement" to be given to third-party
   recipients and does not say whether a link suffices or whether hosted-service users are
   recipients; the terms link the official text rather than reproducing Google's documents.
@@ -70,9 +81,32 @@ Europe PMC bulk content.
 
 ### Gemini API
 
-- Reports are generated through the `google-genai` SDK against the Gemini API. Use is
-  governed by Google's API terms, which the user accepts when they obtain their own API
-  key. The project ships no key and makes no call without one.
+Reports are generated through the `google-genai` SDK against the Gemini API. Two documents
+govern that use: the **Google APIs Terms of Service** (<https://developers.google.com/terms>,
+last modified 9 November 2021, read 2026-12-11) and the **Gemini API Additional Terms of
+Service** (<https://aistudio.google.com/docs/terms>, effective 23 March 2026), which control
+where the two conflict. Whoever holds the key accepts them when they create it. The project
+ships no key and makes no call without one.
+
+What the Google APIs Terms of Service mean for this project:
+
+| Section | What it says | How the project stands |
+| --- | --- | --- |
+| 4(b) Confidential matters | "Developer credentials may not be embedded in open source projects." | No key or token has ever been committed (history scanned for key and token patterns; only fabricated test keys exist). Secrets are read from the environment or the git-ignored `.streamlit/secrets.toml`; `scripts/doctor.py` fails if that file is not git-ignored. |
+| 4(a) Prohibitions | No API client "that functions substantially the same as the APIs" offered to third parties; no use where failure could cause death or injury; no transmission of HIPAA-protected health information without written consent | The app is a specialised literature-interpretation pipeline, not a general Gemini front end. It is for research, never clinical use, and asks users not to submit patient data (`TERMS_OF_USE.md`, `docs/data-privacy.md`). |
+| 1(a), 2(a) Acceptance, end users | Users must be of legal age to contract; an operator requires end users to comply with the terms | Each local researcher contracts with Google directly. Hosted deployments require acceptance of terms that restate the age, professional-use and clinical restrictions. |
+| 3(d) User privacy | An operator provides a privacy policy describing what it collects and shares | `docs/data-privacy.md` describes it for hosted deployments; a researcher who deploys the app for others is responsible for their own notice. |
+| 5(e) Content | Content returned from the APIs may not be redistributed unless permitted by its owner or by law | For generated text the Additional Terms control: Google does not claim ownership of generated content, and the user is responsible for its use. Third-party content (abstracts) is handled below. |
+| 6(c) Publicity | No statement suggesting partnership with, sponsorship by or endorsement by Google without written approval | The README and NOTICE state that the project is independent and not endorsed by Google; Google products are named only to say what the software uses. |
+| 9 Liability | The APIs are provided "as is" | Restated in `TERMS_OF_USE.md` and the limitations. |
+
+**No exemption is claimed.** The Additional Terms' restrictions (paid services only when
+making API clients available to users in the EEA, Switzerland or the UK; users aged 18 or
+over; professional or business use; no clinical practice or medical advice) apply to
+whoever operates the client. Open-source distribution does not change that, and nor does a
+researcher's use of their own key: each researcher decides, under their own agreement,
+whether their use is permitted. `docs/install.md` and `docs/data-privacy.md` say this where
+the key is set up.
 
 ## Literature content (Europe PMC)
 
@@ -125,9 +159,19 @@ as a grant to redistribute abstracts.**
 | Screenshots and demo recording | titles, authors, links and the same one-sentence excerpts (checked visually) | low risk |
 | Tests | synthetic abstracts written for the tests | clear |
 | **Hosted live reports and their exports** | full abstracts, to the visitor who asked and, through the cache, to later visitors of the same suggested question | **unresolved for public use**; see below |
+| Local live reports and their exports | full abstracts, on the researcher's own computer only; nothing is cached or shared | researcher's own research use; republication needs per-article clearance (see below) |
+| Tutorial and walkthroughs (`docs/tutorial.md`) | the historical example (no abstracts) and offline mock runs on fabricated papers; live steps are described, not reproduced | clear |
 
-**Public deployment.** The v0.1.1 public configuration offers the historical example only, so
-no full abstract is served or exported publicly; only the short excerpts above are.
+**Public deployment.** There is none: v0.1.1 is released as software to install, and the
+hosted app is private. The example-only public configuration, if it were ever deployed,
+serves no full abstract; only the short excerpts above.
+
+**Local installs.** A researcher's own live reports carry the abstracts Europe PMC returned
+for their question, on their own computer, in their browser session and in any export they
+download. That is retrieval through the REST API for the researcher's own research, the use
+the service exists for. Republishing an export that contains full abstracts is a further
+use the researcher would need to clear article by article; `docs/tutorial.md` and the
+README say so, and every committed example in this repository has its abstracts removed.
 
 **Private hosted use.** Full abstracts are shown and exported to the people the owner admits,
 for checking a report against its sources. Whether serving them to invited users, and
@@ -268,8 +312,14 @@ committed example at the cost of making it less useful.
 | Publication excerpts (no full abstracts) | Low risk |
 | Notebook adapted from Google's | Resolved — attribution and modification list in the notebook and `NOTICE` |
 | `control_expr.npy`, `k562_baseline.npy`, `genes.npy` | Resolved — Apache-2.0 upstream, CC BY 4.0 at origin, attributed in `NOTICE` |
+| Historical example report text (Gemini output) | Low risk — Gemini API Additional Terms: Google does not claim ownership of generated content |
+| Google product names (Gemini, Gemma, CellGemma, EmbeddingGemma) | Descriptive use only; non-endorsement statement in README and `NOTICE` (Google APIs ToS 6(c)) |
+| Credentials | Clear — none ever committed (Google APIs ToS 4(b)) |
+| Local live exports with full abstracts | The researcher's own; republication needs per-article clearance |
 
-**No item is unresolved as of 2026-12-05.** The attribution that both licences require is
+**No item in the repository is unresolved as of 2026-12-11.** The open points are about
+deployments, not the repository: abstracts in private hosted exports and cache (above), and
+whether to add verbatim copies of the Gemma Terms (EmbeddingGemma, open points). The attribution that both licences require is
 in `NOTICE`; `scripts/verify_reference_provenance.py` re-checks that the committed arrays
 still match upstream.
 
@@ -319,11 +369,14 @@ redistribute any of those datasets.
 
 ## Software dependencies
 
-Read from the installed package metadata of the versions in
-`requirements-lock-arm64.txt`: Streamlit, Requests, sentence-transformers and google-genai
-are Apache-2.0; pandas is BSD-3-Clause; NumPy declares
-`BSD-3-Clause AND 0BSD AND MIT AND Zlib` and more; Altair is classified as a BSD licence;
-Pydantic, pytest and ruff are MIT. None is vendored into this repository; all are
+Read from the installed package metadata of a clean Python 3.12 install of
+`pip install -e ".[dev,embeddings,llm,app]"` (macOS arm64, 2026-12-11): Streamlit 1.68,
+Requests 2.34, sentence-transformers 6.3, transformers 5.27, huggingface_hub 2.7,
+google-genai 3.9, tokenizers 0.23 and safetensors 0.8 are Apache-2.0; PyTorch 2.15 declares
+`Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib` (and
+LLVM-exception); NumPy declares `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0`;
+pandas, Altair and scikit-learn are BSD-3-Clause; SciPy is BSD; Pydantic, pytest and ruff
+are MIT. No copyleft licence is among them. None is vendored into this repository; all are
 installed from PyPI. Re-read them with
 `python -c "from importlib.metadata import metadata; print(metadata('streamlit')['License-Expression'])"`.
 

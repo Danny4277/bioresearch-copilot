@@ -207,11 +207,7 @@ Reports are written to `data/reports/` (git-ignored) as Markdown and JSON.
 
 ## Troubleshooting
 
-| Symptom | Fix |
-| --- | --- |
-| Anything | `python scripts/doctor.py --network`: each failed check prints a fix |
-| "Hugging Face refused access" | accept the model terms while signed in, then `hf auth login`; an old `HF_TOKEN` in your environment overrides the login |
-| `pip` downloads several GB of `nvidia-*` packages on Linux | install CPU PyTorch first (step 3) |
-| "No Gemini API key" | set it in the shell that starts the app, or in `.streamlit/secrets.toml` (step 4) |
-| Live mode says the app is hosted, or shows a terms step on your computer | unset `BIOCOPILOT_HOSTED`, and check that `.streamlit/secrets.toml` was not copied from the hosted template |
-| A report says literature coverage is incomplete | Europe PMC was slow or unavailable for some queries; the report lists which. Try again later |
+Run `python scripts/doctor.py --network` first: each failed check prints a fix. Problems
+with installing, starting the app and generating reports, with the messages the app shows,
+are in [troubleshooting.md](troubleshooting.md). For a first walk through the app, see the
+[tutorial](tutorial.md).
