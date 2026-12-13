@@ -115,6 +115,21 @@ def test_v011_stays_citable_under_its_original_name():
     cff = _text("CITATION.cff")
     assert 'title: "PerturbEvidence: Literature-Grounded Interpretation' in cff
     assert "version: 0.1.2" in cff
+    top = cff.split("references:", 1)[0]
+    assert "date-released: 2026-12-13" in top
     ref = cff.split("references:", 1)[1]
     assert "BioResearch Copilot" in ref and "version: 0.1.1" in ref
     assert "date-released: 2026-12-13" in ref
+
+
+def test_the_v012_release_metadata_agrees():
+    version = tomllib.loads(_text("pyproject.toml"))["project"]["version"]
+    cff = _text("CITATION.cff").split("references:", 1)[0]
+    date = re.search(r"^date-released: (\S+)$", cff, re.M).group(1)
+    assert f"version: {version}" in cff
+    assert f"## [{version}] — {date}" in _text("CHANGELOG.md")
+    notes = _text(f"docs/release/v{version}-release-notes.md")
+    assert f"Released {date}." in notes and "Draft" not in notes
+    site = _text("site/index.html")
+    assert f"releases/tag/v{version}" in site and f"Version {version}" in site
+    assert f"v{version} · formerly" in site
