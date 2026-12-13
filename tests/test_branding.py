@@ -66,6 +66,28 @@ def test_the_old_name_appears_only_as_a_transition_notice():
             assert TRANSITION.search(around), f"{rel}: {around}"
 
 
+def test_current_surfaces_use_the_renamed_repository_and_project_page():
+    # After the repository rename (Phase B). Only the v0.1.1 citation record keeps the old
+    # repository address, and the changelog says the old project page no longer works.
+    old = re.compile(
+        r"Danny4277/bioresearch-copilot|github\.io/bioresearch-copilot|cd bioresearch-copilot"
+    )
+    current = CURRENT + [
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/ISSUE_TEMPLATE/bug_report.yml",
+    ]
+    for rel in current + ["src/retrieval/europe_pmc.py", "docs/reproducibility.md"]:
+        lines = _text(rel).splitlines()
+        if rel == "CITATION.cff":
+            lines = lines[: lines.index("references:")]
+        for line in lines:
+            assert not old.search(line), (rel, line)
+    assert content.REPO_URL == "https://github.com/Danny4277/perturbevidence"
+    assert "releases/tag/v0.1.2" in _text("site/index.html")
+    citation = _text("CITATION.cff")
+    assert 'url: "https://github.com/Danny4277/bioresearch-copilot/releases/tag/v0.1.1"' in citation
+
+
 def test_no_current_surface_claims_every_claim_is_verified():
     # The release notes quote the removed sentence to say it was corrected.
     quoting = {"docs/release/v0.1.2-release-notes.md"}

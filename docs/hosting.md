@@ -278,7 +278,7 @@ Not done in this step. Each item is for the approved deployment step.
 
 **Deploy settings (share.streamlit.io → Create app)**
 
-- [ ] Repository `Danny4277/bioresearch-copilot`, branch `main`, main file
+- [ ] Repository `Danny4277/perturbevidence`, branch `main`, main file
       `app/streamlit_app.py`.
 - [ ] *Advanced settings* → Python **3.12**.
 - [ ] *Advanced settings* → Secrets: paste the template with real values for

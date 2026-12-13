@@ -67,8 +67,8 @@ run above took 55 s without the Gemini step.
 macOS and Linux:
 
 ```bash
-git clone https://github.com/Danny4277/bioresearch-copilot
-cd bioresearch-copilot
+git clone https://github.com/Danny4277/perturbevidence
+cd perturbevidence
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -77,8 +77,8 @@ python -m pip install --upgrade pip
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/Danny4277/bioresearch-copilot
-cd bioresearch-copilot
+git clone https://github.com/Danny4277/perturbevidence
+cd perturbevidence
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -217,10 +217,15 @@ ones the software reads:
 | --- | --- |
 | `BIOCOPILOT_*` environment variables and Streamlit secrets | every setting, for example `BIOCOPILOT_RETRIEVAL`, `BIOCOPILOT_INDEX`, `BIOCOPILOT_LLM_MODEL` and, on hosted deployments, the generation kill switches `BIOCOPILOT_DISABLE_ALL_GENERATION` and `BIOCOPILOT_DISABLE_SHARED_GENERATION`. The full list is in [`.env.example`](../.env.example) and [`hosting.md`](hosting.md) |
 | `biocopilot.metrics` | the logger name of the app's stage and memory lines |
-| `github.com/Danny4277/bioresearch-copilot` | the repository address, and the folder `git clone` creates |
 | `from src…` | Python imports; the package has never carried the product name |
 
 There are no `PERTURBEVIDENCE_*` equivalents: setting one does nothing.
+
+**The repository was renamed** from `bioresearch-copilot` to `perturbevidence`. GitHub
+redirects the old address, so `git pull` in an existing clone keeps working. To point the
+clone at the new address, run
+`git remote set-url origin https://github.com/Danny4277/perturbevidence.git`. Renaming your
+local folder is optional.
 
 **Upgrading from v0.1.1: recommended, a fresh virtual environment.** The Python
 distribution is now called `perturbevidence`. A new environment avoids any leftover entry

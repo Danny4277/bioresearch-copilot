@@ -216,7 +216,7 @@ LOCAL_INSTALL_INTRO = (
     "historical example works with no key at all; live reports need the steps below."
 )
 LOCAL_OFFLINE_COMMANDS = """\
-git clone https://github.com/Danny4277/bioresearch-copilot && cd bioresearch-copilot
+git clone https://github.com/Danny4277/perturbevidence && cd perturbevidence
 python3.12 -m venv .venv && . .venv/bin/activate   # Windows: see the install guide
 pip install -e ".[dev,app]"
 python scripts/verify_offline.py

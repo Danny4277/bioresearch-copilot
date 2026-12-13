@@ -17,7 +17,7 @@ TAGLINE = "From perturbation predictions to scientific evidence."
 FORMER_NAME_NOTICE = (
     "Formerly BioResearch Copilot: internal version v0.1.0 and v0.1.1, the first public release."
 )
-REPO_URL = "https://github.com/Danny4277/bioresearch-copilot"
+REPO_URL = "https://github.com/Danny4277/perturbevidence"
 LICENSE = "Apache-2.0"
 
 # Shown wherever someone might assume the app runs the model on their question.

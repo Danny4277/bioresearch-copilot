@@ -201,7 +201,7 @@ trust it.
 
 The installation guide, a tutorial that starts with the offline example, and the setup
 check are in the repository:
-**<https://github.com/Danny4277/bioresearch-copilot#quickstart>**. Install it, read the
+**<https://github.com/Danny4277/perturbevidence#quickstart>**. Install it, read the
 historical example, then try a dry run without Gemini before your first live report.
 
 ## References
@@ -225,20 +225,20 @@ Services and terms
 Project records (the source of every figure in this article)
 
 7. Architecture and trust boundaries:
-   <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/architecture.md>
+   <https://github.com/Danny4277/perturbevidence/blob/main/docs/architecture.md>
 8. Decoder direction caveat:
-   <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/decoder-direction-caveat.md>
+   <https://github.com/Danny4277/perturbevidence/blob/main/docs/decoder-direction-caveat.md>
 9. The historical example as recorded:
-   <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/step3-live-demo.md>
+   <https://github.com/Danny4277/perturbevidence/blob/main/docs/step3-live-demo.md>
 10. Deployment test measurements:
-    <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/step6-deployment-testing.md>
+    <https://github.com/Danny4277/perturbevidence/blob/main/docs/step6-deployment-testing.md>
 11. Installation measurements:
-    <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/install.md>
-12. Limitations: <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/limitations.md>
+    <https://github.com/Danny4277/perturbevidence/blob/main/docs/install.md>
+12. Limitations: <https://github.com/Danny4277/perturbevidence/blob/main/docs/limitations.md>
 
 ---
 
 *PerturbEvidence is open source under Apache-2.0:
-<https://github.com/Danny4277/bioresearch-copilot>. It is an independent research project,
+<https://github.com/Danny4277/perturbevidence>. It is an independent research project,
 not affiliated with, sponsored by or endorsed by Google, EMBL-EBI or Hugging Face. It is not
 a clinical tool, and nothing it produces is medical advice.*
