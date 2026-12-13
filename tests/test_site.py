@@ -45,7 +45,8 @@ def test_the_page_builds_with_every_asset(tmp_path):
     local = [u for u in local if u and not u.startswith(("http", "#", "data:", "mailto:"))]
     assert local, "the page references no local files"
     for url in local:
-        assert (out / url).is_file(), url
+        target = out / url
+        assert target.is_file() or (target / "index.html").is_file(), url
     assert (out / ".nojekyll").exists()
 
 
@@ -112,3 +113,99 @@ def test_the_pages_workflow_runs_only_on_request():
     on_block = wf.split("\non:", 1)[1].split("\npermissions:", 1)[0]
     assert "workflow_dispatch" in on_block
     assert "push" not in on_block and "schedule" not in on_block
+
+
+# -- research articles (articles/, rendered from docs/articles/*.md) ----------------------
+
+ARTICLE = "articles/beyond-cellgemma/index.html"
+SOURCE = ROOT / "docs" / "articles" / "01-beyond-cellgemma.md"
+
+
+def _built(tmp_path) -> Path:
+    out = tmp_path / "_site"
+    _build_module().build(out)
+    return out
+
+
+def test_articles_are_rendered_from_their_markdown_only(tmp_path):
+    out = _built(tmp_path)
+    html = (out / ARTICLE).read_text(encoding="utf-8")
+    title = SOURCE.read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip()
+    assert title == (
+        "Beyond CellGemma: Literature-Grounded Interpretation of Single-Cell Perturbation "
+        "Predictions with PerturbEvidence"
+    )
+    assert f'<h1 class="article-title">{title}</h1>' in html
+    # No second, hand-edited copy of an article lives in site/.
+    assert not [
+        p
+        for p in (ROOT / "site").rglob("*")
+        if p.suffix in (".md", ".html") and p.name != "index.html"
+    ]
+    assert (out / "articles" / "index.html").is_file()
+    assert 'href="articles/"' in (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+
+
+def test_article_pages_reference_only_what_exists_and_load_nothing_external(tmp_path):
+    out = _built(tmp_path)
+    for rel in (ARTICLE, "articles/index.html"):
+        path = out / rel
+        html = path.read_text(encoding="utf-8")
+        page = _page(html)
+        assert not [t for t, _ in page.tags if t in ("script", "iframe", "object", "embed")]
+        ids = {a["id"] for _, a in page.tags if "id" in a}
+        for tag, attrs in page.tags:
+            href = attrs.get("href", "")
+            src = attrs.get("src", "")
+            if tag == "a" and href.startswith("#") and href != "#":
+                assert href[1:] in ids, (rel, href)
+            if tag == "img":
+                assert attrs.get("alt") and not src.startswith(("http", "//")), src
+                assert (path.parent / src).resolve().is_file(), src
+            if tag == "link" and attrs.get("rel") in ("stylesheet", "icon"):
+                assert not href.startswith(("http", "//")), href
+            if tag == "a" and href and not href.startswith(("http", "#", "mailto:")):
+                target = (path.parent / href.split("#")[0]).resolve()
+                assert target.is_file() or (target / "index.html").is_file(), (rel, href)
+        assert len(re.findall(r"<h1[\s>]", html)) == 1
+
+
+def test_the_article_has_attribution_navigation_references_and_metadata(tmp_path):
+    html = (_built(tmp_path) / ARTICLE).read_text(encoding="utf-8")
+    url = "https://danny4277.github.io/perturbevidence/articles/beyond-cellgemma/"
+    assert f'<link rel="canonical" href="{url}">' in html
+    assert f'<meta property="og:url" content="{url}">' in html
+    assert '<meta property="og:type" content="article">' in html
+    assert '<meta name="author" content="Daniel Hernandez">' in html
+    assert "og:image" in html and "twitter:card" in html
+    assert "By <strong>Daniel Hernandez</strong>" in html and "min read" in html
+    toc = re.findall(r'<li><a href="#([a-z0-9-]+)">', html.split('class="toc"', 1)[1])
+    assert len(toc) >= 8 and "references" in toc
+    cited = set(re.findall(r'href="#ref-(\d+)"', html))
+    listed = set(re.findall(r'id="ref-(\d+)"', html))
+    assert cited and cited == listed
+    for link in (
+        "https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.2",
+        "https://github.com/Danny4277/perturbevidence/blob/main/docs/install.md",
+        'href="https://github.com/Danny4277/perturbevidence"',
+        'href="../../"',
+    ):
+        assert link in html, link
+    for asset in ("system.svg", "02-report.png", "05-provenance.png"):
+        assert f"../../assets/{asset}" in html
+
+
+def test_the_article_keeps_its_editorial_qualifications():
+    text = re.sub(r"\s+", " ", SOURCE.read_text(encoding="utf-8"))
+    assert "not a peer-reviewed publication" in text
+    assert "never live CellGemma inference" in text and "there is no live inference" in text
+    assert "first version of the prompt (v1)" in text and "prompt v2, which excludes" in text
+    assert "Gene names written without a sign" in text and "are not checked" in text
+    assert "A verified quotation is a quotation, not a verified conclusion." in text
+    assert "eligible to use the Gemini API" in text and "may incur charges" in text
+    assert "no TPU result is claimed" in text
+    assert "does not mean that all relevant published literature was examined" in text
+    assert "within the scope CellGemma supports" in text and "any gene and cell line" not in text
+    for absolute in ("can never mistake", "always represented", "should score well"):
+        assert absolute not in text, absolute
+    assert "Draft for review" not in text

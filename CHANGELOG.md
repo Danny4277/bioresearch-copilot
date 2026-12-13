@@ -4,6 +4,26 @@ Notable changes to PerturbEvidence (formerly BioResearch Copilot). The format fo
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Articles on the project page.** An Articles section (`articles/`) with article one,
+  *Beyond CellGemma: Literature-Grounded Interpretation of Single-Cell Perturbation
+  Predictions with PerturbEvidence*, by Daniel Hernandez: a technical research write-up, not
+  a peer-reviewed publication. The page is rendered at build time from
+  `docs/articles/01-beyond-cellgemma.md`, the only copy of the article, by
+  `site/articles.py` (standard library; no scripts, analytics or cookies). It has a byline,
+  reading time, section navigation, numbered references, figures and social-sharing
+  metadata.
+
+### Changed
+
+- Article one, editorial pass: prompt v1 of the historical example (which included the
+  experimental decoded values) is distinguished from current prompt v2; gene validation is
+  described as covering signed gene references only; schema and contrary-probe claims are
+  no longer absolute; Gemini eligibility and terms are stated; numbered citations added.
+
 ## [0.1.2] — 2026-12-13
 
 **Rebrand: BioResearch Copilot is now PerturbEvidence** — *From perturbation predictions to
