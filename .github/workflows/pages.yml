@@ -1,0 +1,41 @@
+# Publishes the project page (site/) to GitHub Pages.
+#
+# Manual only: it never runs on a push. Nothing is published until the owner
+# (1) enables Pages with "Source: GitHub Actions" in Settings -> Pages, and
+# (2) runs this workflow from the Actions tab on main.
+name: Project page
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the page
+        run: python3 site/build.py
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
