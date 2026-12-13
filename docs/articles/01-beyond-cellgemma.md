@@ -11,7 +11,8 @@ where does it disagree, and what experiment would settle it?
 BioResearch Copilot is an open-source tool that tries to answer those questions without
 pretending to more certainty than it has. It takes one CellGemma prediction, retrieves
 papers from Europe PMC, ranks them with EmbeddingGemma, and asks Gemini to write a
-structured report — then checks the report before anyone reads it. This article describes
+structured report — then checks its citations, quotations and gene names before anyone
+reads it. (Those checks cover only those three things, as described below.) This article describes
 how it is built, what its checks prove, and, just as important, what they do not.
 
 ## The prediction, and what it is not
@@ -99,15 +100,21 @@ model's references:
    the item is dropped and the drop is recorded.
 3. **Genes.** Gene names and directions are checked against the prediction files.
 4. **Untrusted text.** Abstracts are treated as untrusted input: angle brackets are
-   replaced before they enter the prompt, so retrieved text cannot open or close prompt
-   structure.
+   replaced before they enter the prompt, so retrieved text cannot open or close the tags
+   that delimit it. That reduces interference with the prompt's structure; it does **not**
+   eliminate prompt-injection risk. An abstract can still contain ordinary sentences that
+   read like instructions, and the model may follow them. The fixed schema and the checks
+   above limit what such text could change in a report, but they cannot rule it out.
 
 ## Validation: what it does not prove
 
 This is the point most easily lost. **A verified quotation is a quotation, not a verified
 conclusion.** Verification shows that a paper contains those words. It does not show that
 the paper supports the claim the report attaches to them, that the experiment behind it
-transfers to K562 cells, or that the conclusion is scientifically right.
+transfers to K562 cells, or that the conclusion is scientifically right. More generally,
+the report's prose — its summary, interpretations and hypotheses — is the model's writing
+and is not independently verified; only citations, quotations and signed genes are
+checked.
 
 The relationship labels are the model's judgment, and in our runs they skew generous: a
 paper from another cell type or another kind of perturbation can be called *supports* when
@@ -154,19 +161,22 @@ and hypotheses to evaluate — not a verdict.
 ## What it costs to run, and where it runs
 
 The tool is local-first: researchers install it on macOS, Linux or Windows and use their own
-credentials. The historical example works offline. **A live report still depends on three
+credentials. Installing it needs an internet connection; once installed, the historical
+example runs offline with no API key. **A live report still depends on three
 external services**: Europe PMC for the search, Hugging Face for the one-time EmbeddingGemma
 download, and the Gemini API for the report.
 
 **Live Gemini results**, from three full-coverage reports on a private test deployment
 (2026-12-10 and 11; a Linux container with a 3 GB memory limit, the same retrieval as a
 local install): Europe PMC search took 21–36 s, ranking 98 papers with EmbeddingGemma on CPU
-27–43 s, and Gemini 45–131 s, for 110–198 s end to end; the app's peak memory was 1.67–1.78
-GB, and every excerpt was verified. Across all testing, a single Gemini request took up to
-230 s.
+27–43 s, and Gemini 45–131 s (one report needed two requests), for 110–198 s end to end,
+including about 30 s to load EmbeddingGemma on a cold start. Every excerpt was verified.
+The app process peaked at 1.68–1.78 GB of resident memory; the container's own memory
+counter, which also counts file cache, reached its 3 GB limit, without an out-of-memory
+restart. Across all testing, a single Gemini request took up to 230 s.
 
 **Mock result**, with an offline stand-in for Gemini (macOS on Apple silicon, 2026-12-11):
-real retrieval and ranking of 98 papers took 55 s with a peak of 1.07 GB. That shows the
+real retrieval and ranking of 98 papers took 55 s with a peak process memory of 1.07 GB. That shows the
 machinery around Gemini works; it says nothing about report quality.
 
 Building and testing the project cost $0: free hosting, a free-tier Gemini project with no
@@ -185,6 +195,45 @@ licences allow, and settling the decoder question with the model's maintainers.
 Until then, the tool does one narrow thing carefully: it turns one prediction into a short,
 checkable reading list with its reasoning attached, and it tells you exactly how far to
 trust it.
+
+## Getting started
+
+The installation guide, a tutorial that starts with the offline example, and the setup
+check are in the repository:
+**<https://github.com/Danny4277/bioresearch-copilot#quickstart>**. Install it, read the
+historical example, then try a dry run without Gemini before your first live report.
+
+## References
+
+Models and data
+
+1. CellGemma model card. <https://gemma.ai/models/cellgemma/model-card/>; weights:
+   <https://huggingface.co/google/cellgemma-e4b>
+2. Replogle et al., *Cell* (2022): the K562 genome-scale CRISPRi Perturb-seq screen, the
+   most likely source of the control cell (the model card names "Nadig & Replogle
+   Perturb-seq"). Processed data (CC BY 4.0): <https://doi.org/10.25452/figshare.plus.20029387>
+3. EmbeddingGemma. <https://gemma.ai/models/embeddinggemma/>; weights:
+   <https://huggingface.co/google/embeddinggemma-300m>
+
+Services and terms
+
+4. Europe PMC RESTful Web Service. <https://europepmc.org/RestfulWebService>
+5. Gemini API Additional Terms of Service. <https://aistudio.google.com/docs/terms>
+6. Gemma Terms of Use. <https://gemma.ai/resources/terms/>
+
+Project records (the source of every figure in this article)
+
+7. Architecture and trust boundaries:
+   <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/architecture.md>
+8. Decoder direction caveat:
+   <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/decoder-direction-caveat.md>
+9. The historical example as recorded:
+   <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/step3-live-demo.md>
+10. Deployment test measurements:
+    <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/step6-deployment-testing.md>
+11. Installation measurements:
+    <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/install.md>
+12. Limitations: <https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/limitations.md>
 
 ---
 

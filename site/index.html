@@ -48,16 +48,19 @@
     <h1 id="hero-title">Check a perturbation prediction against the literature.</h1>
     <p class="lede">BioResearch Copilot takes CellGemma's predicted response of a cell to a gene
       knockdown, searches Europe PMC for papers that bear on it, ranks them on your computer,
-      and asks Gemini for a structured report. Every citation points to a retrieved paper,
-      every quotation is checked word for word against its abstract, and every report carries
-      its full audit trail.</p>
+      and asks Gemini for a structured report. Before you see it, citations to papers that were
+      not retrieved are removed, quotations are checked word for word against their
+      abstracts, and gene names and directions are checked against the prediction. The
+      report's prose and interpretations are the model's and are not independently verified;
+      every report carries its full audit trail.</p>
     <div class="actions">
       <a class="button primary" href="#quickstart">Install and get started</a>
       <a class="button" href="https://github.com/Danny4277/bioresearch-copilot">View on GitHub</a>
       <a class="text-link" href="https://github.com/Danny4277/bioresearch-copilot/releases/tag/v0.1.1">Release notes</a>
     </div>
-    <p class="hero-note">Open source (Apache-2.0). Runs on macOS, Linux and Windows. The worked
-      example needs no key and no network; live reports use your own Gemini API key.</p>
+    <p class="hero-note">Open source (Apache-2.0). Runs on macOS, Linux and Windows. Installing
+      needs an internet connection; once installed, the worked example runs offline with no
+      API key. Live reports use your own Gemini API key.</p>
   </div>
 </section>
 
@@ -72,9 +75,10 @@
       and what experiment would settle it?</strong></p>
     <p>A general chatbot will answer that question fluently, and that is the problem: it can
       cite papers that were never read and quote sentences that no paper contains.
-      BioResearch Copilot answers it from retrieved papers only, keeps the model's prediction
-      visibly separate from published findings, and removes what it cannot verify before you
-      see it.</p>
+      BioResearch Copilot gives the model retrieved papers only, keeps the model's prediction
+      visibly separate from published findings, and removes citations and quotations it
+      cannot match to those papers before you see the report. What remains is still the
+      model's reading of the literature, to be checked like any first draft.</p>
     <p class="callout"><strong>What it is:</strong> research software for interpreting one
       cellular perturbation prediction against the literature. <strong>What it is not:</strong>
       a virtual-cell simulator, a general chatbot, or a clinically validated tool.</p>
@@ -88,10 +92,11 @@
     <h2 id="capabilities-title">What a report gives you</h2>
     <ul class="cards">
       <li class="card">
-        <h3>Grounded, not free-form</h3>
-        <p>Every claim points to a retrieved paper. Citations to anything that was not
-          retrieved are removed, and each quotation must appear word for word in the abstract
-          it is attributed to, or it is dropped and the drop is recorded.</p>
+        <h3>Checked citations and quotations</h3>
+        <p>Citations to anything that was not retrieved are removed. Each quotation must appear
+          word for word in the abstract it is attributed to, or its item is dropped and the
+          drop is recorded. Signed genes are checked against the prediction. The prose and
+          interpretations around them are not independently verified.</p>
       </li>
       <li class="card">
         <h3>Prediction and evidence kept apart</h3>
@@ -125,12 +130,21 @@
       the first live Gemini run, recorded on 2026-12-05 and shown as recorded. No request is
       made during the recording.</p>
     <figure class="demo">
-      <picture>
-        <source srcset="assets/01-overview.png" media="(prefers-reduced-motion: reduce)">
-        <img src="assets/demo.gif" width="840" height="525" loading="lazy" decoding="async"
-             alt="Screen recording of the app: the introduction, then the Report, Publications, Prediction and Provenance tabs of the historical example, then the switch to live mode.">
-      </picture>
-      <figcaption>The historical example, end to end (15-second loop), recorded on the v0.1.0
+      <img class="poster" src="assets/01-overview.png" width="1440" height="1620" decoding="async"
+           alt="The app's opening screen on the historical example: the introduction, four capability cards and the choice between the historical example and a live report.">
+      <details class="player">
+        <summary><span class="when-closed">&#9654; Play the recording</span><span class="when-open">&#9632; Stop the recording</span>
+          <span class="player-note">15-second loop, no sound</span></summary>
+        <picture>
+          <source srcset="assets/01-overview.png" media="(prefers-reduced-motion: reduce)">
+          <img src="assets/demo.gif" width="840" height="525" loading="lazy" decoding="async"
+               alt="Screen recording of the app: the introduction, then the Report, Publications, Prediction and Provenance tabs of the historical example, then the switch to live mode.">
+        </picture>
+        <p class="reduced-note">Your system asks for reduced motion, so a still image is shown
+          instead. The full recording is linked below.</p>
+      </details>
+      <figcaption>The historical example, end to end. Nothing moves until you press play;
+        stop it at any time. Recorded on the v0.1.0
         interface. Live-mode setup has since been simplified: there is no longer an index to
         build. <a href="https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/media/demo.mp4">Full 89-second recording</a>.</figcaption>
     </figure>
@@ -189,8 +203,8 @@
           removes unknown citations, drops quotations that are not in their abstract, and
           checks gene identity and direction.</li>
       </ol>
-      <p class="callout"><strong>Local, but not offline.</strong> The worked example runs
-        entirely offline. A live report still needs three external services: Europe PMC for
+      <p class="callout"><strong>Local, but not offline.</strong> Installation downloads the
+        code and its Python packages. Once installed, the worked example runs offline. A live report still needs three external services: Europe PMC for
         the search, Hugging Face for the one-time EmbeddingGemma download, and the Gemini API
         for the report.</p>
     </div>
@@ -210,7 +224,7 @@
     <div class="columns">
       <article class="panel">
         <h3>1 · Read the worked example</h3>
-        <p class="meta">Offline · no key · Python 3.12 and git · 0.44 GB · under a minute</p>
+        <p class="meta">Internet to install, then offline · no key · Python 3.12 and git · 0.44 GB · under a minute to install</p>
 <pre><code>git clone \
   https://github.com/Danny4277/bioresearch-copilot
 cd bioresearch-copilot
@@ -265,19 +279,22 @@ streamlit run app/streamlit_app.py</code></pre>
           <tr><th scope="col">Report</th><th scope="col">Europe PMC search</th><th scope="col">Embedding</th><th scope="col">Gemini</th><th scope="col">End to end</th><th scope="col">Excerpts verified</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Shared key, cold start</th><td>35.8 s</td><td>26.9 s</td><td>59.3 s</td><td>151 s</td><td>2 of 2</td></tr>
+          <tr><th scope="row">Shared key, cold start</th><td>35.8 s</td><td>26.9 s</td><td>59.3 s (2 requests)</td><td>151 s</td><td>2 of 2</td></tr>
           <tr><th scope="row">Personal key, cold start</th><td>20.8 s</td><td>42.9 s</td><td>45.1 s</td><td>110 s</td><td>3 of 3</td></tr>
           <tr><th scope="row">Shared key, next report</th><td>24.4 s</td><td>41.8 s</td><td>130.8 s</td><td>198 s</td><td>3 of 3</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">Peak memory of the app during a report: 1.67–1.78 GB. A single Gemini
+    <p class="small">Embedding ran on CPU. Cold-start totals include about 30 s to load
+      EmbeddingGemma. <strong>Memory:</strong> the app process peaked at 1.68–1.78 GB (resident
+      memory) in these reports. The container's own memory counter, which also counts file
+      cache, reached its 3 GB limit; there was no out-of-memory restart. A single Gemini
       request took between 45 s and 230 s across all testing. No live report has been timed
       on a local install.</p>
 
     <h3 class="label mock">Mock result (no Gemini request)</h3>
     <p>A command-line dry run with real Europe PMC retrieval and real EmbeddingGemma ranking,
-      but an offline stand-in for Gemini: 98 papers ranked in 55 s, peak memory 1.07 GB
+      but an offline stand-in for Gemini: 98 papers ranked in 55 s, peak process memory 1.07 GB
       (macOS on Apple silicon, 2026-12-11). It shows that everything around Gemini works; it
       says nothing about report quality.</p>
 
@@ -285,7 +302,7 @@ streamlit run app/streamlit_app.py</code></pre>
     <div class="table-scroll" role="region" aria-label="Installation sizes table" tabindex="0">
       <table>
         <thead>
-          <tr><th scope="col">Clean install, Python 3.12</th><th scope="col">Example only</th><th scope="col">Live reports</th></tr>
+          <tr><th scope="col">Clean install, Python 3.12: environment size · install time</th><th scope="col">Example only</th><th scope="col">Live reports</th></tr>
         </thead>
         <tbody>
           <tr><th scope="row">macOS, Apple silicon</th><td>0.44 GB · 16 s</td><td>1.5 GB · 55 s</td></tr>

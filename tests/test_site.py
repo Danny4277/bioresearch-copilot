@@ -91,6 +91,20 @@ def test_the_page_keeps_the_scientific_and_cost_distinctions():
     assert "Local, but not offline." in text
     assert "cost the project $0" in text and "may incur charges" in text
     assert "not affiliated with, sponsored by or endorsed by" in text
+    assert "not independently verified" in text
+    assert "Every claim points" not in text
+    assert "Installing needs an internet connection" in text
+
+
+def test_the_recording_only_plays_when_the_reader_starts_it():
+    html = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    page = _page(html)
+    gifs = [i for i, (t, a) in enumerate(page.tags) if t == "img" and a["src"].endswith(".gif")]
+    assert len(gifs) == 1
+    opened = [i for i, (t, _) in enumerate(page.tags) if t == "details"]
+    assert opened and opened[0] < gifs[0], "the GIF must sit inside a closed <details>"
+    assert not any(t == "details" and "open" in a for t, a in page.tags)
+    assert 'media="(prefers-reduced-motion: reduce)"' in html
 
 
 def test_the_pages_workflow_runs_only_on_request():

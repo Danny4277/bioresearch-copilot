@@ -138,6 +138,22 @@ p { margin: 0 0 1rem; }
 
 /* Demo */
 .demo { margin: 1.5rem 0 2rem; }
+.demo .player { margin-top: 0.9rem; }
+.demo .player summary {
+  display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem;
+  cursor: pointer; list-style: none; padding: 0.65rem 1.1rem; min-height: 44px;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
+  font-weight: 600; color: var(--ink);
+}
+.demo .player summary::-webkit-details-marker { display: none; }
+.demo .player summary:hover { border-color: var(--live); }
+.player-note { font-weight: 400; font-size: 0.88rem; color: var(--ink-3); }
+.when-open, .player[open] .when-closed { display: none; }
+.player[open] .when-open { display: inline; }
+.player picture img { margin-top: 0.9rem; }
+.demo:has(.player[open]) .poster { display: none; }
+.reduced-note { display: none; font-size: 0.92rem; color: var(--ink-3); }
+@media (prefers-reduced-motion: reduce) { .reduced-note { display: block; } }
 .demo img {
   width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top;
   border-radius: var(--radius); border: 1px solid var(--border);
