@@ -76,8 +76,10 @@ paper may turn out not to contradict anything. The remaining places go to the be
 overall. Twelve abstracts go to the model.
 
 Every report records the exact queries, how many papers each returned, and whether
-literature coverage was complete. If a search fails or is cut short, the report says so;
-if nothing is found, Gemini is not called at all.
+literature coverage was complete. "Complete" means that the planned queries all ran
+successfully and returned their results; it does not mean that all relevant published
+literature was examined. If a search fails or is cut short, the report says so; if
+nothing is found, Gemini is not called at all.
 
 ![System diagram. Precomputed: CellGemma ran once on a GPU and its prediction files are committed. Per report: the retrieval plan feeds the Europe PMC search, EmbeddingGemma ranks the results, Gemini writes a structured report, and validation checks citations, quotations and signed gene references before the report, its provenance and exports are shown.](../diagrams/system.svg "System overview: what is precomputed, and what happens for each report.")
 
@@ -192,7 +194,8 @@ example runs offline with no API key. **A live report still depends on three
 external services**: Europe PMC for the search, Hugging Face for the one-time EmbeddingGemma
 download, and the Gemini API for the report.
 
-**Live Gemini results**, from three full-coverage reports on a private test deployment
+**Live Gemini results**, from three full-coverage reports (every planned query completed)
+on a private test deployment
 (2026-12-10 and 11; a Linux container with a 3 GB memory limit, the same retrieval as a
 local install) [10]: Europe PMC search took 21–36 s, ranking 98 papers with EmbeddingGemma on CPU
 27–43 s, and Gemini 45–131 s (one report needed two requests), for 110–198 s end to end,
@@ -213,8 +216,8 @@ Google project, which may incur charges depending on how it is set up.
 ## Limits and next steps
 
 The obvious next step is the one this version deliberately leaves out: live CellGemma
-inference, so that a question can be asked about any gene and cell line rather than one
-precomputed prediction. Running or verifying CellGemma on TPU has not been done; no TPU
+inference, so that questions could cover additional perturbations and cell lines, within
+the scope CellGemma supports, rather than one precomputed prediction. Running or verifying CellGemma on TPU has not been done; no TPU
 result is claimed here. The full list of known limitations is in the repository [12]. Other directions: stricter evidence labelling, reading full text where article
 licences allow, and settling the decoder question with the model's maintainers.
 

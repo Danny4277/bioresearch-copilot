@@ -204,6 +204,8 @@ def test_the_article_keeps_its_editorial_qualifications():
     assert "A verified quotation is a quotation, not a verified conclusion." in text
     assert "eligible to use the Gemini API" in text and "may incur charges" in text
     assert "no TPU result is claimed" in text
+    assert "does not mean that all relevant published literature was examined" in text
+    assert "within the scope CellGemma supports" in text and "any gene and cell line" not in text
     for absolute in ("can never mistake", "always represented", "should score well"):
         assert absolute not in text, absolute
     assert "Draft for review" not in text
