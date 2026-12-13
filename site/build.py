@@ -1,7 +1,8 @@
 """Assemble the project page into ``_site/`` for GitHub Pages or a local preview.
 
 The page's own files live in ``site/``; its images are the repository's existing
-documentation assets, copied rather than duplicated in git. Standard library only.
+documentation assets, copied rather than duplicated in git. Research articles are rendered
+from their Markdown in ``docs/articles/`` by ``site/articles.py``. Standard library only.
 
     python site/build.py            # writes _site/
     python -m http.server -d _site  # preview at http://localhost:8000
@@ -9,6 +10,7 @@ documentation assets, copied rather than duplicated in git. Standard library onl
 
 from __future__ import annotations
 
+import importlib.util
 import shutil
 import sys
 from pathlib import Path
@@ -30,6 +32,15 @@ ASSETS = {
 }
 
 
+def _articles():
+    """site/articles.py, loaded by path (site/ is not a package)."""
+    spec = importlib.util.spec_from_file_location("site_articles", SITE / "articles.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look their module up by name
+    spec.loader.exec_module(module)
+    return module
+
+
 def build(out: Path = OUT) -> list[Path]:
     if out.exists():
         shutil.rmtree(out)
@@ -39,6 +50,8 @@ def build(out: Path = OUT) -> list[Path]:
         written.append(Path(shutil.copy2(SITE / name, out / name)))
     for served, source in ASSETS.items():
         written.append(Path(shutil.copy2(ROOT / source, out / "assets" / served)))
+    # Research articles: rendered from docs/articles/*.md, the only copy of each article.
+    written.extend(_articles().build_articles(ROOT, out, ASSETS))
     # Serve files as they are: no Jekyll processing on GitHub Pages.
     (out / ".nojekyll").write_text("", encoding="utf-8")
     html = (out / "index.html").read_text(encoding="utf-8")
