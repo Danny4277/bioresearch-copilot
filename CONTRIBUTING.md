@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for looking at BioResearch Copilot. It is a research prototype, so the bar that
+Thanks for looking at PerturbEvidence. It is a research prototype, so the bar that
 matters most is not style: it is that nothing in the interface or a report overstates
 what the evidence shows.
 

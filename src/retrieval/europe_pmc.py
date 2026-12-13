@@ -17,7 +17,7 @@ from typing import Any
 import requests
 
 SEARCH_URL = "https://www.ebi.ac.uk/europepmc/webservices/rest/search"
-USER_AGENT = "bioresearch-copilot/0.1 (+https://github.com/Danny4277/bioresearch-copilot)"
+USER_AGENT = "perturbevidence/0.1 (+https://github.com/Danny4277/bioresearch-copilot)"
 MAX_PAGE_SIZE = 1000  # Europe PMC's limit per request
 RETRY_STATUS = {429, 500, 502, 503, 504}
 

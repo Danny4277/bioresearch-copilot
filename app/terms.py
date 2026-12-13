@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 #: The version date at the top of TERMS_OF_USE.md. Change both together.
-VERSION = "2026-12-11.2"
+VERSION = "2026-12-12.1"
 PATH = Path(__file__).resolve().parents[1] / "TERMS_OF_USE.md"
 STATE_KEY = "terms_accepted_version"
 WIDGET_KEY = "terms_box"

@@ -1,7 +1,7 @@
 [project]
-name = "bioresearch-copilot"
-version = "0.1.1"
-description = "CellGemma perturbation predictions with Europe PMC literature retrieval"
+name = "perturbevidence"
+version = "0.1.2"
+description = "Literature-grounded interpretation of single-cell perturbation predictions (formerly BioResearch Copilot)"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"

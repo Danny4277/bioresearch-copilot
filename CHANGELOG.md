@@ -1,8 +1,45 @@
 # Changelog
 
-Notable changes to BioResearch Copilot. The format follows
+Notable changes to PerturbEvidence (formerly BioResearch Copilot). The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.2] — Unreleased
+
+**Rebrand: BioResearch Copilot is now PerturbEvidence** — *From perturbation predictions to
+scientific evidence.* A naming and presentation release: the research pipeline, models,
+retrieval method, validation logic, prediction files and recorded results are unchanged.
+
+### Changed
+
+- Name, wordmark (a white ring around a white dot, in the same deep blue), tagline, banner
+  and favicon, in the app, README, current documentation, project page and article drafts.
+  A temporary "Formerly BioResearch Copilot (v0.1.0–v0.1.1)" notice appears in the app
+  header, README and project page.
+- **Corrected wording.** The app no longer says "Every claim points to a retrieved paper",
+  and the banner no longer says "Every claim is cited" or "Every quotation verified". The
+  app, README, banner and citation abstract now state what validation checks — citations
+  against the retrieved papers, quotations word for word against their abstracts, gene
+  names and directions against the prediction — and that the report's prose and
+  scientific interpretations are not independently verified.
+- Python distribution renamed `bioresearch-copilot` → `perturbevidence` (version 0.1.2).
+  Imports are unchanged (`src`). Europe PMC requests identify as `perturbevidence/0.1`.
+- `CITATION.cff`: the new title; v0.1.1 is listed under `references` with its original name
+  and release date, so it stays citable as released.
+- Terms of use for hosted deployments: the new name only; version `2026-12-12.1`, so a
+  hosted session asks for acceptance again.
+- Screenshots and the demonstration recording were re-captured from the offline historical
+  example (no Gemini request). Historical screenshots of earlier steps are unchanged.
+- Measured results: "no confirmed out-of-memory restart" (README, project page, article).
+
+### Kept for compatibility
+
+- All `BIOCOPILOT_*` environment variables and secrets, including both generation kill
+  switches, and the `biocopilot.metrics` log name. They are documented as legacy names in
+  `docs/install.md`; there are no `PERTURBEVIDENCE_*` equivalents.
+- The repository address `github.com/Danny4277/bioresearch-copilot`, the clone folder name,
+  and the project page at `danny4277.github.io/bioresearch-copilot/`.
+- The v0.1.1 tag, release and archives; historical reports, step reports and measurements.
 
 ## [0.1.1] — 2026-12-13
 

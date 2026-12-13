@@ -212,7 +212,7 @@ def check_key(value: str | None) -> tuple[PersonalKey | None, str | None]:
 
 
 LOCAL_INSTALL_INTRO = (
-    "Run BioResearch Copilot on your own machine with your own free Gemini API key. The "
+    "Run PerturbEvidence on your own machine with your own free Gemini API key. The "
     "historical example works with no key at all; live reports need the steps below."
 )
 LOCAL_OFFLINE_COMMANDS = """\

@@ -1,6 +1,6 @@
-# Installing BioResearch Copilot
+# Installing PerturbEvidence
 
-BioResearch Copilot runs on your own computer, with your own Gemini API key. There are
+PerturbEvidence runs on your own computer, with your own Gemini API key. There are
 two levels of install:
 
 - **Example only**: the historical example report, the tests and the offline check. No
@@ -205,6 +205,28 @@ python scripts/research_report.py --retrieval index  # use the index on disk
 ```
 
 Reports are written to `data/reports/` (git-ignored) as Markdown and JSON.
+
+## Legacy configuration names
+
+PerturbEvidence was released as BioResearch Copilot until v0.1.1. To keep existing
+installs, scripts and deployments working, these names are **unchanged** and are the only
+ones the software reads:
+
+| Legacy name | What it is |
+| --- | --- |
+| `BIOCOPILOT_*` environment variables and Streamlit secrets | every setting, for example `BIOCOPILOT_RETRIEVAL`, `BIOCOPILOT_INDEX`, `BIOCOPILOT_LLM_MODEL` and, on hosted deployments, the generation kill switches `BIOCOPILOT_DISABLE_ALL_GENERATION` and `BIOCOPILOT_DISABLE_SHARED_GENERATION`. The full list is in [`.env.example`](../.env.example) and [`hosting.md`](hosting.md) |
+| `biocopilot.metrics` | the logger name of the app's stage and memory lines |
+| `github.com/Danny4277/bioresearch-copilot` | the repository address, and the folder `git clone` creates |
+| `from src…` | Python imports; the package has never carried the product name |
+
+There are no `PERTURBEVIDENCE_*` equivalents: setting one does nothing.
+
+**Upgrading an existing install.** In the folder you cloned, run `git pull`, then the
+same `pip install -e ".[...]"` command you used before. The Python distribution is now
+called `perturbevidence`. `pip list` may still show an old `bioresearch-copilot` entry. It
+is harmless and changes nothing the app does. To remove it, run
+`pip uninstall bioresearch-copilot`, then delete the leftover build folder
+`src/bioresearch_copilot.egg-info` in your clone.
 
 ## Troubleshooting
 

@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BioResearch Copilot — literature-grounded interpretation of CellGemma perturbation predictions</title>
-<meta name="description" content="Open-source research software that interprets a precomputed CellGemma single-cell perturbation prediction against the published literature, with cited, verified and auditable reports. Runs on your own computer with your own Gemini API key.">
+<title>PerturbEvidence — From perturbation predictions to scientific evidence</title>
+<meta name="description" content="Open-source research software for literature-grounded interpretation of single-cell perturbation predictions using biological foundation models and retrieval-augmented generation. Formerly BioResearch Copilot.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b1b33">
 <meta property="og:type" content="website">
-<meta property="og:title" content="BioResearch Copilot">
-<meta property="og:description" content="Literature-grounded interpretation of CellGemma perturbation predictions. Open source, local-first research software.">
+<meta property="og:title" content="PerturbEvidence">
+<meta property="og:description" content="From perturbation predictions to scientific evidence. Open-source, local-first research software for literature-grounded interpretation of single-cell perturbation predictions.">
 <meta property="og:url" content="https://danny4277.github.io/bioresearch-copilot/">
 <link rel="canonical" href="https://danny4277.github.io/bioresearch-copilot/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1b33'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1b33'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -20,9 +20,9 @@
 
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="wordmark" href="#top" aria-label="BioResearch Copilot, back to top">
+    <a class="wordmark" href="#top" aria-label="PerturbEvidence, back to top">
       <span class="mark" aria-hidden="true"></span>
-      <span>BioResearch Copilot</span>
+      <span>PerturbEvidence</span>
     </a>
     <nav aria-label="Sections">
       <ul>
@@ -44,9 +44,10 @@
 <!-- 1. Hero -->
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap">
-    <p class="chip">Early-access research preview · v0.1.1 · precomputed predictions · not for clinical use</p>
+    <p class="chip">Early-access research preview · v0.1.2 · precomputed predictions · not for clinical use</p>
+    <p class="tagline">From perturbation predictions to scientific evidence.</p>
     <h1 id="hero-title">Check a perturbation prediction against the literature.</h1>
-    <p class="lede">BioResearch Copilot takes CellGemma's predicted response of a cell to a gene
+    <p class="lede">PerturbEvidence takes CellGemma's predicted response of a cell to a gene
       knockdown, searches Europe PMC for papers that bear on it, ranks them on your computer,
       and asks Gemini for a structured report. Before you see it, citations to papers that were
       not retrieved are removed, quotations are checked word for word against their
@@ -56,11 +57,12 @@
     <div class="actions">
       <a class="button primary" href="#quickstart">Install and get started</a>
       <a class="button" href="https://github.com/Danny4277/bioresearch-copilot">View on GitHub</a>
-      <a class="text-link" href="https://github.com/Danny4277/bioresearch-copilot/releases/tag/v0.1.1">Release notes</a>
+      <a class="text-link" href="https://github.com/Danny4277/bioresearch-copilot/releases/latest">Release notes</a>
     </div>
     <p class="hero-note">Open source (Apache-2.0). Runs on macOS, Linux and Windows. Installing
       needs an internet connection; once installed, the worked example runs offline with no
-      API key. Live reports use your own Gemini API key.</p>
+      API key. Live reports use your own Gemini API key.
+      <span class="former">PerturbEvidence was released as BioResearch Copilot (v0.1.0–v0.1.1).</span></p>
   </div>
 </section>
 
@@ -75,7 +77,7 @@
       and what experiment would settle it?</strong></p>
     <p>A general chatbot will answer that question fluently, and that is the problem: it can
       cite papers that were never read and quote sentences that no paper contains.
-      BioResearch Copilot gives the model retrieved papers only, keeps the model's prediction
+      PerturbEvidence gives the model retrieved papers only, keeps the model's prediction
       visibly separate from published findings, and removes citations and quotations it
       cannot match to those papers before you see the report. What remains is still the
       model's reading of the literature, to be checked like any first draft.</p>
@@ -144,9 +146,7 @@
           instead. The full recording is linked below.</p>
       </details>
       <figcaption>The historical example, end to end. Nothing moves until you press play;
-        stop it at any time. Recorded on the v0.1.0
-        interface. Live-mode setup has since been simplified: there is no longer an index to
-        build. <a href="https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/media/demo.mp4">Full 89-second recording</a>.</figcaption>
+        stop it at any time. Recorded on the v0.1.2 interface; no Gemini request is made. <a href="https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/media/demo.mp4">Full 89-second recording</a>.</figcaption>
     </figure>
     <ul class="shots">
       <li>
@@ -174,7 +174,7 @@
         </figure>
       </li>
     </ul>
-    <p class="small">Screenshots of the historical example, captured on the v0.1.0 interface.</p>
+    <p class="small">Screenshots of the historical example, captured on the v0.1.2 interface.</p>
   </div>
 </section>
 
@@ -288,7 +288,7 @@ streamlit run app/streamlit_app.py</code></pre>
     <p class="small">Embedding ran on CPU. Cold-start totals include about 30 s to load
       EmbeddingGemma. <strong>Memory:</strong> the app process peaked at 1.68–1.78 GB (resident
       memory) in these reports. The container's own memory counter, which also counts file
-      cache, reached its 3 GB limit; there was no out-of-memory restart. A single Gemini
+      cache, reached its 3 GB limit; there was no confirmed out-of-memory restart. A single Gemini
       request took between 45 s and 230 s across all testing. No live report has been timed
       on a local install.</p>
 
@@ -392,15 +392,16 @@ streamlit run app/streamlit_app.py</code></pre>
     <div class="columns">
       <article class="panel">
         <h3>Cite</h3>
-        <p>If BioResearch Copilot contributes to your work, please cite the software, and cite
+        <p>If PerturbEvidence contributes to your work, please cite the software, and cite
           the papers a report relies on directly.</p>
-<pre class="cite"><code>Hernandez, D. (2026). BioResearch Copilot:
-literature-grounded interpretation of
-CellGemma perturbation predictions
-(Version 0.1.1) [Computer software].
+<pre class="cite"><code>Hernandez, D. (2026). PerturbEvidence:
+Literature-Grounded Interpretation of
+Single-Cell Perturbation Predictions
+(Version 0.1.2) [Computer software].
 https://github.com/Danny4277/bioresearch-copilot</code></pre>
         <p class="small">Metadata: <a href="https://github.com/Danny4277/bioresearch-copilot/blob/main/CITATION.cff">CITATION.cff</a>
-          (GitHub's “Cite this repository” reads it).</p>
+          (GitHub's “Cite this repository” reads it). Versions 0.1.0 and 0.1.1 were released as
+          <em>BioResearch Copilot</em>; cite those under that name.</p>
       </article>
       <article class="panel">
         <h3>Contribute and report</h3>
@@ -424,7 +425,7 @@ https://github.com/Danny4277/bioresearch-copilot</code></pre>
 <!-- 11. License and non-affiliation -->
 <footer class="site-footer">
   <div class="wrap">
-    <p><strong>BioResearch Copilot</strong> · v0.1.1 · released 2026-12-13 ·
+    <p><strong>PerturbEvidence</strong> · v0.1.2 · formerly BioResearch Copilot ·
       <a href="https://github.com/Danny4277/bioresearch-copilot/blob/main/LICENSE">Apache-2.0</a></p>
     <p>No model weights, literature or credentials are distributed. CellGemma and
       EmbeddingGemma are governed by their own terms, the Gemini API by Google's terms, and
@@ -432,7 +433,7 @@ https://github.com/Danny4277/bioresearch-copilot</code></pre>
       <a href="https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/licensing.md">licensing review</a> ·
       <a href="https://github.com/Danny4277/bioresearch-copilot/blob/main/NOTICE">notices</a> ·
       <a href="https://github.com/Danny4277/bioresearch-copilot/blob/main/TERMS_OF_USE.md">terms for hosted deployments</a>.</p>
-    <p>BioResearch Copilot is an independent research project, not affiliated with, sponsored
+    <p>PerturbEvidence is an independent research project, not affiliated with, sponsored
       by or endorsed by Google, EMBL-EBI or Hugging Face.</p>
     <p><strong>Not for clinical use.</strong> Nothing produced by this software is medical
       advice. This page sets no cookies and loads nothing from other sites.</p>

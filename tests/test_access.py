@@ -562,7 +562,7 @@ def test_focused_modes_put_their_panel_before_the_onboarding(app_test, monkeypat
     at.run()
     assert not at.exception
     assert [h.value for h in at.subheader][0] == "Install locally"
-    assert not any("Grounded, not free-form" in m.value for m in at.markdown)
+    assert not any("Checked citations and quotations" in m.value for m in at.markdown)
 
 
 def test_rate_limit_claims_not_daily_only_when_a_quota_was_named():

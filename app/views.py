@@ -55,7 +55,8 @@ def header() -> None:
         st.markdown(
             f"<div class='bc-wordmark'><span class='bc-mark'></span>"
             f"<span class='bc-name'>{content.PRODUCT_NAME}</span></div>"
-            f"<div class='bc-tagline'>{content.TAGLINE}</div>",
+            f"<div class='bc-tagline'>{content.TAGLINE}</div>"
+            f"<div class='bc-former'>{content.FORMER_NAME_NOTICE}</div>",
             unsafe_allow_html=True,
         )
     with right:

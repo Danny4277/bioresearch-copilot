@@ -1,4 +1,4 @@
-/* BioResearch Copilot project page.
+/* PerturbEvidence project page.
    Deep-blue base with white accents, matching the app (.streamlit/config.toml).
    No web fonts, no scripts, no third-party requests. */
 
@@ -63,8 +63,9 @@ strong { color: var(--accent); font-weight: 650; }
   color: var(--ink); text-decoration: none; font-weight: 700; letter-spacing: -0.01em;
 }
 .mark {
-  width: 0.95rem; height: 0.95rem; border-radius: 50%; background: var(--accent);
-  box-shadow: 0 0 0 0.28rem rgba(255, 255, 255, 0.14);
+  width: 1.05rem; height: 1.05rem; border-radius: 50%; box-sizing: border-box;
+  border: 0.19rem solid var(--accent);
+  background: radial-gradient(circle, var(--accent) 0 30%, transparent 33%);
 }
 .site-header nav { margin-left: auto; overflow-x: auto; scrollbar-width: none; }
 .site-header nav::-webkit-scrollbar { display: none; }
@@ -113,6 +114,8 @@ p { margin: 0 0 1rem; }
 .button.primary:hover { background: #dce9fa; color: var(--bg); }
 .text-link { font-weight: 600; }
 .hero-note { color: var(--ink-3); font-size: 0.95rem; max-width: 46rem; }
+.hero-note .former { display: block; margin-top: 0.4rem; }
+.tagline { color: var(--live); font-weight: 600; font-size: 1.05rem; line-height: 1.35; margin: 1.1rem 0 0.35rem; }
 
 /* Callouts and lists */
 .callout {

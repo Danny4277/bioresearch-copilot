@@ -1,4 +1,4 @@
-"""Check a local BioResearch Copilot install and say what to fix.
+"""Check a local PerturbEvidence install and say what to fix.
 
     python scripts/doctor.py              # offline checks only
     python scripts/doctor.py --network    # also: Europe PMC and Hugging Face model access
@@ -576,7 +576,7 @@ def check_europe_pmc(get=None) -> list[Check]:
         r = get(
             "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
             params={"query": "MYC AND K562", "format": "json", "pageSize": 1},
-            headers={"User-Agent": "bioresearch-copilot-doctor"},
+            headers={"User-Agent": "perturbevidence-doctor"},
             timeout=30,
         )
     except Exception as e:
@@ -712,7 +712,7 @@ def main(argv: list[str] | None = None) -> int:
         "large download)",
     )
     args = p.parse_args(argv)
-    print("BioResearch Copilot setup check" + (" (with network checks)" if args.network else ""))
+    print("PerturbEvidence setup check" + (" (with network checks)" if args.network else ""))
     checks = run_checks(network=args.network)
     print(render(checks))
     return 1 if any(c.status == "fail" for c in checks) else 0

@@ -1,6 +1,6 @@
 # Tutorial: interpreting a CellGemma prediction against the literature
 
-This tutorial is for researchers who want to use BioResearch Copilot on their own
+This tutorial is for researchers who want to use PerturbEvidence on their own
 computer. It assumes you can open a terminal and run commands, and nothing else: no
 machine-learning background is needed.
 
@@ -22,7 +22,7 @@ Allow about 30 minutes, plus a few minutes for each live report.
 
 ## What the tool does, and what it does not
 
-BioResearch Copilot takes **one precomputed CellGemma prediction** — CellGemma's predicted
+PerturbEvidence takes **one precomputed CellGemma prediction** — CellGemma's predicted
 transcriptional response of K562 cells to CRISPRi knockdown of *MYC* — and asks: *what does
 the published literature say about it?* For each question you ask it:
 
@@ -34,7 +34,8 @@ the published literature say about it?* For each question you ask it:
    Gemini, which writes a structured report;
 4. checks the report before you see it: every citation must point to a retrieved paper,
    every quotation must appear word for word in its abstract, and every gene it mentions
-   must be in the prediction. Anything that fails is removed and listed.
+   must be in the prediction. Anything that fails is removed and listed. These checks do
+   not verify the report's prose or its scientific interpretations.
 
 It does **not** run CellGemma (the prediction is precomputed), cover other genes or cell
 lines, search beyond Europe PMC abstracts, or give clinical or medical advice. It is a
