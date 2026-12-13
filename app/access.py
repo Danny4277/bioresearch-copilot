@@ -262,7 +262,7 @@ def alternatives(hosted: bool, mode: str | None = None) -> tuple[Alternative, ..
     """
     out = [
         Alternative(
-            "Create a free Gemini API key",
+            "Create a Gemini API key",
             "In Google AI Studio, for this app's personal-key mode or a local install.",
             AI_STUDIO_KEY_URL,
         ),
