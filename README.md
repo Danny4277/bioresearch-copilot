@@ -17,8 +17,9 @@
 
 > **Formerly BioResearch Copilot.** v0.1.0 was an internal version under that name, and v0.1.1,
 > released under that name, was the first publicly tagged release.
-> The repository address, the `BIOCOPILOT_*` settings and the `biocopilot.metrics` log name
-> keep the old name for compatibility ([legacy names](docs/install.md#legacy-configuration-names)).
+> The repository was renamed from `bioresearch-copilot`; GitHub redirects the old address. The
+> `BIOCOPILOT_*` settings and the `biocopilot.metrics` log name keep the old name for
+> compatibility ([legacy names](docs/install.md#legacy-configuration-names)).
 
 PerturbEvidence is open-source research software for literature-grounded interpretation of
 single-cell perturbation predictions using biological foundation models and
@@ -78,7 +79,7 @@ x86-64); see the [install guide](docs/install.md) for every platform's steps and
 **Example only** (macOS or Linux; Windows commands are in the install guide):
 
 ```bash
-git clone https://github.com/Danny4277/bioresearch-copilot && cd bioresearch-copilot
+git clone https://github.com/Danny4277/perturbevidence && cd perturbevidence
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,app]"
 python scripts/verify_offline.py          # checks the install; no key, no network

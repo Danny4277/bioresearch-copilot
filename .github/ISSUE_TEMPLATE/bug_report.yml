@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for reporting. **Never paste an API key or token here**, even a revoked one.
         Security problems belong in a private report: see SECURITY.md.
-        The [troubleshooting guide](https://github.com/Danny4277/bioresearch-copilot/blob/main/docs/troubleshooting.md) may already have the fix.
+        The [troubleshooting guide](https://github.com/Danny4277/perturbevidence/blob/main/docs/troubleshooting.md) may already have the fix.
   - type: textarea
     id: what-happened
     attributes:

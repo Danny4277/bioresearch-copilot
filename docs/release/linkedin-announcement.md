@@ -42,7 +42,7 @@ simulator, and not a clinical tool.
 It's open source (Apache-2.0) and runs on your own computer: the worked example works
 offline with no API key (installing needs internet), and live reports use your own Gemini
 key.
-github.com/Danny4277/bioresearch-copilot
+github.com/Danny4277/perturbevidence
 
 #ComputationalBiology #SingleCell #AI #OpenSource #Bioinformatics
 
@@ -61,7 +61,7 @@ export. The interpretations remain the model's, for you to verify.
 
 Precomputed prediction, documented limitations, Apache-2.0. Install it, read the offline
 example with no key, and bring your own Gemini key for live reports:
-github.com/Danny4277/bioresearch-copilot
+github.com/Danny4277/perturbevidence
 
 #ComputationalBiology #AI #OpenSource
 

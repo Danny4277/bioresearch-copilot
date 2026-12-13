@@ -87,7 +87,7 @@ the report tabs, in the existing warning/error styles.
 
 Every panel ends with the same **other ways to continue**: create a key in
 [Google AI Studio](https://aistudio.google.com/apikey); *use your own key in this app —
-coming in a later update*; the [GitHub quickstart](https://github.com/Danny4277/bioresearch-copilot#quickstart);
+coming in a later update*; the [GitHub quickstart](https://github.com/Danny4277/perturbevidence#quickstart);
 and a button that opens the historical example.
 
 The failure is captured per request by `access.FailureRecorder`, a thin wrapper around the

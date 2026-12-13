@@ -33,13 +33,18 @@ retrieval method, validation logic, prediction files and recorded results are un
   example (no Gemini request). Historical screenshots of earlier steps are unchanged.
 - Measured results: "no confirmed out-of-memory restart" (README, project page, article).
 
+- **Repository renamed** from `bioresearch-copilot` to `perturbevidence`: it is now
+  `github.com/Danny4277/perturbevidence`, and `git clone` creates a `perturbevidence/`
+  folder. GitHub redirects the old repository address; existing clones should run
+  `git remote set-url origin https://github.com/Danny4277/perturbevidence.git`.
+- **Project page moved** to `danny4277.github.io/perturbevidence/`. The old address
+  `danny4277.github.io/bioresearch-copilot/` no longer works and is not redirected.
+
 ### Kept for compatibility
 
 - All `BIOCOPILOT_*` environment variables and secrets, including both generation kill
   switches, and the `biocopilot.metrics` log name. They are documented as legacy names in
   `docs/install.md`; there are no `PERTURBEVIDENCE_*` equivalents.
-- The repository address `github.com/Danny4277/bioresearch-copilot`, the clone folder name,
-  and the project page at `danny4277.github.io/bioresearch-copilot/`.
 - The v0.1.1 tag, release and archives; historical reports, step reports and measurements.
 
 ## [0.1.1] — 2026-12-13

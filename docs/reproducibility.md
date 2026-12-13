@@ -82,7 +82,7 @@ Nothing beyond the dependencies is needed: no API key, no network, no literature
 no model download.
 
 ```bash
-git clone https://github.com/Danny4277/bioresearch-copilot && cd bioresearch-copilot
+git clone https://github.com/Danny4277/perturbevidence && cd perturbevidence
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev,app]"
 python scripts/verify_offline.py
