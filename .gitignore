@@ -34,3 +34,6 @@ chroma/
 
 # Streamlit secrets (never committed; the template is .streamlit/secrets.toml.example)
 .streamlit/secrets.toml
+
+# Project page build output (site/build.py)
+_site/

@@ -7,7 +7,7 @@
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%20recommended-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
-  <img alt="tests" src="https://img.shields.io/badge/tests-490%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="tests" src="https://img.shields.io/badge/tests-496%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="status" src="https://img.shields.io/badge/status-early--access%20research%20preview-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
 </p>
 
@@ -43,9 +43,10 @@ chatbot, or a clinically validated tool.
 
 ## What makes a report different from chat output
 
-- **Grounded, not free-form.** Every claim points to a retrieved paper. Citations to
-  anything not retrieved are removed before display, and each quotation is checked to
-  appear word for word in its abstract.
+- **Checked citations and quotations.** Citations to anything not retrieved are removed
+  before display, each quotation is checked to appear word for word in its abstract, and
+  signed genes are checked against the prediction. The report's prose and interpretations
+  are the model's and are not independently verified.
 - **Prediction and evidence kept apart.** CellGemma's output is shown as the model's
   output. Published findings are shown as published findings, labelled supports,
   contradicts, contextual or inconclusive.
@@ -139,7 +140,8 @@ full-coverage reports, each ranking 98 papers:
 | Personal key, cold start | 20.8 s | 42.9 s | 45.1 s | 110 s | 3 of 3 |
 | Shared key, next report | 24.4 s | 41.8 s | 130.8 s | 198 s | 3 of 3 |
 
-Peak memory of the app during a report was 1.67–1.78 GB. Gemini took between 45 s and
+The app process peaked at 1.68–1.78 GB of resident memory in these reports (the
+container's own counter, which also counts file cache, reached its 3 GB limit). Gemini took between 45 s and
 230 s per request across all testing.
 
 **Mock result** (no Gemini; macOS on Apple silicon, 2026-12-11): a command-line dry run with
