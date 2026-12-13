@@ -181,7 +181,10 @@ figcaption { font-size: 0.92rem; color: var(--ink-3); margin-top: 0.65rem; }
 .steps li::marker { color: var(--accent); font-weight: 700; }
 .diagram img {
   border-radius: var(--radius); border: 1px solid var(--border);
-  max-height: 46rem; width: auto; margin: 0 auto;
+  /* A definite width (not auto) lets the width/height attributes reserve the
+     diagram's space before it loads, so direct links to later sections land
+     correctly. 882 x 1631 is system.svg's size; the cap matches max-height. */
+  max-height: 46rem; width: min(100%, calc(46rem * 882 / 1631)); margin: 0 auto;
 }
 
 /* Quickstart */
@@ -298,7 +301,7 @@ tbody tr:last-child > * { border-bottom: 0; }
 .prose .refs li:target { background: var(--surface); border-radius: 0.4rem; outline: 1px solid var(--live); outline-offset: 4px; }
 .prose .figure { margin: 1.8rem 0; }
 .prose .figure img { border-radius: var(--radius); border: 1px solid var(--border); }
-.prose .figure.diagram img { max-height: 40rem; width: auto; margin: 0 auto; background: #fff; }
+.prose .figure.diagram img { max-height: 40rem; width: min(100%, calc(40rem * 882 / 1631)); margin: 0 auto; background: #fff; }
 .article-list { display: grid; gap: 1.25rem; padding: 2.5rem 0 3.5rem; max-width: 52rem; }
 .article-card h2 { font-size: 1.35rem; max-width: none; }
 .article-card h2 a { text-decoration: none; }

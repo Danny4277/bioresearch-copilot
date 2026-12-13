@@ -209,3 +209,39 @@ def test_the_article_keeps_its_editorial_qualifications():
     for absolute in ("can never mistake", "always represented", "should score well"):
         assert absolute not in text, absolute
     assert "Draft for review" not in text
+
+
+def test_the_diagram_reserves_its_space_before_it_loads(tmp_path):
+    # With width:auto a lazy image has no size until it loads, so a direct link to a
+    # later section (#ref-5) landed hundreds of pixels short. A definite width lets the
+    # width/height attributes reserve the space; the cap must keep the diagram's ratio.
+    svg = (ROOT / "docs" / "diagrams" / "system.svg").read_text(encoding="utf-8")
+    box = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg)
+    width, height = round(float(box[1])), round(float(box[2]))
+    css = re.sub(
+        r"/\*.*?\*/", "", (ROOT / "site" / "styles.css").read_text(encoding="utf-8"), flags=re.S
+    )
+    rules = re.findall(r"([^{}]*\.diagram img)\s*\{([^}]*)\}", css)
+    assert len(rules) >= 3
+    for selector, body in rules:
+        decls = dict(
+            (k.strip(), v.strip())
+            for k, v in (d.split(":", 1) for d in body.split(";") if ":" in d)
+        )
+        assert decls.get("width", "") not in ("", "auto"), selector.strip()
+        cap = re.fullmatch(r"min\(100%, calc\(([\d.]+)rem \* (\d+) / (\d+)\)\)", decls["width"])
+        if cap:
+            assert (int(cap[2]), int(cap[3])) == (width, height), selector.strip()
+            assert decls.get("max-height") == f"{cap[1]}rem", selector.strip()
+    built = _built(tmp_path)
+    for html in (
+        (ROOT / "site" / "index.html").read_text(encoding="utf-8"),
+        (built / ARTICLE).read_text(encoding="utf-8"),
+    ):
+        imgs = [
+            a for t, a in _page(html).tags if t == "img" and a.get("src", "").endswith("system.svg")
+        ]
+        assert imgs
+        for attrs in imgs:
+            assert (attrs.get("width"), attrs.get("height")) == (str(width), str(height))
+            assert attrs.get("loading") == "lazy"
