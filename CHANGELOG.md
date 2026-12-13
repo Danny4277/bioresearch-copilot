@@ -4,10 +4,13 @@ Notable changes to BioResearch Copilot. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); this project uses
 [semantic versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.1] — not yet released
+## [0.1.1] — 2026-12-13
 
-Planned as the first public, tagged release: an early-access research preview whose public
-deployment offers the historical example only.
+The first public, tagged release: an early-access research preview distributed as fully
+functional, local-first research software. Researchers install it on macOS, Linux or
+Windows and generate live reports with their own Gemini API key; the historical example
+works offline with no key. There is no public hosted deployment; a private deployment is
+kept for demonstrations.
 
 ### Local installs
 
@@ -58,10 +61,10 @@ deployment offers the historical example only.
   before its first live report; the check is made on the server before any cache lookup,
   limit, slot or request, and a new terms version asks again. Local installs are not gated.
   The terms are readable on every page, and the About text states the audience.
-- Public launch configuration: hosted, historical example only, with both generation
-  switches on and no Gemini or Hugging Face credentials. The shared-key and personal-key
-  implementations are unchanged for private and local use. (Superseded as a release plan
-  by the local-first release; the configuration remains available and tested.)
+- An example-only hosted configuration: both generation switches on and no Gemini or
+  Hugging Face credentials, so a deployment serves the historical example and makes no
+  request. It is tested but not deployed publicly: the release is local-first. The
+  shared-key and personal-key implementations are unchanged for private and local use.
 - `tests/test_terms.py`: the terms document, the acceptance gate in both live modes and for
   cached reports, session and version behaviour, the ungated local install, and the public
   example-only configuration (no request, no budget use, no model load).
