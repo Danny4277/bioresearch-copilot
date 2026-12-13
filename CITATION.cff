@@ -1,6 +1,7 @@
 # Citation metadata (Citation File Format 1.2.0). GitHub shows it as "Cite this repository".
-# date-released is added when v0.1.2 is published. Versions 0.1.0 and 0.1.1 were released
-# as "BioResearch Copilot"; they are listed under references so they stay citable as released.
+# date-released is added when v0.1.2 is published. v0.1.1, the first publicly tagged release,
+# was released as "BioResearch Copilot" (v0.1.0 was an internal version, never tagged); it is
+# listed under references so it stays citable as released.
 cff-version: 1.2.0
 message: "If you use this software, please cite it using the metadata from this file."
 type: software

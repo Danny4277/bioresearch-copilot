@@ -1,7 +1,6 @@
-# Beyond CellGemma: Building a Literature-Grounded Research Copilot for Single-Cell Perturbation Predictions
+# Beyond CellGemma: Literature-Grounded Interpretation of Single-Cell Perturbation Predictions with PerturbEvidence
 
-> **Draft for review, not published.** The title predates the rename to PerturbEvidence
-> and is kept for review. Figures are measurements with their dates. Live
+> **Draft for review, not published.** Figures are measurements with their dates. Live
 > Gemini results and mock (no Gemini) results are labelled separately.
 
 A single-cell foundation model can tell you how it expects a cell to respond when you knock

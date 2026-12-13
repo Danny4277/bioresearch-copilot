@@ -1,6 +1,7 @@
 """PerturbEvidence branding (v0.1.2): the new name everywhere current, legacy names intact.
 
-The product was released as BioResearch Copilot until v0.1.1. Current surfaces may name the
+The product was called BioResearch Copilot up to v0.1.1 (v0.1.0 internal, v0.1.1 the first
+publicly tagged release). Current surfaces may name the
 old product only as a transition notice; configuration names keep their legacy spelling so
 existing installs and deployments, including their generation kill switches, keep working.
 """
@@ -39,7 +40,9 @@ CURRENT = [
     "docs/release/v0.1.2-release-notes.md",
 ]
 TRANSITION = re.compile(
-    r"formerly|released as|were released|was released|is now|references|title:|legacy names", re.I
+    r"formerly|released as|were released|was released|was called|is now|internal version|title:"
+    r"|references|legacy names",
+    re.I,
 )
 
 

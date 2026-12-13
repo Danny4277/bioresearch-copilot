@@ -14,7 +14,9 @@ from src.pipelines.perturbation import DECODER_CAVEAT
 PRODUCT_NAME = "PerturbEvidence"
 TAGLINE = "From perturbation predictions to scientific evidence."
 # Temporary, for the transition from the old name (remove after a few releases).
-FORMER_NAME_NOTICE = "Formerly BioResearch Copilot (v0.1.0–v0.1.1)."
+FORMER_NAME_NOTICE = (
+    "Formerly BioResearch Copilot: internal version v0.1.0 and v0.1.1, the first public release."
+)
 REPO_URL = "https://github.com/Danny4277/bioresearch-copilot"
 LICENSE = "Apache-2.0"
 
@@ -130,7 +132,7 @@ MODE_CARDS = (
     ),
     ModeCard(
         title="Install locally",
-        needs="Python 3.10+, git, and a free Gemini API key for live reports.",
+        needs="Python 3.10+, git, and your own Gemini API key for live reports.",
         cost="A few minutes to install; your own key's quota.",
         body=(
             "Run the app on your own machine. The historical example works with no key; "

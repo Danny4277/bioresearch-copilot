@@ -14,7 +14,8 @@ retrieval method, validation logic, prediction files and recorded results are un
 
 - Name, wordmark (a white ring around a white dot, in the same deep blue), tagline, banner
   and favicon, in the app, README, current documentation, project page and article drafts.
-  A temporary "Formerly BioResearch Copilot (v0.1.0–v0.1.1)" notice appears in the app
+  A temporary "formerly BioResearch Copilot" notice (v0.1.0 was an internal version; v0.1.1
+  was the first publicly tagged release) appears in the app
   header, README and project page.
 - **Corrected wording.** The app no longer says "Every claim points to a retrieved paper",
   and the banner no longer says "Every claim is cited" or "Every quotation verified". The

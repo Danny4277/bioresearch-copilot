@@ -15,7 +15,8 @@
 
 **From perturbation predictions to scientific evidence.**
 
-> **Formerly BioResearch Copilot.** Versions 0.1.0 and 0.1.1 were released under that name.
+> **Formerly BioResearch Copilot.** v0.1.0 was an internal version under that name, and v0.1.1,
+> released under that name, was the first publicly tagged release.
 > The repository address, the `BIOCOPILOT_*` settings and the `biocopilot.metrics` log name
 > keep the old name for compatibility ([legacy names](docs/install.md#legacy-configuration-names)).
 
@@ -210,8 +211,9 @@ The short list; the full one is [limitations.md](docs/limitations.md).
 ## Citing
 
 If you use PerturbEvidence in your research, cite it with the metadata in
-[CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button reads it). Versions
-0.1.0 and 0.1.1 were released as *BioResearch Copilot*: cite those under that name. Cite the
+[CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button reads it). v0.1.1, the
+first publicly tagged release, was released as *BioResearch Copilot*: cite it under that name
+(v0.1.0 was an internal version and was never tagged). Cite the
 papers a report relies on directly, and CellGemma, EmbeddingGemma and Europe PMC as their
 own pages ask.
 

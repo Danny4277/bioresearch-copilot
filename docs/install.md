@@ -208,7 +208,8 @@ Reports are written to `data/reports/` (git-ignored) as Markdown and JSON.
 
 ## Legacy configuration names
 
-PerturbEvidence was released as BioResearch Copilot until v0.1.1. To keep existing
+PerturbEvidence was called BioResearch Copilot up to v0.1.1: v0.1.0 was an internal version
+and v0.1.1 was the first publicly tagged release. To keep existing
 installs, scripts and deployments working, these names are **unchanged** and are the only
 ones the software reads:
 
@@ -221,11 +222,25 @@ ones the software reads:
 
 There are no `PERTURBEVIDENCE_*` equivalents: setting one does nothing.
 
-**Upgrading an existing install.** In the folder you cloned, run `git pull`, then the
-same `pip install -e ".[...]"` command you used before. The Python distribution is now
-called `perturbevidence`. `pip list` may still show an old `bioresearch-copilot` entry. It
-is harmless and changes nothing the app does. To remove it, run
-`pip uninstall bioresearch-copilot`, then delete the leftover build folder
+**Upgrading from v0.1.1: recommended, a fresh virtual environment.** The Python
+distribution is now called `perturbevidence`. A new environment avoids any leftover entry
+from the old name. In the folder you cloned:
+
+```bash
+git pull
+deactivate 2>/dev/null; rm -rf .venv src/bioresearch_copilot.egg-info   # Windows: delete both folders in Explorer
+python3.12 -m venv .venv && source .venv/bin/activate                    # Windows: see "Windows" above
+python -m pip install --upgrade pip
+pip install -e ".[dev,app]"        # or the extras you installed before
+python scripts/verify_offline.py
+```
+
+Your `.env`, the `data/` folder and any literature index are outside `.venv` and are kept.
+
+**Alternative: upgrade in place.** In your existing environment, run `git pull`, then the
+same `pip install -e ".[...]"` command you used before. `pip list` may still show an old
+`bioresearch-copilot` entry. It is harmless and changes nothing the app does. To remove it,
+run `pip uninstall bioresearch-copilot`, then delete the leftover build folder
 `src/bioresearch_copilot.egg-info` in your clone.
 
 ## Troubleshooting
