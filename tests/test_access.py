@@ -88,6 +88,8 @@ def test_alternatives_always_offer_the_four_ways_in():
     assert any(a.action == "example" for a in alts)
     personal = [a for a in alts if "own key" in a.label]
     assert personal and personal[0].action == "personal" and personal[0].url is None
+    create = [a for a in alts if a.url == access.AI_STUDIO_KEY_URL]
+    assert create[0].label == "Create a Gemini API key"  # a key is not promised to be free
 
 
 def test_a_failed_personal_key_is_never_pointed_at_the_shared_key():
