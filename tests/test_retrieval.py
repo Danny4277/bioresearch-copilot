@@ -91,7 +91,7 @@ def test_search_pages_with_cursor_skips_missing_abstracts_and_duplicates():
     papers = europe_pmc.search("q", max_results=3, session=session)
     assert [p.id for p in papers] == ["1", "3", "4"]
     assert session.cursors == ["*", "c1", "c2"]
-    assert "bioresearch-copilot" in session.headers["User-Agent"]
+    assert "perturbevidence" in session.headers["User-Agent"]
 
 
 def test_search_stops_when_cursor_does_not_advance():

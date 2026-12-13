@@ -11,8 +11,12 @@ from dataclasses import dataclass
 
 from src.pipelines.perturbation import DECODER_CAVEAT
 
-PRODUCT_NAME = "BioResearch Copilot"
-TAGLINE = "Literature-grounded interpretation of CellGemma perturbation predictions"
+PRODUCT_NAME = "PerturbEvidence"
+TAGLINE = "From perturbation predictions to scientific evidence."
+# Temporary, for the transition from the old name (remove after a few releases).
+FORMER_NAME_NOTICE = (
+    "Formerly BioResearch Copilot: internal version v0.1.0 and v0.1.1, the first public release."
+)
 REPO_URL = "https://github.com/Danny4277/bioresearch-copilot"
 LICENSE = "Apache-2.0"
 
@@ -20,12 +24,14 @@ LICENSE = "Apache-2.0"
 NO_LIVE_INFERENCE = "Precomputed predictions · no live CellGemma inference"
 
 INTRO = (
-    "**BioResearch Copilot** turns a single-cell perturbation prediction into a research "
+    "**PerturbEvidence** turns a single-cell perturbation prediction into a research "
     "report you can check. It takes CellGemma's predicted response to a gene knockdown, "
     "searches the published literature for papers that bear on it, and asks a language "
-    "model to write up the agreement, the tension and the open questions — citing only "
-    "papers that were actually retrieved, with every quotation verified against its "
-    "abstract before you see it."
+    "model to write up the agreement, the tension and the open questions. Before you see "
+    "the report, citations to papers that were not retrieved are removed, quotations are "
+    "checked word for word against their abstracts, and gene names and directions are "
+    "checked against the prediction. The report's prose and scientific interpretations "
+    "are the model's and are not independently verified."
 )
 AUDIENCE = (
     "It is built for computational and wet-lab researchers reading perturbation screens: "
@@ -34,9 +40,10 @@ AUDIENCE = (
 )
 VALUE = [
     (
-        "Grounded, not free-form",
-        "Every claim points to a retrieved paper. Citations to anything not retrieved are "
-        "removed before display, and each quotation is checked to appear in that abstract.",
+        "Checked citations and quotations",
+        "Citations to anything not retrieved are removed before display. Each quotation "
+        "must appear word for word in its abstract, and signed genes are checked against "
+        "the prediction. The prose and interpretations are not independently verified.",
     ),
     (
         "Prediction and evidence kept apart",
@@ -125,7 +132,7 @@ MODE_CARDS = (
     ),
     ModeCard(
         title="Install locally",
-        needs="Python 3.10+, git, and a free Gemini API key for live reports.",
+        needs="Python 3.10+, git, and your own Gemini API key for live reports.",
         cost="A few minutes to install; your own key's quota.",
         body=(
             "Run the app on your own machine. The historical example works with no key; "
@@ -263,7 +270,8 @@ GLOSSARY = {
         "actually retrieved and anything unknown is removed; every quotation must appear "
         "verbatim in the abstract it is attributed to, or the item is dropped; and every "
         "gene name and direction is checked against the prediction files. The counts in the "
-        "Provenance tab record what passed and what was removed."
+        "Provenance tab record what passed and what was removed. These checks do not "
+        "verify the report's prose or its scientific interpretations."
     ),
     "relationships": (
         "Each piece of evidence is labelled **supports**, **contradicts**, **contextual** or "

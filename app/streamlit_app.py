@@ -1,4 +1,4 @@
-"""BioResearch Copilot: Streamlit front end for the literature-grounded research pipeline.
+"""PerturbEvidence: Streamlit front end for the literature-grounded research pipeline.
 
     streamlit run app/streamlit_app.py
 
@@ -50,7 +50,7 @@ DEFAULT_QUESTION = content.SUGGESTED_QUESTIONS[0][1]
 
 st.set_page_config(
     page_title=f"{content.PRODUCT_NAME} — {content.TAGLINE}",
-    page_icon=":material/biotech:",
+    page_icon=str(Path(__file__).parent / "assets" / "favicon.png"),
     layout="wide",
 )
 styles.apply()

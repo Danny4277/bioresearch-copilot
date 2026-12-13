@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="BioResearch Copilot — literature-grounded interpretation of CellGemma perturbation predictions">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="PerturbEvidence — From perturbation predictions to scientific evidence. Literature-grounded interpretation of single-cell perturbation predictions.">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0b1b33"/>
       <stop offset="1" stop-color="#132b4a"/>
     </linearGradient>
     <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/>
-      <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="0.6" stop-color="#ffffff" stop-opacity="0.08"/>
       <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
   </defs>
@@ -15,22 +15,24 @@
   <rect width="1280" height="320" fill="url(#bg)"/>
   <rect x="0" y="0" width="1280" height="4" fill="#ffffff"/>
 
-  <!-- mark: white dot with halo, as in the app -->
-  <circle cx="132" cy="160" r="58" fill="url(#halo)"/>
-  <circle cx="132" cy="160" r="19" fill="#ffffff"/>
+  <!-- mark: a white ring around a white dot, as in the app and on the project page -->
+  <circle cx="132" cy="160" r="62" fill="url(#halo)"/>
+  <circle cx="132" cy="160" r="24" fill="none" stroke="#ffffff" stroke-width="7"/>
+  <circle cx="132" cy="160" r="9" fill="#ffffff"/>
 
-  <text x="212" y="146" font-family="Helvetica, Arial, sans-serif" font-size="54" font-weight="700" fill="#ffffff">BioResearch Copilot</text>
-  <text x="214" y="192" font-family="Helvetica, Arial, sans-serif" font-size="23" fill="#aebfd6">Literature-grounded interpretation of CellGemma perturbation predictions</text>
+  <text x="212" y="140" font-family="Helvetica, Arial, sans-serif" font-size="56" font-weight="700" fill="#ffffff">PerturbEvidence</text>
+  <text x="214" y="180" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#8ec5ff">From perturbation predictions to scientific evidence.</text>
+  <text x="214" y="210" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#aebfd6">Literature-grounded interpretation of single-cell perturbation predictions</text>
 
-  <!-- chips -->
+  <!-- chips: what is actually checked -->
   <g font-family="Helvetica, Arial, sans-serif" font-size="16" fill="#0b1b33">
-    <rect x="214" y="224" width="214" height="34" rx="17" fill="#ffffff"/>
-    <text x="236" y="246">Every claim is cited</text>
-    <rect x="442" y="224" width="246" height="34" rx="17" fill="#ffffff"/>
-    <text x="464" y="246">Every quotation verified</text>
-    <rect x="702" y="224" width="236" height="34" rx="17" fill="#ffffff"/>
-    <text x="724" y="246">Full audit trail per report</text>
+    <rect x="214" y="234" width="290" height="34" rx="17" fill="#ffffff"/>
+    <text x="236" y="256">Citations checked against retrieval</text>
+    <rect x="518" y="234" width="276" height="34" rx="17" fill="#ffffff"/>
+    <text x="540" y="256">Quotations matched to abstracts</text>
+    <rect x="808" y="234" width="236" height="34" rx="17" fill="#ffffff"/>
+    <text x="830" y="256">Full audit trail per report</text>
   </g>
 
-  <text x="1248" y="292" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#6f87a8">v0.1.0 &#183; Apache-2.0 &#183; research prototype, not for clinical use</text>
+  <text x="1248" y="300" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="15" fill="#6f87a8">v0.1.2 &#183; formerly BioResearch Copilot &#183; Apache-2.0 &#183; research preview, not for clinical use</text>
 </svg>

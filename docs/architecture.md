@@ -1,6 +1,6 @@
 # Architecture
 
-BioResearch Copilot turns one precomputed CellGemma perturbation prediction into a
+PerturbEvidence turns one precomputed CellGemma perturbation prediction into a
 literature-grounded research report. This page describes what runs, in what order, and
 where the trust boundaries are.
 

@@ -134,7 +134,7 @@ Build parameters and defaults:
 | Vectors | float32, L2-normalised, so a dot product is cosine similarity | `src/models/embeddings.py` |
 | Europe PMC endpoint | `https://www.ebi.ac.uk/europepmc/webservices/rest/search`, no key | `src/retrieval/europe_pmc.py` |
 | Paging / retry | `cursorMark`, page size up to 1000; retries on 429 and 5xx with backoff | same |
-| User agent | `bioresearch-copilot/0.1 (+repository URL)` | same |
+| User agent | `perturbevidence/0.1 (+repository URL)`; `bioresearch-copilot/0.1` before v0.1.2 | same |
 | Results per query during a report | 25 | `PipelineConfig.max_results_per_query` |
 | Abstracts given to the LLM | 12 (`k`, 4–20 in the sidebar) | `PipelineConfig.k` |
 | Genes per direction in queries | 8 | `PipelineConfig.genes_per_group` |

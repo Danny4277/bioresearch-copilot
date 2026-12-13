@@ -15,14 +15,15 @@ CSS = f"""
 <style>
 .bc-wordmark {{ display: flex; align-items: center; gap: 0.6rem; }}
 .bc-mark {{
-  width: 1.15rem; height: 1.15rem; border-radius: 50%;
-  background: {ACCENT};
-  box-shadow: 0 0 0 0.3rem rgba(255, 255, 255, 0.14);
+  width: 1.25rem; height: 1.25rem; border-radius: 50%; box-sizing: border-box;
+  border: 0.22rem solid {ACCENT};
+  background: radial-gradient(circle, {ACCENT} 0 30%, transparent 33%);
 }}
 .bc-name {{
   font-size: 1.65rem; font-weight: 700; letter-spacing: -0.01em; color: {INK};
 }}
 .bc-tagline {{ color: {INK_2}; font-size: 0.95rem; margin: 0.15rem 0 0.1rem 1.75rem; }}
+.bc-former {{ color: {INK_2}; font-size: 0.78rem; opacity: 0.85; margin: 0 0 0.1rem 1.75rem; }}
 .bc-chip {{
   display: inline-block; float: right;
   border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px;

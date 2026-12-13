@@ -13,7 +13,8 @@ Single-cell foundation models will happily predict how a cell responds to a pert
 The harder question is the one a reviewer asks next: does the published literature agree,
 and what experiment would settle it?
 
-I built **BioResearch Copilot** to make that question answerable in one place.
+I built **PerturbEvidence** (formerly BioResearch Copilot) to make that question
+answerable in one place.
 
 Give it a CellGemma perturbation prediction — here, a CRISPRi knockdown of MYC in K562 — and
 it searches Europe PMC, ranks the papers semantically against the prediction and against
@@ -30,15 +31,17 @@ What I cared about most was what happens after the model writes:
   validation log travel with every report.
 
 It is deliberately modest about itself: the prediction is precomputed, token signs are
-residuals rather than fold changes, evidence labels are the model's judgment, and a verified
-quotation is a quotation — not an endorsement. All of that is in the interface, not buried in
+residuals rather than fold changes, evidence labels are the model's judgment, a verified
+quotation is a quotation — not an endorsement — and the report's interpretations are not
+independently verified. All of that is in the interface, not buried in
 a README.
 
 It's a research assistant for interpreting perturbation predictions — not a virtual-cell
 simulator, and not a clinical tool.
 
 It's open source (Apache-2.0) and runs on your own computer: the worked example works
-offline with no API key, and live reports use your own Gemini key.
+offline with no API key (installing needs internet), and live reports use your own Gemini
+key.
 github.com/Danny4277/bioresearch-copilot
 
 #ComputationalBiology #SingleCell #AI #OpenSource #Bioinformatics
@@ -50,10 +53,11 @@ github.com/Danny4277/bioresearch-copilot
 Single-cell models predict how a cell responds to a perturbation. The next question is
 whether the literature agrees.
 
-**BioResearch Copilot** takes a CellGemma perturbation prediction, retrieves and ranks
-Europe PMC papers against it, and has Gemini write a report — then validates it: unknown
-citations stripped, every quotation checked verbatim against its abstract, gene directions
-checked against the prediction, and a full provenance record attached to every export.
+**PerturbEvidence** takes a CellGemma perturbation prediction, retrieves and ranks
+Europe PMC papers against it, and has Gemini write a report — then checks what can be
+checked: unknown citations stripped, quotations matched verbatim to their abstracts, gene
+directions checked against the prediction, and a full provenance record attached to every
+export. The interpretations remain the model's, for you to verify.
 
 Precomputed prediction, documented limitations, Apache-2.0. Install it, read the offline
 example with no key, and bring your own Gemini key for live reports:

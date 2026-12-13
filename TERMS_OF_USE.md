@@ -1,7 +1,7 @@
-# Terms of use for hosted BioResearch Copilot
+# Terms of use for hosted PerturbEvidence
 
-Version 2026-12-11.2. These terms govern the use of any hosted deployment of BioResearch
-Copilot run from this repository, public or private, by anyone who opens it. On a hosted
+Version 2026-12-12.1. These terms govern the use of any hosted deployment of PerturbEvidence
+(formerly BioResearch Copilot) run from this repository, public or private, by anyone who opens it. On a hosted
 deployment you accept them by ticking the acceptance box before your first live report in a
 browser session. If you do not accept them, do not generate reports; you can still read the
 historical example or install the app locally.
@@ -45,7 +45,7 @@ Google's Gemini API.
   data-use terms and billing apply. The app holds it for your browser session only.
 - Those terms allow only paid services when an API client is made available to users in
   the European Economic Area, Switzerland or the United Kingdom.
-- **BioResearch Copilot is released as open-source software that you install and run with
+- **PerturbEvidence is released as open-source software that you install and run with
   your own credentials. There is no public hosted deployment offering live reports.** A
   hosted deployment that uses the shared free-tier key is offered only to people for whom
   that use is permitted.

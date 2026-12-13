@@ -1,4 +1,4 @@
-# Beyond CellGemma: Building a Literature-Grounded Research Copilot for Single-Cell Perturbation Predictions
+# Beyond CellGemma: Literature-Grounded Interpretation of Single-Cell Perturbation Predictions with PerturbEvidence
 
 > **Draft for review, not published.** Figures are measurements with their dates. Live
 > Gemini results and mock (no Gemini) results are labelled separately.
@@ -8,8 +8,9 @@ a gene down. That is where a researcher's work starts, not where it ends. The ne
 are the ones a reviewer would ask: does the published literature agree with this prediction,
 where does it disagree, and what experiment would settle it?
 
-BioResearch Copilot is an open-source tool that tries to answer those questions without
-pretending to more certainty than it has. It takes one CellGemma prediction, retrieves
+PerturbEvidence (formerly BioResearch Copilot) is an open-source tool that tries to answer
+those questions without pretending to more certainty than it has. It takes one CellGemma
+prediction, retrieves
 papers from Europe PMC, ranks them with EmbeddingGemma, and asks Gemini to write a
 structured report — then checks its citations, quotations and gene names before anyone
 reads it. (Those checks cover only those three things, as described below.) This article describes
@@ -172,7 +173,7 @@ local install): Europe PMC search took 21–36 s, ranking 98 papers with Embeddi
 27–43 s, and Gemini 45–131 s (one report needed two requests), for 110–198 s end to end,
 including about 30 s to load EmbeddingGemma on a cold start. Every excerpt was verified.
 The app process peaked at 1.68–1.78 GB of resident memory; the container's own memory
-counter, which also counts file cache, reached its 3 GB limit, without an out-of-memory
+counter, which also counts file cache, reached its 3 GB limit, with no confirmed out-of-memory
 restart. Across all testing, a single Gemini request took up to 230 s.
 
 **Mock result**, with an offline stand-in for Gemini (macOS on Apple silicon, 2026-12-11):
@@ -237,7 +238,7 @@ Project records (the source of every figure in this article)
 
 ---
 
-*BioResearch Copilot is open source under Apache-2.0:
+*PerturbEvidence is open source under Apache-2.0:
 <https://github.com/Danny4277/bioresearch-copilot>. It is an independent research project,
 not affiliated with, sponsored by or endorsed by Google, EMBL-EBI or Hugging Face. It is not
 a clinical tool, and nothing it produces is medical advice.*

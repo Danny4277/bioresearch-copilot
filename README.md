@@ -1,26 +1,34 @@
 <p align="center">
-  <img src="docs/media/banner.svg" alt="BioResearch Copilot — literature-grounded interpretation of CellGemma perturbation predictions" width="100%">
+  <img src="docs/media/banner.svg" alt="PerturbEvidence — From perturbation predictions to scientific evidence" width="100%">
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v0.1.1-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="version" src="https://img.shields.io/badge/version-v0.1.2-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%20recommended-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
-  <img alt="tests" src="https://img.shields.io/badge/tests-496%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="tests" src="https://img.shields.io/badge/tests-501%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="status" src="https://img.shields.io/badge/status-early--access%20research%20preview-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
 </p>
 
-# BioResearch Copilot
+# PerturbEvidence
 
-**Literature-grounded interpretation of CellGemma perturbation predictions.**
+**From perturbation predictions to scientific evidence.**
 
-BioResearch Copilot turns a single-cell perturbation prediction into a research report
-you can check. It takes CellGemma's predicted response to a gene knockdown, searches
-Europe PMC for papers that bear on it, ranks them on your computer with EmbeddingGemma, and
-asks Gemini to write up the agreement, the tension and the open questions — citing only
-papers that were actually retrieved, with every quotation verified against its abstract
-before you see it.
+> **Formerly BioResearch Copilot.** v0.1.0 was an internal version under that name, and v0.1.1,
+> released under that name, was the first publicly tagged release.
+> The repository address, the `BIOCOPILOT_*` settings and the `biocopilot.metrics` log name
+> keep the old name for compatibility ([legacy names](docs/install.md#legacy-configuration-names)).
+
+PerturbEvidence is open-source research software for literature-grounded interpretation of
+single-cell perturbation predictions using biological foundation models and
+retrieval-augmented generation. It takes CellGemma's predicted response to a gene
+knockdown, searches Europe PMC for papers that bear on it, ranks them on your computer with
+EmbeddingGemma, and asks Gemini to write up the agreement, the tension and the open
+questions. Before you see the report, citations to papers that were not retrieved are
+removed, quotations are checked word for word against their abstracts, and gene names and
+directions are checked against the prediction. The report's prose and scientific
+interpretations are the model's and are not independently verified.
 
 It is built for computational and wet-lab researchers reading perturbation screens: people
 who want to know whether a model's prediction is consistent with what has already been
@@ -141,8 +149,9 @@ full-coverage reports, each ranking 98 papers:
 | Shared key, next report | 24.4 s | 41.8 s | 130.8 s | 198 s | 3 of 3 |
 
 The app process peaked at 1.68–1.78 GB of resident memory in these reports (the
-container's own counter, which also counts file cache, reached its 3 GB limit). Gemini took between 45 s and
-230 s per request across all testing.
+container's own counter, which also counts file cache, reached its 3 GB limit; there was no
+confirmed out-of-memory restart). Gemini took between 45 s and 230 s per request across all
+testing.
 
 **Mock result** (no Gemini; macOS on Apple silicon, 2026-12-11): a command-line dry run with
 real Europe PMC retrieval and EmbeddingGemma ranked 98 papers in 55 s with a peak of
@@ -176,7 +185,7 @@ the obligations that brings.
 Screenshots: [overview](docs/screenshots/01-overview.png) ·
 [report](docs/screenshots/02-report.png) · [publications](docs/screenshots/03-publications.png) ·
 [prediction](docs/screenshots/04-prediction.png) · [provenance](docs/screenshots/05-provenance.png)
-(captured on the v0.1.0 interface). Recorded live runs, with full exports:
+(captured on the v0.1.2 interface). Recorded live runs, with full exports:
 [docs/examples/](docs/examples/).
 
 ## Known limitations
@@ -201,8 +210,10 @@ The short list; the full one is [limitations.md](docs/limitations.md).
 
 ## Citing
 
-If you use BioResearch Copilot in your research, cite it with the metadata in
-[CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button reads it). Cite the
+If you use PerturbEvidence in your research, cite it with the metadata in
+[CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button reads it). v0.1.1, the
+first publicly tagged release, was released as *BioResearch Copilot*: cite it under that name
+(v0.1.0 was an internal version and was never tagged). Cite the
 papers a report relies on directly, and CellGemma, EmbeddingGemma and Europe PMC as their
 own pages ask.
 
@@ -243,7 +254,7 @@ clear them before republishing. The review behind these statements, including a
 file-by-file inventory, is in [licensing.md](docs/licensing.md); required attributions are
 in [NOTICE](NOTICE).
 
-BioResearch Copilot is an independent research project, not affiliated with, sponsored by
+PerturbEvidence is an independent research project, not affiliated with, sponsored by
 or endorsed by Google, EMBL-EBI or Hugging Face.
 
 **Not for clinical use.** The CellGemma model card states that the model must not be used

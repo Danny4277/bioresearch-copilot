@@ -104,7 +104,7 @@ the product-improvement use but not the abuse logging.
 
 Queries are generated from the public prediction, not from your question, so your
 wording is not sent to Europe PMC. Requests identify themselves with a
-`bioresearch-copilot/0.1` user agent and fetch at most 25 results per query through the
+`perturbevidence/0.1` user agent and fetch at most 25 results per query through the
 public REST API, which Europe PMC provides for automated access
 (<https://europepmc.org/developers>).
 

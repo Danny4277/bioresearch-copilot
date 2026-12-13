@@ -1,6 +1,6 @@
-# Installing BioResearch Copilot
+# Installing PerturbEvidence
 
-BioResearch Copilot runs on your own computer, with your own Gemini API key. There are
+PerturbEvidence runs on your own computer, with your own Gemini API key. There are
 two levels of install:
 
 - **Example only**: the historical example report, the tests and the offline check. No
@@ -205,6 +205,43 @@ python scripts/research_report.py --retrieval index  # use the index on disk
 ```
 
 Reports are written to `data/reports/` (git-ignored) as Markdown and JSON.
+
+## Legacy configuration names
+
+PerturbEvidence was called BioResearch Copilot up to v0.1.1: v0.1.0 was an internal version
+and v0.1.1 was the first publicly tagged release. To keep existing
+installs, scripts and deployments working, these names are **unchanged** and are the only
+ones the software reads:
+
+| Legacy name | What it is |
+| --- | --- |
+| `BIOCOPILOT_*` environment variables and Streamlit secrets | every setting, for example `BIOCOPILOT_RETRIEVAL`, `BIOCOPILOT_INDEX`, `BIOCOPILOT_LLM_MODEL` and, on hosted deployments, the generation kill switches `BIOCOPILOT_DISABLE_ALL_GENERATION` and `BIOCOPILOT_DISABLE_SHARED_GENERATION`. The full list is in [`.env.example`](../.env.example) and [`hosting.md`](hosting.md) |
+| `biocopilot.metrics` | the logger name of the app's stage and memory lines |
+| `github.com/Danny4277/bioresearch-copilot` | the repository address, and the folder `git clone` creates |
+| `from src…` | Python imports; the package has never carried the product name |
+
+There are no `PERTURBEVIDENCE_*` equivalents: setting one does nothing.
+
+**Upgrading from v0.1.1: recommended, a fresh virtual environment.** The Python
+distribution is now called `perturbevidence`. A new environment avoids any leftover entry
+from the old name. In the folder you cloned:
+
+```bash
+git pull
+deactivate 2>/dev/null; rm -rf .venv src/bioresearch_copilot.egg-info   # Windows: delete both folders in Explorer
+python3.12 -m venv .venv && source .venv/bin/activate                    # Windows: see "Windows" above
+python -m pip install --upgrade pip
+pip install -e ".[dev,app]"        # or the extras you installed before
+python scripts/verify_offline.py
+```
+
+Your `.env`, the `data/` folder and any literature index are outside `.venv` and are kept.
+
+**Alternative: upgrade in place.** In your existing environment, run `git pull`, then the
+same `pip install -e ".[...]"` command you used before. `pip list` may still show an old
+`bioresearch-copilot` entry. It is harmless and changes nothing the app does. To remove it,
+run `pip uninstall bioresearch-copilot`, then delete the leftover build folder
+`src/bioresearch_copilot.egg-info` in your clone.
 
 ## Troubleshooting
 

@@ -231,7 +231,8 @@ def test_example_mode_shows_onboarding_and_about(app_test, monkeypatch):
     assert not at.exception
     text = " ".join(m.value for m in at.markdown) + " ".join(c.value for c in at.caption)
     assert content.TAGLINE in text and content.NO_LIVE_INFERENCE in text
-    assert "Grounded, not free-form" in text  # value proposition
+    assert "Checked citations and quotations" in text  # value proposition
+    assert content.FORMER_NAME_NOTICE in text  # transition notice
     labels = [e.label for e in at.get("expander")]
     assert "How it works" in labels and "About, licence and limitations" in labels
     assert "Advanced settings" in labels
