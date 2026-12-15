@@ -6,7 +6,7 @@ Notable changes to PerturbEvidence (formerly BioResearch Copilot). The format fo
 
 ## [Unreleased]
 
-## [0.1.3] — 2026-12-14
+## [0.1.3] — 2026-12-15
 
 **Scientific corrections.** A corrective release: the research pipeline, prompt, retrieval
 method, validation logic, models and prediction files are unchanged. No new features.
