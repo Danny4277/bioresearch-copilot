@@ -2,12 +2,14 @@
 
     python scripts/check_decoder_signs.py            # needs torch, safetensors, huggingface_hub
 
-Downloads the decoder weights and mean deltas from ``google/cellgemma-e4b`` (not gated),
+Downloads the decoder weights and mean deltas from ``google/cellgemma-e4b`` (not gated) at
+the pinned revision ``CELLGEMMA_REVISION``,
 rebuilds the official notebook's decoder (notebooks/01_cellgemma_inference.ipynb, cells
 5 and 13), and checks it against ``benchmarks/gpu_reference/greedy``, which it only reads.
 It then prints the residual signs, and the signs with the notebook's ``is_up`` flag
-flipped, as a diagnostic. The flip is never applied to any stored output. See
-docs/decoder-direction-caveat.md.
+flipped, as a diagnostic. The flip is never applied to any stored output. The full,
+reproducible investigation (why the signs disagree on this 25-gene list) is
+scripts/investigate_decoder.py; see docs/decoder-direction-caveat.md.
 """
 
 from __future__ import annotations
@@ -20,9 +22,15 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.pipelines.perturbation import DEMO_RUN_DIR, GPU_REFERENCE, load_prediction  # noqa: E402
+from src.pipelines.perturbation import (  # noqa: E402
+    CELLGEMMA_MODEL_ID,
+    CELLGEMMA_REVISION,
+    DEMO_RUN_DIR,
+    GPU_REFERENCE,
+    load_prediction,
+)
 
-MODEL_ID = "google/cellgemma-e4b"
+MODEL_ID = CELLGEMMA_MODEL_ID
 TASK_ONE_HOT = [0.0] * 7 + [1.0]  # the notebook's `mean_global` residual task
 
 
@@ -33,7 +41,9 @@ def main() -> int:
     from huggingface_hub import hf_hub_download
 
     def hub_json(name: str):
-        with open(hf_hub_download(MODEL_ID, name), encoding="utf-8") as f:
+        with open(
+            hf_hub_download(MODEL_ID, name, revision=CELLGEMMA_REVISION), encoding="utf-8"
+        ) as f:
             return json.load(f)
 
     class ExpressionDecoder(nn.Module):  # copied from the official notebook
@@ -68,7 +78,9 @@ def main() -> int:
 
     cfg = hub_json("decoders/k562/config.json")
     decoder = ExpressionDecoder(cfg["input_dim"], cfg["hidden_dims"])
-    weights = hf_hub_download(MODEL_ID, "decoders/k562/model.safetensors")
+    weights = hf_hub_download(
+        MODEL_ID, "decoders/k562/model.safetensors", revision=CELLGEMMA_REVISION
+    )
     decoder.load_state_dict(safetensors.torch.load_file(weights))
     decoder.eval()
 

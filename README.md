@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v0.1.2-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="version" src="https://img.shields.io/badge/version-v0.1.3-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%20recommended-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
@@ -197,8 +197,12 @@ The short list; the full one is [limitations.md](docs/limitations.md).
   for one cell.
 - **Token directions are residuals** against a dataset-wide mean-shift baseline, not
   changes versus the untreated control.
+- **The prediction is a short list: 25 genes** (a 50-token generation budget), so it covers
+  only the top of CellGemma's ranked output.
 - **Decoded expression values are experimental.** All 25 decoded residuals disagree in sign
-  with their token — a suspected, unconfirmed decoder issue
+  with their token. Since v0.1.3 the likeliest explanation is that the decoder, trained on
+  lists of hundreds to thousands of genes, is outside its typical range on this 25-gene
+  list — not a direction-encoding error; this is unconfirmed
   ([decoder-direction-caveat.md](docs/decoder-direction-caveat.md)). They are not given to
   the model.
 - **Evidence labels are the model's judgment** and skew generous; a verified excerpt shows

@@ -1,0 +1,147 @@
+{
+  "schema": "perturbevidence.prediction-provenance/1",
+  "created": "2026-12-14",
+  "about": "Sidecar provenance for the committed CellGemma reference runs. The run files are never edited: this file records what run_info.json does not. 'recorded_in_run_info' is copied from run_info.json; 'documented' comes from the notebook's attribution cell; 'inferred' is derived and says how; 'not_recorded' cannot be recovered.",
+  "source": {
+    "notebook": "notebooks/01_cellgemma_inference.ipynb",
+    "notebook_sha256": "34db0f359cf6f1bb1ed8b5270bfee1d1a51ff692c8349d23360eb15364a05943",
+    "documented": {
+      "upstream_notebook": "google-gemma/docs: docs/notebooks/cellgemma-inference.ipynb",
+      "upstream_revision": "13cc94d8f2be",
+      "model_id": "google/cellgemma-e4b",
+      "model_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+      "modifications": "do_sample=False for the reference run; three inspection/save cells added",
+      "max_new_tokens": 50,
+      "notebook_recommendation": "max_new_tokens 8192 \"for full predictions matching the model card benchmarks\" (the notebook's own note)"
+    },
+    "k562_decoder": {
+      "revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+      "files_sha256": {
+        "config.json": "d424d3f4e6637258a8dc82788c0d508d5cda845ce1c8eb2e77f368205a9714ce",
+        "mean_delta_global.json": "4ad1790a79ce45ee77a1b6b6d022492433d4837a11a8b2e758e969acbfb3d69c",
+        "model.safetensors": "1e1b1eb065444018a47fad38250bac63d53dce702c07e5893fd8bd10d2791b67"
+      },
+      "verified": "These decoder files reproduce both runs' predicted_expr.npy exactly (scripts/investigate_decoder.py). The language model's own revision is documented in the notebook but not verifiable from the run files."
+    }
+  },
+  "shared_files": {
+    "genes.npy": {
+      "sha256": "c88e64954b4c7a82a9beeee6576b67faea20527f51928c10b73e11af7667bebc",
+      "description": "k562 decoder gene order (18,238 genes)"
+    },
+    "k562_baseline.npy": {
+      "sha256": "09eb477644e895b2c2fcdd29cd045aa1e83f0eb8d25dfd3d765166f3bfc8576e",
+      "description": "max(0, control + mean_delta_global) for control cell 0; the mean-shift baseline"
+    }
+  },
+  "runs": {
+    "benchmarks/gpu_reference/greedy": {
+      "status": "reference_prediction",
+      "cli_reports_allowed": true,
+      "note": "The prediction used by the app and every report.",
+      "context": {
+        "cell_line": "K562",
+        "dataset": "k562 (CellGemma controls_sample.json, k562 entry)",
+        "cell_index": 0,
+        "cell_id": "GGGACCTGTCATGGCC-1",
+        "perturbation_type": "CRISPRi knockdown",
+        "perturbation_target": "MYC",
+        "perturbation_prompt": "knockdown_perturbation_text(\"MYC\") (the target's knowledge-graph sentence)",
+        "decoder": "k562"
+      },
+      "generation": {
+        "recorded_in_run_info": {
+          "model_id": "google/cellgemma-e4b",
+          "device": "Tesla T4",
+          "torch": "2.14.1+cu130",
+          "transformers": "5.24.0",
+          "do_sample": false,
+          "temperature": null,
+          "max_new_tokens": 50
+        },
+        "inferred": {
+          "decoding": "greedy (do_sample=False)",
+          "generated_genes": 25,
+          "termination": "Probably the token budget; not recorded. All four saved outputs (two runs, MYC and drug) stop at exactly 25 signed genes, consistent with max_new_tokens=50 if each signed gene is two tokens (a sign and a gene token). The tokenization was not checked here and the finish reason was not saved, so an end-of-turn stop cannot be ruled out."
+        },
+        "not_recorded": [
+          "random seed (sampled run)",
+          "model revision inside run_info.json",
+          "prompt text or its sha256",
+          "model dtype or quantization",
+          "raw generated token IDs",
+          "finish reason (end of turn vs token budget)",
+          "generation timestamp and duration",
+          "GPU memory use"
+        ]
+      },
+      "files_sha256": {
+        "control_expr.npy": "1667a8801e6dd948c551db8dc1db90673db8016486c32d1323367d615a66c24f",
+        "generated_text.txt": "ef75a81203743c2e5580e0448aa709601d494874f12e638ffd4d838c419df57f",
+        "predicted_expr.npy": "dce6a51fb64a9cffb986ef6429c9df38f32967bfb7e55c7dec47529dc5b54b46",
+        "predicted_lfc.npy": "bc690ec11c222a0d5063844d6ebf604b46c11eb9be23387027434017ca559af5",
+        "run_info.json": "83ef6e650a7de334a4251d4200c9f62dd4c95ae1355b003fb1263b98a298a7a0"
+      }
+    },
+    "benchmarks/gpu_reference/sampled": {
+      "status": "run_to_run_comparison",
+      "cli_reports_allowed": true,
+      "note": "Same cell and perturbation. No seed was recorded and the cell that saved it is not in the notebook, so it cannot be regenerated; it shares 11 of 25 tokens with the greedy run, with no sign conflicts.",
+      "context": {
+        "cell_line": "K562",
+        "dataset": "k562 (CellGemma controls_sample.json, k562 entry)",
+        "cell_index": 0,
+        "cell_id": "GGGACCTGTCATGGCC-1",
+        "perturbation_type": "CRISPRi knockdown",
+        "perturbation_target": "MYC",
+        "perturbation_prompt": "knockdown_perturbation_text(\"MYC\") (the target's knowledge-graph sentence)",
+        "decoder": "k562"
+      },
+      "generation": {
+        "recorded_in_run_info": {
+          "model_id": "google/cellgemma-e4b",
+          "device": "Tesla T4",
+          "torch": "2.14.1+cu130",
+          "transformers": "5.24.0",
+          "do_sample": true,
+          "temperature": 0.7,
+          "max_new_tokens": 50
+        },
+        "inferred": {
+          "decoding": "sampled (temperature 0.7)",
+          "generated_genes": 25,
+          "termination": "Probably the token budget; not recorded. All four saved outputs (two runs, MYC and drug) stop at exactly 25 signed genes, consistent with max_new_tokens=50 if each signed gene is two tokens (a sign and a gene token). The tokenization was not checked here and the finish reason was not saved, so an end-of-turn stop cannot be ruled out."
+        },
+        "not_recorded": [
+          "random seed (sampled run)",
+          "model revision inside run_info.json",
+          "prompt text or its sha256",
+          "model dtype or quantization",
+          "raw generated token IDs",
+          "finish reason (end of turn vs token budget)",
+          "generation timestamp and duration",
+          "GPU memory use"
+        ]
+      },
+      "files_sha256": {
+        "control_expr.npy": "1667a8801e6dd948c551db8dc1db90673db8016486c32d1323367d615a66c24f",
+        "generated_text.txt": "32835663c6492c6170e783605c535c9b9f78a109866da1447b6f26964d61a44a",
+        "predicted_expr.npy": "93957f9c4a4395d720ca205a4d2aa3b1382864f6d6da840e969f734e52c01cda",
+        "predicted_lfc.npy": "d21fe3af03914f2fe074e6f677981c3ed2d05258572b2214c165096d778b383f",
+        "run_info.json": "615f14aeefe00d1b8b35679d8e72dbaab53a7d17e0b2b428f514bd77af2b8ce6"
+      }
+    }
+  },
+  "unusable_outputs": {
+    "benchmarks/gpu_reference/greedy/drug_response.txt": {
+      "sha256": "c0b23322db86afaee0d519c9deb8779884ed9305d3a137572a0cff85c8a4c509",
+      "documented": "Panobinostat 0.5 uM, tahoe control cell 0 (notebook cells 10-12)",
+      "reason": "Text only: no control expression, decoded values or run metadata of its own, and the cell line of tahoe cell 0 is not recorded in this repository."
+    },
+    "benchmarks/gpu_reference/sampled/drug_response.txt": {
+      "sha256": "32eeb92ac98c663d367b0bb9ce6dfb883f116c04c3dd070be03b52c7939981b5",
+      "documented": "Panobinostat 0.5 uM, tahoe control cell 0, sampled",
+      "reason": "As above, and no seed."
+    }
+  }
+}

@@ -101,10 +101,14 @@ The 25 genes CellGemma generated, in rank order, each signed **+** (predicted up
 
 The tab also shows decoded expression changes (log fold change). **Read the caveat
 there:** for all 25 generated genes, the decoded value has the opposite sign to the token
-in the reference run. The cause is not established, so the token direction is treated as
-the prediction and the decoded values are shown for context only
+in the reference run. The likeliest explanation is that the decoder was trained on much
+longer lists than this 25-gene prediction; it is not confirmed. The token direction is
+treated as the prediction and the decoded values are shown for context only
 ([decoder-direction-caveat.md](decoder-direction-caveat.md)). Decoded values are not sent
 to Gemini.
+
+Genes alternate `+` and `−` in CellGemma's output, so the rank shown is the overall
+position, not a measure of size; the tokens carry no magnitudes.
 
 ### A4. The Provenance tab
 

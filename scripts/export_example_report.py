@@ -36,6 +36,17 @@ LABEL_ANNOTATION = Annotation(
     reference="docs/step3-live-demo.md",
 )
 
+CORRECTION_ANNOTATION = Annotation(
+    date="2026-12-14",
+    text=(
+        "Added 2026-12-14 (v0.1.3): the decoder's sign disagreement is now most likely explained "
+        "by decoding a truncated 25-gene list, outside the decoder's typical training range, rath"
+        "er than by a direction-encoding issue; this is unconfirmed. Decoded values remain experi"
+        "mental. The report itself is unchanged."
+    ),
+    reference="docs/decoder-direction-caveat.md",
+)
+
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -52,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
             f"prompt {report.generation.prompt_version if report.generation else 'n/a'}, from "
             "a precomputed CellGemma prediction. Shown as recorded; nothing is regenerated."
         ),
-        annotations=[DECODER_ANNOTATION, LABEL_ANNOTATION],
+        annotations=[DECODER_ANNOTATION, LABEL_ANNOTATION, CORRECTION_ANNOTATION],
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(example.model_dump_json(indent=2) + "\n", encoding="utf-8")

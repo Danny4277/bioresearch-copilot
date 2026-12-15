@@ -1,8 +1,8 @@
-# Decoder direction caveat (suspected, unconfirmed)
+# Decoder direction caveat
 
-Status: open. This is a follow-up investigation, separate from Steps 3 and 4. Nothing
-here changes the committed GPU reference outputs, and the decoder flags are not reversed
-anywhere in this repository.
+Status: **explanation revised 2026-12-14 (v0.1.3); still unconfirmed.** Nothing here changes
+the committed GPU reference outputs. Decoded values stay experimental and out of every
+report and prompt.
 
 See also the consolidated [scientific limitations](limitations.md).
 
@@ -14,48 +14,125 @@ the dataset-wide **mean-shift baseline** (the control cell plus the average resp
 across perturbations). It is not necessarily a change relative to the untreated control.
 
 The official notebook then turns the tokens into numbers with a small MLP, the
-`ExpressionDecoder`:
+`ExpressionDecoder`. Its input for each gene is the notebook's `is_up` flag (1 for `+`,
+0 for `−`), the gene's rank within its direction, the lengths of the `+` and `−` lists, a
+task indicator, and the gene's baseline value. Then:
 
 - `residual` = decoder output
 - `predicted_expr` = baseline + residual
 - `LFC` = predicted_expr − control
 
-## What we found
+## What we observed (unchanged)
 
-`scripts/check_decoder_signs.py` rebuilds the notebook's k562 decoder on CPU from the
-published weights. It reproduces the committed `benchmarks/gpu_reference/greedy`
-outputs and baseline exactly. On the MYC/K562 greedy run:
+Rebuilding the notebook's k562 decoder on CPU from the published weights at the pinned
+revision reproduces both committed runs exactly. On the 25-gene MYC/K562 predictions:
 
-| Comparison | Agreement | Is it a problem? |
+| Comparison | Greedy run | Sampled run |
 |---|---|---|
-| Token sign vs decoded **residual** sign | 0 of 25 | Suspicious. The residual is meant to be the quantity the token describes. |
-| Same, with the notebook's `is_up` flag flipped (diagnostic only) | 22 of 25 | Points to a possible direction encoding mismatch. |
-| Token sign vs final **LFC** sign | 11 of 25 | Not necessarily an error. LFC also includes the dataset-wide mean shift, so it can legitimately differ from the residual. |
+| Token sign vs decoded residual sign (notebook encoding) | 0 of 25 | 0 of 25 |
+| Same, `is_up` flipped (diagnostic only) | 22 of 25 | 21 of 25 |
+| Token sign vs decoded LFC sign | 11 of 25 | 13 of 25 |
 
-Also suspicious: in the notebook's encoding, the `-` genes' decoded residuals *grow*
-with rank (+0.06 for rank 1 to +0.18 for rank 12). A ranked list would normally have
-its largest shifts first.
+The LFC also carries the mean shift, so its sign can legitimately differ from a token.
 
-## What we do not know
+## What the 2026-12-14 investigation found
 
-- How `is_up` was encoded when the decoder was trained. This is **not a confirmed
-  upstream bug**. The notebook could be correct and our reading of the features wrong.
-- Whether other datasets' decoders (e.g. `tahoe`) behave the same way.
+`scripts/investigate_decoder.py` reproduces everything below offline, at the pinned
+revision and decoder checksums. It writes
+[`benchmarks/decoder_investigation/k562_myc_cell0.json`](../benchmarks/decoder_investigation/k562_myc_cell0.json).
+`--check` recomputes and compares.
 
-## How the project handles it until resolved
+**Confirmed (measured):**
+
+1. **The decoder was trained on long lists.** Its first BatchNorm layer stores the mean
+   and spread of its training inputs. The `+` list averaged 1,022 genes (SD 594), the `−`
+   list 625 (SD 434), and within-direction ranks averaged 489. These predictions have 13
+   and 12 genes. That is 1.4–1.7 SD below the training means, near the edge of the range
+   the decoder saw.
+2. **The flag pairing matches the notebook.** In training, `is_up` was 1 for 62.05% of
+   rows. That equals the share of the first length feature,
+   1,022 / (1,022 + 625) = 62.06%. The flag and the two length features are paired as the
+   notebook builds them.
+3. **Changing only the list lengths restores agreement.** The counterfactual keeps each
+   run's own 25 genes, within-direction ranks and baselines, and changes only the two
+   list-length features:
+
+   | Total list length | 25 | 50 | 100 | 200 | 400 | 800 | 1,600 | 3,200 |
+   |---|---|---|---|---|---|---|---|---|
+   | Greedy: sign agreement | 0/25 | 1/25 | 9/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
+   | Sampled: sign agreement | 0/25 | 0/25 | 8/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
+
+   62% of each total is placed in the `+` list, the training share.
+
+   This counterfactual is relevant because greedy decoding is deterministic. A longer
+   greedy generation for the same prompt would begin with the same 25 tokens (barring
+   numerical differences), so only the list lengths would change for them.
+4. **Agreement holds only near the top of a long list.** At training-range lengths
+   (200–3,200 genes), the decoded residual has the flag's sign for every tested gene in
+   the top quarter of each list. At the midpoint the results are mixed. In the bottom
+   quarter the sign is reversed. See `whole_list_profile` in the results.
+5. **The flip's agreements are an artefact.** Under the flipped flag, the residuals that
+   still disagree all belong to `+` genes with low baselines (≤ 0.52). Flipping does not
+   repair the decoder's behaviour on short lists.
+
+**Most likely explanation (hypothesis):**
+
+- The 0/25 disagreement is most likely a consequence of decoding a truncated 25-gene list.
+  That is outside the decoder's typical training range: lists of this length may have
+  occurred in training, but they were rare by its own statistics.
+- It is most likely not an error in how the notebook encodes `is_up`. The earlier
+  suggestion of a "possible direction-encoding issue" is withdrawn as the leading
+  explanation.
+
+**Not established:**
+
+- A full-length prediction has not been decoded. The counterfactual uses synthetic list
+  lengths, and the actual lengths for this cell are unknown.
+- Why signs reverse in the lower part of long lists, and whether decoded magnitudes are
+  accurate anywhere. Sign agreement would not make decoded numbers trustworthy: that needs
+  comparison with measured expression.
+- Whether the `tahoe` (drug) decoder behaves the same way.
+- How the 50-token walkthrough setting interacts with the decoder upstream. This is not
+  reported as an upstream bug.
+
+## A decoder-free direction check
+
+The tokens alone settle the direction versus the untreated control for most genes:
+
+- `baseline = max(0, control + mean_shift)` and `predicted = baseline + residual`.
+- So when a token's sign and the gene's mean shift have the same sign, the prediction is
+  on that side of the control.
+- This holds for **23 of 25** greedy tokens. For `−VIM` and `+UROD` the direction versus
+  the control depends on magnitudes that the tokens do not carry.
+- For the sampled run, it holds for 22 of 25; the exceptions are `−VIM`, `+HBG2` and
+  `+HBG1`.
+
+This is arithmetic on the prediction. It is not evidence that the prediction is
+biologically right.
+
+## How the project handles it
 
 - **Primary prediction:** the ranked signed tokens, labelled as residuals relative to the
-  mean-shift baseline (app, reports and prompt v2).
-- **Decoded values:** shown only in a secondary, experimental section of the app, with
-  token-vs-residual and token-vs-LFC disagreement counted separately.
-- **LLM context:** decoded LFC magnitudes and LFC-ranked genes are excluded from Gemini's
-  prompt from `research-report-v2` on. Every new report states the caveat.
-- **Step 3 report:** the historical `research-report-v1` report (which showed LFC values
-  to the model) is preserved unchanged and annotated in `docs/step3-live-demo.md`.
+  mean-shift baseline (app, reports, prompt v2).
+- **Decoded values:** shown only in a secondary, experimental section of the app, with the
+  revised caveat. They are excluded from Gemini's prompt (since `research-report-v2`) and
+  from report conclusions.
+- **Historical reports:** the Step 3 (`research-report-v1`) report and the Step 4 report
+  are preserved as recorded, with dated annotations.
 
-## Possible next steps (follow-up)
+## Possible next steps (each needs approval)
 
-1. Compare against the official CellGemma Hugging Face Space for the same cell and
-   perturbation.
-2. Ask the CellGemma maintainers how `is_up` is encoded in training.
-3. Run the check on the `sampled` run and on a drug prediction with the `tahoe` decoder.
+1. Generate a full-length prediction for the same cell with a large token budget. Record
+   whether generation ended on the end-of-turn token or on the budget, then decode it.
+   Agreement between tokens and residuals would support the explanation above. Continued
+   disagreement would reopen the encoding question. This needs a GPU.
+2. Ask the CellGemma maintainers whether the decoder is meant for truncated lists.
+3. Compare decoded values with measured K562 CRISPRi expression for MYC, if a suitable
+   public dataset and licence allow.
+
+## History
+
+- **2026-12-05.** First recorded as a "suspected, unconfirmed direction-encoding issue",
+  from the 0/25 and 22/25 results.
+- **2026-12-14.** Explanation revised as above. The earlier wording remains in the
+  v0.1.0–v0.1.2 release notes and CHANGELOG entries, which are historical records.

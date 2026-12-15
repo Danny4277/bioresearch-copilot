@@ -6,8 +6,45 @@ Notable changes to PerturbEvidence (formerly BioResearch Copilot). The format fo
 
 ## [Unreleased]
 
+## [0.1.3] — 2026-12-14
+
+**Scientific corrections.** A corrective release: the research pipeline, prompt, retrieval
+method, validation logic, models and prediction files are unchanged. No new features.
+
+### Changed
+
+- **Decoder explanation revised.** All 25 decoded residuals still have the opposite sign
+  to their tokens, but the likeliest explanation is no longer "a possible
+  direction-encoding issue". The decoder's training statistics show lists averaging about
+  1,000 `+` and 600 `−` genes; with only the list lengths raised to 200 or more, the same
+  25 genes decode with their tokens' signs (25/25, both runs). The likeliest cause is
+  decoding a truncated 25-gene list outside the decoder's typical training range. Still
+  unconfirmed: no full-length prediction has been decoded. Updated in the app's caveat
+  (shown in every new report), README, tutorial, limitations, decoder caveat, project
+  page and article one (with a dated correction). Historical reports and release notes
+  keep their original wording, with dated annotations where they are shown.
+- **Limitations, made specific.** The 25-gene length of the prediction and what it
+  implies; the strict `+`/`−` alternation of the output and the absence of magnitudes in
+  the tokens; a decoder-free check of which tokens imply a direction versus the untreated
+  control (23 of 25); index-mode retrieval ranking the whole on-disk index, including
+  papers from earlier questions; and the evidence-labelling, transfer and wording failures
+  seen in the two recorded reports. No quantitative evaluation exists yet, and the page
+  says so.
+- **`scripts/research_report.py --run-dir` fails closed.** It accepts only a run listed in
+  the provenance manifest with the MYC/K562 context and unchanged files, and otherwise
+  exits with an error before any search or model call, instead of labelling any folder
+  MYC/K562.
+
 ### Added
 
+- `scripts/investigate_decoder.py`: a reproducible, offline-capable decoder investigation
+  at the pinned revision, with results in
+  `benchmarks/decoder_investigation/k562_myc_cell0.json` (`--check` recomputes them).
+- `benchmarks/gpu_reference/provenance.json`: sidecar provenance for the committed runs
+  (model and notebook revisions, decoder checksums, control cell ID, what `run_info.json`
+  does and does not record, checksums of every file). The run files are unchanged.
+- Pinned CellGemma revision (`6212145e…`) and k562 decoder checksums in code; both decoder
+  scripts download only that revision.
 - **Articles on the project page.** An Articles section (`articles/`) with article one,
   *Beyond CellGemma: Literature-Grounded Interpretation of Single-Cell Perturbation
   Predictions with PerturbEvidence*, by Daniel Hernandez: a technical research write-up, not
@@ -16,13 +53,11 @@ Notable changes to PerturbEvidence (formerly BioResearch Copilot). The format fo
   `site/articles.py` (standard library; no scripts, analytics or cookies). It has a byline,
   reading time, section navigation, numbered references, figures and social-sharing
   metadata.
-
-### Changed
-
-- Article one, editorial pass: prompt v1 of the historical example (which included the
-  experimental decoded values) is distinguished from current prompt v2; gene validation is
-  described as covering signed gene references only; schema and contrary-probe claims are
-  no longer absolute; Gemini eligibility and terms are stated; numbered citations added.
+- Article one, editorial pass before publication: prompt v1 of the historical example
+  (which included the experimental decoded values) is distinguished from current prompt
+  v2; gene validation is described as covering signed gene references only; schema and
+  contrary-probe claims are no longer absolute; Gemini eligibility and terms are stated;
+  numbered citations added.
 
 ## [0.1.2] — 2026-12-13
 

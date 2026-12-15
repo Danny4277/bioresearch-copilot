@@ -25,7 +25,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import hosting_mode  # noqa: E402  (no Streamlit import)
 from src.models.embeddings import get_embedder  # noqa: E402
 from src.models.llm import LLMError, get_provider  # noqa: E402
-from src.pipelines.perturbation import DEMO_RUN_DIR, MYC_K562_CONTEXT, load_prediction  # noqa: E402
+from src.pipelines.perturbation import (  # noqa: E402
+    DEMO_RUN_DIR,
+    PredictionContextError,
+    context_for_run,
+    load_prediction,
+)
 from src.pipelines.render import render_markdown  # noqa: E402
 from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
 from src.retrieval.vector_store import VectorStore  # noqa: E402
@@ -43,7 +48,12 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(errors="replace")
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("question", nargs="?", default=DEFAULT_QUESTION)
-    p.add_argument("--run-dir", type=Path, default=DEMO_RUN_DIR, help="prediction folder")
+    p.add_argument(
+        "--run-dir",
+        type=Path,
+        default=DEMO_RUN_DIR,
+        help="prediction folder; must be a run listed in benchmarks/gpu_reference/provenance.json",
+    )
     p.add_argument(
         "--index", type=Path, help="index folder (default: $BIOCOPILOT_INDEX, else data/index)"
     )
@@ -68,6 +78,11 @@ def main(argv: list[str] | None = None) -> int:
         "masked) to stderr. Local diagnostics only: it is never written to the report.",
     )
     args = p.parse_args(argv)
+    try:  # before anything slow: only a run whose context is on record can be reported
+        context = context_for_run(args.run_dir)
+    except PredictionContextError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
     index_configured = args.index is not None or bool(os.environ.get("BIOCOPILOT_INDEX"))
     if args.index is None:
         args.index = Path(os.environ.get("BIOCOPILOT_INDEX") or "data/index")
@@ -125,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
         args.question,
         predictions=predictions,
         provenance=provenance,
-        context=MYC_K562_CONTEXT,
+        context=context,
         store=store,
         embedder=embedder,
         provider=provider,

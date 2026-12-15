@@ -185,7 +185,7 @@ def test_the_article_has_attribution_navigation_references_and_metadata(tmp_path
     listed = set(re.findall(r'id="ref-(\d+)"', html))
     assert cited and cited == listed
     for link in (
-        "https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.2",
+        "https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.3",
         "https://github.com/Danny4277/perturbevidence/blob/main/docs/install.md",
         'href="https://github.com/Danny4277/perturbevidence"',
         'href="../../"',

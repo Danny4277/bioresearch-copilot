@@ -45,7 +45,7 @@
 <!-- 1. Hero -->
 <section class="hero" id="top" aria-labelledby="hero-title">
   <div class="wrap">
-    <p class="chip">Early-access research preview · v0.1.2 · precomputed predictions · not for clinical use</p>
+    <p class="chip">Early-access research preview · v0.1.3 · precomputed predictions · not for clinical use</p>
     <p class="tagline">From perturbation predictions to scientific evidence.</p>
     <h1 id="hero-title">Check a perturbation prediction against the literature.</h1>
     <p class="lede">PerturbEvidence takes CellGemma's predicted response of a cell to a gene
@@ -58,7 +58,7 @@
     <div class="actions">
       <a class="button primary" href="#quickstart">Install and get started</a>
       <a class="button" href="https://github.com/Danny4277/perturbevidence">View on GitHub</a>
-      <a class="text-link" href="https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.2">Release notes</a>
+      <a class="text-link" href="https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.3">Release notes</a>
     </div>
     <p class="hero-note">Open source (Apache-2.0). Runs on macOS, Linux and Windows. Installing
       needs an internet connection; once installed, the worked example runs offline with no
@@ -338,8 +338,9 @@ streamlit run app/streamlit_app.py</code></pre>
       <li><strong>Token directions are residuals</strong> against a dataset-wide mean-shift
         baseline, not changes versus the untreated control.</li>
       <li><strong>Decoded expression values are experimental.</strong> All 25 decoded residuals
-        disagree in sign with their tokens — a suspected, unconfirmed decoder issue. They are
-        not given to the model.</li>
+        disagree in sign with their tokens, most likely because the decoder was trained on far
+        longer lists than this 25-gene prediction (unconfirmed). They are not given to the
+        model.</li>
       <li><strong>A verified quotation is not a verified conclusion.</strong> Verification
         shows that the words appear in that abstract. It does not show that the paper supports
         the report's claim, and it is not scientific validation of any conclusion.</li>
@@ -398,7 +399,7 @@ streamlit run app/streamlit_app.py</code></pre>
 <pre class="cite"><code>Hernandez, D. (2026). PerturbEvidence:
 Literature-Grounded Interpretation of
 Single-Cell Perturbation Predictions
-(Version 0.1.2) [Computer software].
+(Version 0.1.3) [Computer software].
 https://github.com/Danny4277/perturbevidence</code></pre>
         <p class="small">Metadata: <a href="https://github.com/Danny4277/perturbevidence/blob/main/CITATION.cff">CITATION.cff</a>
           (GitHub's “Cite this repository” reads it). v0.1.1, the first publicly tagged
@@ -426,7 +427,7 @@ https://github.com/Danny4277/perturbevidence</code></pre>
 <!-- 11. License and non-affiliation -->
 <footer class="site-footer">
   <div class="wrap">
-    <p><strong>PerturbEvidence</strong> · v0.1.2 · formerly BioResearch Copilot ·
+    <p><strong>PerturbEvidence</strong> · v0.1.3 · formerly BioResearch Copilot ·
       <a href="https://github.com/Danny4277/perturbevidence/blob/main/LICENSE">Apache-2.0</a></p>
     <p>No model weights, literature or credentials are distributed. CellGemma and
       EmbeddingGemma are governed by their own terms, the Gemini API by Google's terms, and
