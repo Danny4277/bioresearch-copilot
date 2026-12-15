@@ -1,0 +1,854 @@
+{
+  "schema": "perturbevidence.phase3-divergence/1",
+  "model_id": "google/cellgemma-e4b",
+  "revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+  "environment": {
+    "python": "3.14.3",
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "torch": "2.15.0",
+    "transformers": "5.26.0",
+    "device": "mps",
+    "accelerate": null,
+    "huggingface_hub": "2.6.0",
+    "safetensors": "0.8.0",
+    "bitsandbytes": null,
+    "cpu_count": 14,
+    "total_ram_gb": 24.0,
+    "cpu_brand": "Apple M4 Pro"
+  },
+  "configuration": {
+    "dtype": "bfloat16",
+    "quantization": null,
+    "device_map": null,
+    "hf_device_map_targets": [],
+    "offloaded_to_cpu_or_disk": false,
+    "model_device": "mps:0"
+  },
+  "compared": {
+    "reference": "benchmarks/gpu_reference/greedy",
+    "rerun": "baseline50_mps",
+    "reference_text_tokens": 50,
+    "texts_identical": false
+  },
+  "teacher_forced_reference": {
+    "note": "The committed reference sequence is forced through this machine's model; at each step the greedy choice here is compared with the reference token. A small logit margin means the two candidates were nearly tied, so a numerical difference can flip the order.",
+    "steps_matching_reference": 49,
+    "steps": 50,
+    "mismatched_steps": 1,
+    "max_margin_at_mismatch": 0.125,
+    "median_margin_at_mismatch": 0.125,
+    "margin_distribution_all_steps": {
+      "min": 0.125,
+      "median": 21.7188,
+      "max": 33.0625
+    },
+    "per_step": [
+      {
+        "step": 0,
+        "reference_token": "+",
+        "greedy_token_here": "+",
+        "matches_reference": true,
+        "reference_logit": 16.625,
+        "top1_logit": 16.625,
+        "top2_logit": -10.75,
+        "margin_top1_minus_top2": 27.375,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "+",
+          "-",
+          " -"
+        ]
+      },
+      {
+        "step": 1,
+        "reference_token": "GYPB",
+        "greedy_token_here": "GYPB",
+        "matches_reference": true,
+        "reference_logit": 25.875,
+        "top1_logit": 25.875,
+        "top2_logit": 24.75,
+        "margin_top1_minus_top2": 1.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "GYPB",
+          "BLVRB",
+          "HBZ"
+        ]
+      },
+      {
+        "step": 2,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 25.25,
+        "top1_logit": 25.25,
+        "top2_logit": -2.6406,
+        "margin_top1_minus_top2": 27.8906,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "<eos>"
+        ]
+      },
+      {
+        "step": 3,
+        "reference_token": "VIM",
+        "greedy_token_here": "VIM",
+        "matches_reference": true,
+        "reference_logit": 26.625,
+        "top1_logit": 26.625,
+        "top2_logit": 26.25,
+        "margin_top1_minus_top2": 0.375,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "VIM",
+          "PAICS",
+          "PSMG1"
+        ]
+      },
+      {
+        "step": 4,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 27.75,
+        "top1_logit": 27.75,
+        "top2_logit": 0.291,
+        "margin_top1_minus_top2": 27.459,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          " infer"
+        ]
+      },
+      {
+        "step": 5,
+        "reference_token": "BLVRB",
+        "greedy_token_here": "BLVRB",
+        "matches_reference": true,
+        "reference_logit": 27.375,
+        "top1_logit": 27.375,
+        "top2_logit": 26.5,
+        "margin_top1_minus_top2": 0.875,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "BLVRB",
+          "HBD",
+          "HBZ"
+        ]
+      },
+      {
+        "step": 6,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 25.25,
+        "top1_logit": 25.25,
+        "top2_logit": 3.5312,
+        "margin_top1_minus_top2": 21.7188,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "<eos>"
+        ]
+      },
+      {
+        "step": 7,
+        "reference_token": "WDR43",
+        "greedy_token_here": "WDR43",
+        "matches_reference": true,
+        "reference_logit": 27.625,
+        "top1_logit": 27.625,
+        "top2_logit": 27.25,
+        "margin_top1_minus_top2": 0.375,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "WDR43",
+          "PSMG1",
+          "PAICS"
+        ]
+      },
+      {
+        "step": 8,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 28.625,
+        "top1_logit": 28.625,
+        "top2_logit": -3.0,
+        "margin_top1_minus_top2": 31.625,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          " outcome"
+        ]
+      },
+      {
+        "step": 9,
+        "reference_token": "HBZ",
+        "greedy_token_here": "HBZ",
+        "matches_reference": true,
+        "reference_logit": 26.75,
+        "top1_logit": 26.75,
+        "top2_logit": 26.0,
+        "margin_top1_minus_top2": 0.75,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "HBZ",
+          "HBD",
+          "TRAPPC6A"
+        ]
+      },
+      {
+        "step": 10,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 27.625,
+        "top1_logit": 27.625,
+        "top2_logit": -2.7344,
+        "margin_top1_minus_top2": 30.3594,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "2"
+        ]
+      },
+      {
+        "step": 11,
+        "reference_token": "RRP1B",
+        "greedy_token_here": "RRP1B",
+        "matches_reference": true,
+        "reference_logit": 27.875,
+        "top1_logit": 27.875,
+        "top2_logit": 27.75,
+        "margin_top1_minus_top2": 0.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "RRP1B",
+          "TSR1",
+          "GRSF1"
+        ]
+      },
+      {
+        "step": 12,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 28.125,
+        "top1_logit": 28.125,
+        "top2_logit": -3.875,
+        "margin_top1_minus_top2": 32.0,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          "+"
+        ]
+      },
+      {
+        "step": 13,
+        "reference_token": "ALAS2",
+        "greedy_token_here": "SLC25A37",
+        "matches_reference": false,
+        "reference_logit": 27.0,
+        "top1_logit": 27.125,
+        "top2_logit": 27.0,
+        "margin_top1_minus_top2": 0.125,
+        "margin_top1_minus_reference": 0.125,
+        "top3": [
+          "SLC25A37",
+          "ALAS2",
+          "TRAPPC6A"
+        ]
+      },
+      {
+        "step": 14,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 27.875,
+        "top1_logit": 27.875,
+        "top2_logit": -3.25,
+        "margin_top1_minus_top2": 31.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          "2",
+          " +"
+        ]
+      },
+      {
+        "step": 15,
+        "reference_token": "TSR1",
+        "greedy_token_here": "TSR1",
+        "matches_reference": true,
+        "reference_logit": 28.625,
+        "top1_logit": 28.625,
+        "top2_logit": 26.5,
+        "margin_top1_minus_top2": 2.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "TSR1",
+          "C1QBP",
+          "PAICS"
+        ]
+      },
+      {
+        "step": 16,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 28.625,
+        "top1_logit": 28.625,
+        "top2_logit": -3.2812,
+        "margin_top1_minus_top2": 31.9062,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          " outcome"
+        ]
+      },
+      {
+        "step": 17,
+        "reference_token": "SLC25A37",
+        "greedy_token_here": "SLC25A37",
+        "matches_reference": true,
+        "reference_logit": 27.375,
+        "top1_logit": 27.375,
+        "top2_logit": 26.125,
+        "margin_top1_minus_top2": 1.25,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "SLC25A37",
+          "TRAPPC6A",
+          "GYPC"
+        ]
+      },
+      {
+        "step": 18,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 27.25,
+        "top1_logit": 27.25,
+        "top2_logit": -1.1172,
+        "margin_top1_minus_top2": 28.3672,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          ")"
+        ]
+      },
+      {
+        "step": 19,
+        "reference_token": "PSMG1",
+        "greedy_token_here": "PSMG1",
+        "matches_reference": true,
+        "reference_logit": 27.125,
+        "top1_logit": 27.125,
+        "top2_logit": 26.75,
+        "margin_top1_minus_top2": 0.375,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "PSMG1",
+          "C1QBP",
+          "HSP90AA1"
+        ]
+      },
+      {
+        "step": 20,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 28.625,
+        "top1_logit": 28.625,
+        "top2_logit": 2.8281,
+        "margin_top1_minus_top2": 25.7969,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          "+"
+        ]
+      },
+      {
+        "step": 21,
+        "reference_token": "CRYM",
+        "greedy_token_here": "CRYM",
+        "matches_reference": true,
+        "reference_logit": 26.5,
+        "top1_logit": 26.5,
+        "top2_logit": 26.25,
+        "margin_top1_minus_top2": 0.25,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "CRYM",
+          "HBG2",
+          "GYPC"
+        ]
+      },
+      {
+        "step": 22,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 26.625,
+        "top1_logit": 26.625,
+        "top2_logit": -1.0234,
+        "margin_top1_minus_top2": 27.6484,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "<eos>"
+        ]
+      },
+      {
+        "step": 23,
+        "reference_token": "NDUFAF2",
+        "greedy_token_here": "NDUFAF2",
+        "matches_reference": true,
+        "reference_logit": 27.75,
+        "top1_logit": 27.75,
+        "top2_logit": 27.5,
+        "margin_top1_minus_top2": 0.25,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "NDUFAF2",
+          "PAICS",
+          "MRPL15"
+        ]
+      },
+      {
+        "step": 24,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 28.375,
+        "top1_logit": 28.375,
+        "top2_logit": 4.5625,
+        "margin_top1_minus_top2": 23.8125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          "+"
+        ]
+      },
+      {
+        "step": 25,
+        "reference_token": "HEMGN",
+        "greedy_token_here": "HEMGN",
+        "matches_reference": true,
+        "reference_logit": 26.875,
+        "top1_logit": 26.875,
+        "top2_logit": 26.75,
+        "margin_top1_minus_top2": 0.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "HEMGN",
+          "TXNIP",
+          "CPXM1"
+        ]
+      },
+      {
+        "step": 26,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 26.625,
+        "top1_logit": 26.625,
+        "top2_logit": -6.4375,
+        "margin_top1_minus_top2": 33.0625,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "2"
+        ]
+      },
+      {
+        "step": 27,
+        "reference_token": "TIMM10",
+        "greedy_token_here": "TIMM10",
+        "matches_reference": true,
+        "reference_logit": 27.5,
+        "top1_logit": 27.5,
+        "top2_logit": 26.375,
+        "margin_top1_minus_top2": 1.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "TIMM10",
+          "CTAG2",
+          "DCTPP1"
+        ]
+      },
+      {
+        "step": 28,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 27.875,
+        "top1_logit": 27.875,
+        "top2_logit": -3.0,
+        "margin_top1_minus_top2": 30.875,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          " -"
+        ]
+      },
+      {
+        "step": 29,
+        "reference_token": "CPXM1",
+        "greedy_token_here": "CPXM1",
+        "matches_reference": true,
+        "reference_logit": 26.75,
+        "top1_logit": 26.75,
+        "top2_logit": 26.5,
+        "margin_top1_minus_top2": 0.25,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "CPXM1",
+          "TXNIP",
+          "HBG2"
+        ]
+      },
+      {
+        "step": 30,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 26.625,
+        "top1_logit": 26.625,
+        "top2_logit": -3.125,
+        "margin_top1_minus_top2": 29.75,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "2"
+        ]
+      },
+      {
+        "step": 31,
+        "reference_token": "DCTPP1",
+        "greedy_token_here": "DCTPP1",
+        "matches_reference": true,
+        "reference_logit": 27.125,
+        "top1_logit": 27.125,
+        "top2_logit": 26.125,
+        "margin_top1_minus_top2": 1.0,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "DCTPP1",
+          "TCP1",
+          "MRPL15"
+        ]
+      },
+      {
+        "step": 32,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 27.75,
+        "top1_logit": 27.75,
+        "top2_logit": 2.2656,
+        "margin_top1_minus_top2": 25.4844,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          " outcome"
+        ]
+      },
+      {
+        "step": 33,
+        "reference_token": "LGALS1",
+        "greedy_token_here": "LGALS1",
+        "matches_reference": true,
+        "reference_logit": 27.25,
+        "top1_logit": 27.25,
+        "top2_logit": 27.125,
+        "margin_top1_minus_top2": 0.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "LGALS1",
+          "GYPC",
+          "CCND3"
+        ]
+      },
+      {
+        "step": 34,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 27.0,
+        "top1_logit": 27.0,
+        "top2_logit": 2.0,
+        "margin_top1_minus_top2": 25.0,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "2"
+        ]
+      },
+      {
+        "step": 35,
+        "reference_token": "MRPL15",
+        "greedy_token_here": "MRPL15",
+        "matches_reference": true,
+        "reference_logit": 27.875,
+        "top1_logit": 27.875,
+        "top2_logit": 26.875,
+        "margin_top1_minus_top2": 1.0,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "MRPL15",
+          "TCP1",
+          "SRM"
+        ]
+      },
+      {
+        "step": 36,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 27.375,
+        "top1_logit": 27.375,
+        "top2_logit": 2.0781,
+        "margin_top1_minus_top2": 25.2969,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          " -",
+          "<eos>"
+        ]
+      },
+      {
+        "step": 37,
+        "reference_token": "CTSL",
+        "greedy_token_here": "CTSL",
+        "matches_reference": true,
+        "reference_logit": 27.5,
+        "top1_logit": 27.5,
+        "top2_logit": 27.25,
+        "margin_top1_minus_top2": 0.25,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "CTSL",
+          "PSAP",
+          "HBG2"
+        ]
+      },
+      {
+        "step": 38,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 26.5,
+        "top1_logit": 26.5,
+        "top2_logit": -2.9844,
+        "margin_top1_minus_top2": 29.4844,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "2"
+        ]
+      },
+      {
+        "step": 39,
+        "reference_token": "PPAT",
+        "greedy_token_here": "PPAT",
+        "matches_reference": true,
+        "reference_logit": 27.5,
+        "top1_logit": 27.5,
+        "top2_logit": 26.875,
+        "margin_top1_minus_top2": 0.625,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "PPAT",
+          "BZW2",
+          "SNRPD1"
+        ]
+      },
+      {
+        "step": 40,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 27.125,
+        "top1_logit": 27.125,
+        "top2_logit": 0.0972,
+        "margin_top1_minus_top2": 27.0278,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          " -",
+          "<eos>"
+        ]
+      },
+      {
+        "step": 41,
+        "reference_token": "PSAP",
+        "greedy_token_here": "PSAP",
+        "matches_reference": true,
+        "reference_logit": 27.75,
+        "top1_logit": 27.75,
+        "top2_logit": 27.625,
+        "margin_top1_minus_top2": 0.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "PSAP",
+          "HBG2",
+          "FAM83A"
+        ]
+      },
+      {
+        "step": 42,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 26.0,
+        "top1_logit": 26.0,
+        "top2_logit": 0.8125,
+        "margin_top1_minus_top2": 25.1875,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "2"
+        ]
+      },
+      {
+        "step": 43,
+        "reference_token": "MGST1",
+        "greedy_token_here": "MGST1",
+        "matches_reference": true,
+        "reference_logit": 27.75,
+        "top1_logit": 27.75,
+        "top2_logit": 27.0,
+        "margin_top1_minus_top2": 0.75,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "MGST1",
+          "COCH",
+          "MRPL18"
+        ]
+      },
+      {
+        "step": 44,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 26.75,
+        "top1_logit": 26.75,
+        "top2_logit": -2.2812,
+        "margin_top1_minus_top2": 29.0312,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          " -",
+          "<eos>"
+        ]
+      },
+      {
+        "step": 45,
+        "reference_token": "NENF",
+        "greedy_token_here": "NENF",
+        "matches_reference": true,
+        "reference_logit": 27.875,
+        "top1_logit": 27.875,
+        "top2_logit": 27.75,
+        "margin_top1_minus_top2": 0.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "NENF",
+          "CCND3",
+          "UROD"
+        ]
+      },
+      {
+        "step": 46,
+        "reference_token": " -",
+        "greedy_token_here": " -",
+        "matches_reference": true,
+        "reference_logit": 26.625,
+        "top1_logit": 26.625,
+        "top2_logit": 0.4199,
+        "margin_top1_minus_top2": 26.2051,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " -",
+          " +",
+          "<eos>"
+        ]
+      },
+      {
+        "step": 47,
+        "reference_token": "EIF2B3",
+        "greedy_token_here": "EIF2B3",
+        "matches_reference": true,
+        "reference_logit": 27.5,
+        "top1_logit": 27.5,
+        "top2_logit": 26.5,
+        "margin_top1_minus_top2": 1.0,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "EIF2B3",
+          "SRM",
+          "BZW2"
+        ]
+      },
+      {
+        "step": 48,
+        "reference_token": " +",
+        "greedy_token_here": " +",
+        "matches_reference": true,
+        "reference_logit": 27.5,
+        "top1_logit": 27.5,
+        "top2_logit": -0.4863,
+        "margin_top1_minus_top2": 27.9863,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          " +",
+          "<eos>",
+          " outcome"
+        ]
+      },
+      {
+        "step": 49,
+        "reference_token": "UROD",
+        "greedy_token_here": "UROD",
+        "matches_reference": true,
+        "reference_logit": 27.875,
+        "top1_logit": 27.875,
+        "top2_logit": 27.75,
+        "margin_top1_minus_top2": 0.125,
+        "margin_top1_minus_reference": 0.0,
+        "top3": [
+          "UROD",
+          "ASRGL1",
+          "SLC7A8"
+        ]
+      }
+    ]
+  },
+  "determinism_check": {
+    "note": "Same machine, same configuration, generated again.",
+    "identical_to_first_run": true,
+    "text": "+GYPB -VIM +BLVRB -WDR43 +HBZ -TSR1 +ALAS2 -PSMG1 +SLC25A37 -NDUFAF2 +CRYM -TIMM10 +TXNIP -DCTPP1 +CPXM1 -MRPL15 +LGALS1 -PPAT +CTSL -MGST1 +PSAP -EIF2B3 +UROD -TCP1 +CCND3"
+  }
+}
