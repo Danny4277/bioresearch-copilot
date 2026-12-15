@@ -26,6 +26,21 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 GPU_REFERENCE = REPO_ROOT / "benchmarks" / "gpu_reference"
 DEMO_RUN_DIR = GPU_REFERENCE / "greedy"
 
+#: The CellGemma model and revision the committed runs and their decoder belong to (the
+#: notebook's attribution table). The k562 decoder files at this revision reproduce the
+#: committed ``predicted_expr.npy`` within tolerance (np.allclose); their sha256 are
+#: pinned so a change upstream is detected rather than silently used
+#: (scripts/investigate_decoder.py).
+CELLGEMMA_MODEL_ID = "google/cellgemma-e4b"
+CELLGEMMA_REVISION = "6212145e0131d3744171739ea5232afc6aaa7c76"
+K562_DECODER_SHA256 = {
+    "config.json": "d424d3f4e6637258a8dc82788c0d508d5cda845ce1c8eb2e77f368205a9714ce",
+    "mean_delta_global.json": "4ad1790a79ce45ee77a1b6b6d022492433d4837a11a8b2e758e969acbfb3d69c",
+    "model.safetensors": "1e1b1eb065444018a47fad38250bac63d53dce702c07e5893fd8bd10d2791b67",
+}
+#: Sidecar provenance for the committed runs; the run files themselves are never edited.
+PROVENANCE_MANIFEST = GPU_REFERENCE / "provenance.json"
+
 # The initial demonstration: notebooks/01_cellgemma_inference.ipynb, section 5.
 # The intervention is a CRISPRi knockdown, not a knockout: the prompt field is
 # "Gene knockdown:", the Hugging Face card says the k562 decoder is "for K562 CRISPRi",
@@ -50,16 +65,31 @@ MYC_K562_CONTEXT = ExperimentContext(
 )
 
 RUN_FILES = ("generated_text.txt", "predicted_lfc.npy", "run_info.json")
+#: Files ``load_prediction`` reads: each must have a checksum in the provenance manifest,
+#: and match it, before ``context_for_run`` accepts a run.
+REQUIRED_RUN_CHECKSUMS = (
+    "generated_text.txt",
+    "predicted_expr.npy",
+    "predicted_lfc.npy",
+    "run_info.json",
+)
+SHARED_PREDICTION_FILES = ("genes.npy", "k562_baseline.npy")
 
 # The decoded values come from the official notebook's ExpressionDecoder, reproduced
-# exactly on CPU. They are experimental: see docs/decoder-direction-caveat.md.
+# on CPU within numerical tolerance. They are experimental: see docs/decoder-direction-caveat.md.
 DECODER_CAVEAT = (
-    "Decoded expression values are experimental. Reproducing the official notebook's "
-    "k562 decoder, every decoded residual has the opposite sign to its CellGemma token, "
-    "which suggests a possible direction-encoding issue that has not been confirmed. "
-    "Decoded LFC values (change vs the untreated control) also include the dataset-wide "
-    "mean shift, so their sign can legitimately differ from a token. Reports use the "
-    "signed tokens and ranks only; decoded values were not given to the LLM."
+    "Decoded expression values are experimental and are not used in the report. "
+    "CellGemma's output here is a 25-gene list (the generation budget was 50 tokens), far "
+    "shorter than the average list lengths in the k562 decoder's stored training-feature "
+    "statistics (about 1,000 up and 600 down genes). On this short list every decoded "
+    "residual has the opposite sign to its token; when both list-length inputs are raised "
+    "together to synthetic lengths of 200 genes or more, the same 25 genes decode with "
+    "their tokens' signs, though agreement deteriorates toward the bottom of such long "
+    "synthetic lists. The likeliest explanation is the short list, not a direction-encoding "
+    "error; this is unconfirmed until a full-length prediction is decoded, and matching "
+    "signs would not make the decoded magnitudes reliable. Decoded LFC values (change vs "
+    "the untreated control) also include the dataset-wide mean shift. Reports use the "
+    "signed tokens and their order only; decoded values were not given to the LLM."
 )
 
 
@@ -129,6 +159,73 @@ def _display_path(path: Path) -> str:
         return path.resolve().relative_to(REPO_ROOT).as_posix()
     except ValueError:
         return str(path)
+
+
+class PredictionContextError(ValueError):
+    """A prediction folder whose experimental context cannot be established."""
+
+
+def context_for_run(run_dir: str | Path) -> ExperimentContext:
+    """The experimental context of a committed run, or ``PredictionContextError``.
+
+    Fail closed: a folder is accepted only if the provenance manifest lists it, allows
+    reports from it, states the same cell line, cell, perturbation and target as the
+    context returned, records a sha256 for every file the report reads, and those run
+    files and the shared ``genes.npy`` and ``k562_baseline.npy`` still match it. Anything else
+    (another folder, an edited file, a drug run) would otherwise be labelled MYC/K562.
+    """
+    try:
+        rel = Path(run_dir).resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        rel = None
+    try:
+        manifest = json.loads(PROVENANCE_MANIFEST.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as e:
+        msg = f"cannot read {_display_path(PROVENANCE_MANIFEST)}: {e}"
+        raise PredictionContextError(msg) from e
+    entry = manifest.get("runs", {}).get(rel) if rel else None
+    if entry is None:
+        raise PredictionContextError(
+            f"{run_dir} is not a run listed in {_display_path(PROVENANCE_MANIFEST)}, so its "
+            "cell line, cell and perturbation are unknown; refusing to label it "
+            f"{MYC_K562_CONTEXT.perturbation_target}/{MYC_K562_CONTEXT.cell_line}"
+        )
+    if not entry.get("cli_reports_allowed"):
+        raise PredictionContextError(f"{rel} is listed but not allowed for reports")
+    stated = entry.get("context", {})
+    expected = {
+        "cell_line": MYC_K562_CONTEXT.cell_line,
+        "cell_index": MYC_K562_CONTEXT.cell_index,
+        "perturbation_type": MYC_K562_CONTEXT.perturbation_type,
+        "perturbation_target": MYC_K562_CONTEXT.perturbation_target,
+    }
+    wrong = {k: stated.get(k) for k, v in expected.items() if stated.get(k) != v}
+    if wrong:
+        raise PredictionContextError(f"{rel} has a different context: {wrong}")
+    run = REPO_ROOT / rel
+    recorded = entry.get("files_sha256") or {}
+    missing = [name for name in REQUIRED_RUN_CHECKSUMS if name not in recorded]
+    if missing:
+        raise PredictionContextError(
+            f"{rel}: the manifest records no checksum for {', '.join(missing)}"
+        )
+    shared = manifest.get("shared_files") or {}
+    checks = {run / name: digest for name, digest in recorded.items()}
+    for name in SHARED_PREDICTION_FILES:
+        digest = (shared.get(name) or {}).get("sha256")
+        if not digest:
+            raise PredictionContextError(f"the manifest records no checksum for {name}")
+        checks[run.parent / name] = digest
+    changed = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path, digest in checks.items()
+        if not path.is_file() or _sha256(path) != digest
+    ]
+    if changed:
+        raise PredictionContextError(
+            f"{rel}: files missing or changed since the manifest was written: {', '.join(changed)}"
+        )
+    return MYC_K562_CONTEXT
 
 
 def load_prediction(

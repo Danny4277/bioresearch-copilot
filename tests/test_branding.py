@@ -55,7 +55,7 @@ def test_the_product_is_perturbevidence():
     assert content.TAGLINE == "From perturbation predictions to scientific evidence."
     assert "BioResearch Copilot" in content.FORMER_NAME_NOTICE
     meta = tomllib.loads(_text("pyproject.toml"))["project"]
-    assert meta["name"] == "perturbevidence" and meta["version"] == "0.1.2"
+    assert meta["name"] == "perturbevidence" and meta["version"] == "0.1.3"
 
 
 def test_the_old_name_appears_only_as_a_transition_notice():
@@ -83,7 +83,7 @@ def test_current_surfaces_use_the_renamed_repository_and_project_page():
         for line in lines:
             assert not old.search(line), (rel, line)
     assert content.REPO_URL == "https://github.com/Danny4277/perturbevidence"
-    assert "releases/tag/v0.1.2" in _text("site/index.html")
+    assert "releases/tag/v0.1.3" in _text("site/index.html")
     citation = _text("CITATION.cff")
     assert 'url: "https://github.com/Danny4277/bioresearch-copilot/releases/tag/v0.1.1"' in citation
 
@@ -114,9 +114,9 @@ def test_legacy_configuration_names_are_unchanged():
 def test_v011_stays_citable_under_its_original_name():
     cff = _text("CITATION.cff")
     assert 'title: "PerturbEvidence: Literature-Grounded Interpretation' in cff
-    assert "version: 0.1.2" in cff
+    assert "version: 0.1.3" in cff
     top = cff.split("references:", 1)[0]
-    assert "date-released: 2026-12-13" in top
+    assert "date-released: 2026-12-15" in top
     ref = cff.split("references:", 1)[1]
     assert "BioResearch Copilot" in ref and "version: 0.1.1" in ref
     assert "date-released: 2026-12-13" in ref

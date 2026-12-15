@@ -1,0 +1,518 @@
+{
+  "model_id": "google/cellgemma-e4b",
+  "revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+  "decoder_files_sha256": {
+    "config.json": "d424d3f4e6637258a8dc82788c0d508d5cda845ce1c8eb2e77f368205a9714ce",
+    "mean_delta_global.json": "4ad1790a79ce45ee77a1b6b6d022492433d4837a11a8b2e758e969acbfb3d69c",
+    "model.safetensors": "1e1b1eb065444018a47fad38250bac63d53dce702c07e5893fd8bd10d2791b67"
+  },
+  "environment": {
+    "torch": "2.15.0",
+    "numpy": "2.5.5"
+  },
+  "prediction_inputs": {
+    "manifest": "benchmarks/gpu_reference/provenance.json",
+    "files_sha256": {
+      "benchmarks/gpu_reference/genes.npy": "c88e64954b4c7a82a9beeee6576b67faea20527f51928c10b73e11af7667bebc",
+      "benchmarks/gpu_reference/k562_baseline.npy": "09eb477644e895b2c2fcdd29cd045aa1e83f0eb8d25dfd3d765166f3bfc8576e",
+      "benchmarks/gpu_reference/greedy/generated_text.txt": "ef75a81203743c2e5580e0448aa709601d494874f12e638ffd4d838c419df57f",
+      "benchmarks/gpu_reference/greedy/control_expr.npy": "1667a8801e6dd948c551db8dc1db90673db8016486c32d1323367d615a66c24f",
+      "benchmarks/gpu_reference/greedy/predicted_expr.npy": "dce6a51fb64a9cffb986ef6429c9df38f32967bfb7e55c7dec47529dc5b54b46",
+      "benchmarks/gpu_reference/sampled/generated_text.txt": "32835663c6492c6170e783605c535c9b9f78a109866da1447b6f26964d61a44a",
+      "benchmarks/gpu_reference/sampled/control_expr.npy": "1667a8801e6dd948c551db8dc1db90673db8016486c32d1323367d615a66c24f",
+      "benchmarks/gpu_reference/sampled/predicted_expr.npy": "93957f9c4a4395d720ca205a4d2aa3b1382864f6d6da840e969f734e52c01cda"
+    }
+  },
+  "reproduction_tolerance": {
+    "function": "numpy.allclose",
+    "rtol": 1e-05,
+    "atol": 0.0001
+  },
+  "training_feature_statistics": {
+    "is_up": {
+      "mean": 0.6205,
+      "sd": 0.4853
+    },
+    "rank_within_direction": {
+      "mean": 489.3171,
+      "sd": 440.7719
+    },
+    "n_up": {
+      "mean": 1021.941,
+      "sd": 594.3119
+    },
+    "n_down": {
+      "mean": 624.7439,
+      "sd": 433.5405
+    },
+    "baseline_expression": {
+      "mean": 0.7734,
+      "sd": 0.9064
+    }
+  },
+  "training_up_share": {
+    "batchnorm_is_up_mean": 0.6205,
+    "from_mean_list_lengths": 0.6206
+  },
+  "runs": {
+    "greedy": {
+      "tokens": 25,
+      "n_up": 13,
+      "n_down": 12,
+      "strictly_alternating_signs": true,
+      "matches_committed_predicted_expr_within_tolerance": true,
+      "zero_or_nonfinite_residuals": 0,
+      "sign_agreement_notebook_encoding": 0,
+      "sign_agreement_is_up_flipped_diagnostic": 22,
+      "flipped_disagreements": [
+        {
+          "token": "+BLVRB",
+          "baseline": 0.5168,
+          "residual": -0.0197
+        },
+        {
+          "token": "+ALAS2",
+          "baseline": 0.1606,
+          "residual": -0.0331
+        },
+        {
+          "token": "+CRYM",
+          "baseline": 0.0656,
+          "residual": -0.0223
+        }
+      ],
+      "feature_z_scores": {
+        "n_up": -1.6977,
+        "n_down": -1.4133,
+        "max_rank": -1.0829
+      },
+      "residuals_notebook_encoding": {
+        "+GYPB": -0.1115,
+        "+BLVRB": -0.099,
+        "+HBZ": -0.1393,
+        "+ALAS2": -0.0792,
+        "+SLC25A37": -0.1117,
+        "+CRYM": -0.0602,
+        "+HEMGN": -0.0964,
+        "+CPXM1": -0.0739,
+        "+LGALS1": -0.1289,
+        "+CTSL": -0.117,
+        "+PSAP": -0.1106,
+        "+NENF": -0.1213,
+        "+UROD": -0.1197,
+        "-VIM": 0.0616,
+        "-WDR43": 0.0475,
+        "-RRP1B": 0.064,
+        "-TSR1": 0.0799,
+        "-PSMG1": 0.1131,
+        "-NDUFAF2": 0.1117,
+        "-TIMM10": 0.1281,
+        "-DCTPP1": 0.1383,
+        "-MRPL15": 0.1478,
+        "-PPAT": 0.1572,
+        "-MGST1": 0.1664,
+        "-EIF2B3": 0.1755
+      },
+      "mean_shift_check": {
+        "implied_vs_control": [
+          "+GYPB",
+          "+BLVRB",
+          "-WDR43",
+          "+HBZ",
+          "-RRP1B",
+          "+ALAS2",
+          "-TSR1",
+          "+SLC25A37",
+          "-PSMG1",
+          "+CRYM",
+          "-NDUFAF2",
+          "+HEMGN",
+          "-TIMM10",
+          "+CPXM1",
+          "-DCTPP1",
+          "+LGALS1",
+          "-MRPL15",
+          "+CTSL",
+          "-PPAT",
+          "+PSAP",
+          "-MGST1",
+          "+NENF",
+          "-EIF2B3"
+        ],
+        "undetermined_vs_control": [
+          "-VIM",
+          "+UROD"
+        ]
+      }
+    },
+    "sampled": {
+      "tokens": 25,
+      "n_up": 13,
+      "n_down": 12,
+      "strictly_alternating_signs": true,
+      "matches_committed_predicted_expr_within_tolerance": true,
+      "zero_or_nonfinite_residuals": 0,
+      "sign_agreement_notebook_encoding": 0,
+      "sign_agreement_is_up_flipped_diagnostic": 21,
+      "flipped_disagreements": [
+        {
+          "token": "+BLVRB",
+          "baseline": 0.5168,
+          "residual": -0.0197
+        },
+        {
+          "token": "+HEMGN",
+          "baseline": 0.2775,
+          "residual": -0.0332
+        },
+        {
+          "token": "+ALAS2",
+          "baseline": 0.1606,
+          "residual": -0.0331
+        },
+        {
+          "token": "+TF",
+          "baseline": 0.0241,
+          "residual": -0.0183
+        }
+      ],
+      "feature_z_scores": {
+        "n_up": -1.6977,
+        "n_down": -1.4133,
+        "max_rank": -1.0829
+      },
+      "residuals_notebook_encoding": {
+        "+GYPB": -0.1115,
+        "+BLVRB": -0.099,
+        "+HEMGN": -0.0896,
+        "+ALAS2": -0.0792,
+        "+SLC25A37": -0.1117,
+        "+TF": -0.0241,
+        "+SH3BGRL3": -0.1234,
+        "+HBZ": -0.1462,
+        "+CRYM": -0.0608,
+        "+NENF": -0.1227,
+        "+ACP5": -0.0698,
+        "+HBG2": -0.1496,
+        "+HBG1": -0.1367,
+        "-VIM": 0.0616,
+        "-PAICS": 0.0646,
+        "-PSMG1": 0.0803,
+        "-CCT5": 0.1067,
+        "-NOLC1": 0.1052,
+        "-NOP56": 0.121,
+        "-PHB2": 0.1304,
+        "-SRM": 0.141,
+        "-C1QBP": 0.1471,
+        "-TSR1": 0.1576,
+        "-EIF3B": 0.1668,
+        "-HSPD1": 0.1238
+      },
+      "mean_shift_check": {
+        "implied_vs_control": [
+          "+GYPB",
+          "+BLVRB",
+          "-PAICS",
+          "+HEMGN",
+          "-PSMG1",
+          "+ALAS2",
+          "-CCT5",
+          "+SLC25A37",
+          "-NOLC1",
+          "+TF",
+          "-NOP56",
+          "+SH3BGRL3",
+          "-PHB2",
+          "+HBZ",
+          "-SRM",
+          "+CRYM",
+          "-C1QBP",
+          "+NENF",
+          "-TSR1",
+          "+ACP5",
+          "-EIF3B",
+          "-HSPD1"
+        ],
+        "undetermined_vs_control": [
+          "-VIM",
+          "+HBG2",
+          "+HBG1"
+        ]
+      }
+    }
+  },
+  "counterfactual_list_lengths": {
+    "note": "Each run's own genes, ranks and baselines; only n_up and n_down changed, together (n_up = 0.62 of the total, the share implied by the stored means), so total length and +/- composition are not separated. Synthetic decoder inputs, not predictions.",
+    "runs": {
+      "greedy": [
+        {
+          "n_up": 16,
+          "n_down": 9,
+          "sign_agreement": 0,
+          "of": 25
+        },
+        {
+          "n_up": 31,
+          "n_down": 19,
+          "sign_agreement": 1,
+          "of": 25
+        },
+        {
+          "n_up": 62,
+          "n_down": 38,
+          "sign_agreement": 9,
+          "of": 25
+        },
+        {
+          "n_up": 124,
+          "n_down": 76,
+          "sign_agreement": 25,
+          "of": 25
+        },
+        {
+          "n_up": 248,
+          "n_down": 152,
+          "sign_agreement": 25,
+          "of": 25
+        },
+        {
+          "n_up": 496,
+          "n_down": 304,
+          "sign_agreement": 25,
+          "of": 25
+        },
+        {
+          "n_up": 992,
+          "n_down": 608,
+          "sign_agreement": 25,
+          "of": 25
+        },
+        {
+          "n_up": 1984,
+          "n_down": 1216,
+          "sign_agreement": 25,
+          "of": 25
+        }
+      ],
+      "sampled": [
+        {
+          "n_up": 16,
+          "n_down": 9,
+          "sign_agreement": 0,
+          "of": 25
+        },
+        {
+          "n_up": 31,
+          "n_down": 19,
+          "sign_agreement": 0,
+          "of": 25
+        },
+        {
+          "n_up": 62,
+          "n_down": 38,
+          "sign_agreement": 8,
+          "of": 25
+        },
+        {
+          "n_up": 124,
+          "n_down": 76,
+          "sign_agreement": 25,
+          "of": 25
+        },
+        {
+          "n_up": 248,
+          "n_down": 152,
+          "sign_agreement": 25,
+          "of": 25
+        },
+        {
+          "n_up": 496,
+          "n_down": 304,
+          "sign_agreement": 25,
+          "of": 25
+        },
+        {
+          "n_up": 992,
+          "n_down": 608,
+          "sign_agreement": 25,
+          "of": 25
+        },
+        {
+          "n_up": 1984,
+          "n_down": 1216,
+          "sign_agreement": 25,
+          "of": 25
+        }
+      ]
+    }
+  },
+  "whole_list_profile": {
+    "note": "Share of the greedy run's 25 baseline values for which the decoded residual is finite, non-zero and has the flag's sign, at a rank the given fraction of the way down a long synthetic list. Synthetic decoder inputs.",
+    "results": [
+      {
+        "n_up": 124,
+        "n_down": 76,
+        "positions": [
+          {
+            "fraction_down_the_list": 0.0,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.05,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.1,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.25,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.5,
+            "is_up_1_positive": 0.08,
+            "is_up_0_negative": 0.16
+          },
+          {
+            "fraction_down_the_list": 0.75,
+            "is_up_1_positive": 0.0,
+            "is_up_0_negative": 0.0
+          },
+          {
+            "fraction_down_the_list": 0.95,
+            "is_up_1_positive": 0.0,
+            "is_up_0_negative": 0.0
+          }
+        ]
+      },
+      {
+        "n_up": 496,
+        "n_down": 304,
+        "positions": [
+          {
+            "fraction_down_the_list": 0.0,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.05,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.1,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.25,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.5,
+            "is_up_1_positive": 0.92,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.75,
+            "is_up_1_positive": 0.0,
+            "is_up_0_negative": 0.0
+          },
+          {
+            "fraction_down_the_list": 0.95,
+            "is_up_1_positive": 0.0,
+            "is_up_0_negative": 0.0
+          }
+        ]
+      },
+      {
+        "n_up": 992,
+        "n_down": 608,
+        "positions": [
+          {
+            "fraction_down_the_list": 0.0,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.05,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.1,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.25,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.5,
+            "is_up_1_positive": 0.92,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.75,
+            "is_up_1_positive": 0.0,
+            "is_up_0_negative": 0.0
+          },
+          {
+            "fraction_down_the_list": 0.95,
+            "is_up_1_positive": 0.0,
+            "is_up_0_negative": 0.0
+          }
+        ]
+      },
+      {
+        "n_up": 1984,
+        "n_down": 1216,
+        "positions": [
+          {
+            "fraction_down_the_list": 0.0,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.05,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.1,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.25,
+            "is_up_1_positive": 1.0,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.5,
+            "is_up_1_positive": 0.32,
+            "is_up_0_negative": 1.0
+          },
+          {
+            "fraction_down_the_list": 0.75,
+            "is_up_1_positive": 0.0,
+            "is_up_0_negative": 0.08
+          },
+          {
+            "fraction_down_the_list": 0.95,
+            "is_up_1_positive": 0.0,
+            "is_up_0_negative": 0.0
+          }
+        ]
+      }
+    ]
+  }
+}

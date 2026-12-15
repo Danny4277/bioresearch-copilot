@@ -7,6 +7,16 @@
 > article always means a live Gemini request, never live CellGemma inference. Live Gemini
 > results and mock (no Gemini) results are labelled separately.
 
+> **Correction, 14 December 2026.** As first published on 13 December, this article said
+> the decoder's sign disagreement "points to a possible direction-encoding issue". A
+> follow-up investigation points instead to the decoder being applied to a 25-gene list,
+> far shorter than the average list lengths in the decoder's stored training statistics:
+> raising both list-length inputs to synthetic lengths of 200 genes or more brings all 25
+> signs into agreement. That explanation is still unconfirmed. In "The
+> prediction, and what it is not", the decoder paragraph has been revised and a note on
+> the prediction's length added; the closing next step on the decoder was updated to
+> match. Nothing else in the article changed.
+
 A single-cell foundation model can tell you how it expects a cell to respond when you knock
 a gene down. That is where a researcher's work starts, not where it ends. The next questions
 are the ones a reviewer would ask: does the published literature agree with this prediction,
@@ -40,15 +50,23 @@ Three properties of that prediction shape everything downstream:
 - **Its signs are residuals.** CellGemma predicts the shift relative to a dataset-wide
   average perturbation response. "+GENE" means above that average response, not
   necessarily above the untreated control.
+- **It is short.** The prediction is 25 genes, generated with a 50-token budget (the
+  official notebook says to use far more for a full prediction), so it covers only the top of
+  CellGemma's ranked list.
 
 There is also a known problem we have not resolved. CellGemma's expression decoder turns
-the tokens into estimated expression changes. Reproducing the official decoder exactly, we
-found that all 25 decoded residuals have the opposite sign to their tokens; flipping one
-flag, as a diagnostic only, brings 22 of 25 into agreement [8]. That points to a possible
-direction-encoding issue but does not prove one. Our response was conservative: the token
-direction is treated as the prediction, decoded values are shown only in a separate
-experimental section, and from the second version of the prompt onward they are not given
-to the language model at all.
+the tokens into estimated expression changes. Reproducing the official decoder (within
+numerical tolerance), we found that all 25 decoded residuals have the opposite sign to
+their tokens. The decoder's stored training-feature statistics average about 1,000 `+` and
+600 `−` genes per list. When both list-length inputs are raised together to synthetic
+lengths of 200 genes or more, the same 25 genes decode with their tokens' signs, although
+on such long synthetic lists agreement deteriorates toward the bottom [8]. The likeliest
+explanation is therefore a 25-gene list far shorter than those averages, not a
+direction-encoding error, but no full-length prediction has been decoded to confirm it,
+and matching signs would not by themselves make the decoded numbers reliable.
+Our response was conservative: the token direction is treated as the prediction,
+decoded values are shown only in a separate experimental section, and from the second
+version of the prompt onward they are not given to the language model at all.
 
 ## Retrieval that does not lead the witness
 
@@ -219,7 +237,7 @@ The obvious next step is the one this version deliberately leaves out: live Cell
 inference, so that questions could cover additional perturbations and cell lines, within
 the scope CellGemma supports, rather than one precomputed prediction. Running or verifying CellGemma on TPU has not been done; no TPU
 result is claimed here. The full list of known limitations is in the repository [12]. Other directions: stricter evidence labelling, reading full text where article
-licences allow, and settling the decoder question with the model's maintainers.
+licences allow, and settling the decoder question by decoding a full-length prediction.
 
 Until then, the tool does one narrow thing carefully: it turns one prediction into a short,
 checkable reading list with its reasoning attached, and it tells you exactly how far to
@@ -234,7 +252,10 @@ historical example, then try a dry run without Gemini before your first live rep
 
 - Project page: <https://danny4277.github.io/perturbevidence/>
 - Installation guide: <https://github.com/Danny4277/perturbevidence/blob/main/docs/install.md>
-- Release v0.1.2: <https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.2>
+- Release v0.1.2, current when this article was first published:
+  <https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.2>
+- Current release, v0.1.3, with the decoder correction:
+  <https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.3>
 
 ## References
 

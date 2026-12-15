@@ -341,8 +341,11 @@ SCIENTIFIC_LIMITATIONS = (
     "CellGemma run, computed in advance on a GPU.",
     "Token signs are residuals against the dataset-wide mean-shift baseline, not fold "
     "changes against the untreated control.",
+    "The prediction is a short, 25-gene list (a 50-token generation budget); its order "
+    "carries no magnitudes.",
     "Decoded expression values are experimental: every decoded residual disagrees in sign "
-    "with its token, a suspected but unconfirmed decoder direction issue.",
+    "with its token, most likely because the list is far shorter than the average list "
+    "lengths in the decoder's stored training statistics (unconfirmed).",
     "The perturbation is a CRISPRi knockdown, a partial loss of expression; results from "
     "knockout or overexpression studies transfer only in part.",
     "Evidence relationship labels are the language model's judgment and are not "
