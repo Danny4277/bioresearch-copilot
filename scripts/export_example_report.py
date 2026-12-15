@@ -40,9 +40,9 @@ CORRECTION_ANNOTATION = Annotation(
     date="2026-12-14",
     text=(
         "Added 2026-12-14 (v0.1.3): the decoder's sign disagreement is now most likely explained "
-        "by decoding a truncated 25-gene list, outside the decoder's typical training range, rath"
-        "er than by a direction-encoding issue; this is unconfirmed. Decoded values remain experi"
-        "mental. The report itself is unchanged."
+        "by decoding a truncated 25-gene list, far shorter than the average list lengths in the "
+        "decoder's stored training statistics, rather than by a direction-encoding issue; this is "
+        "unconfirmed. Decoded values remain experimental. The report itself is unchanged."
     ),
     reference="docs/decoder-direction-caveat.md",
 )

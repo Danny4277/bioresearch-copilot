@@ -184,8 +184,10 @@ def automatic_limitations(
         "measurement.",
         f"The perturbation is a {context.perturbation_type}; findings from knockout or "
         "overexpression studies may not transfer.",
-        "Evidence is limited to Europe PMC titles and abstracts retrieved by the stated "
-        "queries; full texts and unretrieved papers were not considered.",
+        "Evidence is limited to Europe PMC titles and abstracts in the search index used for "
+        "ranking: those retrieved by this report's queries and, when an existing persistent "
+        "index is used, papers saved there for earlier questions. Full texts and papers not "
+        "in the index were not considered.",
         "Excerpts are verified to appear in the cited abstract, but no independent check "
         "confirms that each excerpt supports the claim it is attached to.",
         "Evidence relationship labels (supports, contradicts, contextual, inconclusive) "

@@ -7,7 +7,7 @@
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%20recommended-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
-  <img alt="tests" src="https://img.shields.io/badge/tests-501%20passing-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <a href="https://github.com/Danny4277/perturbevidence/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/Danny4277/perturbevidence/ci.yml?branch=main&label=CI&style=flat-square&labelColor=0b1b33"></a>
   <img alt="status" src="https://img.shields.io/badge/status-early--access%20research%20preview-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
 </p>
 
@@ -139,7 +139,7 @@ flow: [architecture.md](docs/architecture.md).
 
 ## Measured results
 
-From the private test deployment (2026-12-10 and 11; a Linux container with a 3 GB memory
+From the private test deployment (2026-12-10 and 11, since discontinued; a Linux container with a 3 GB memory
 limit, running the same retrieval as a local install). **Live Gemini results** —
 full-coverage reports, each ranking 98 papers:
 
@@ -200,11 +200,11 @@ The short list; the full one is [limitations.md](docs/limitations.md).
 - **The prediction is a short list: 25 genes** (a 50-token generation budget), so it covers
   only the top of CellGemma's ranked output.
 - **Decoded expression values are experimental.** All 25 decoded residuals disagree in sign
-  with their token. Since v0.1.3 the likeliest explanation is that the decoder, trained on
-  lists of hundreds to thousands of genes, is outside its typical range on this 25-gene
-  list — not a direction-encoding error; this is unconfirmed
-  ([decoder-direction-caveat.md](docs/decoder-direction-caveat.md)). They are not given to
-  the model.
+  with their token. Since v0.1.3 the likeliest explanation is that this 25-gene list is far
+  shorter than the average list lengths in the decoder's stored training-feature
+  statistics, not a direction-encoding error. This is unconfirmed and the decoder issue is
+  not resolved ([decoder-direction-caveat.md](docs/decoder-direction-caveat.md)). They are
+  not given to the model.
 - **Evidence labels are the model's judgment** and skew generous; a verified excerpt shows
   that the paper says it, not that it supports the claim.
 - **Titles and abstracts only**, from the queries that were run, and only as complete as

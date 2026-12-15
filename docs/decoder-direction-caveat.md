@@ -25,7 +25,8 @@ task indicator, and the gene's baseline value. Then:
 ## What we observed (unchanged)
 
 Rebuilding the notebook's k562 decoder on CPU from the published weights at the pinned
-revision reproduces both committed runs exactly. On the 25-gene MYC/K562 predictions:
+revision reproduces both committed runs' `predicted_expr` within numerical tolerance
+(`np.allclose`, absolute tolerance 1e-4). On the 25-gene MYC/K562 predictions:
 
 | Comparison | Greedy run | Sampled run |
 |---|---|---|
@@ -44,30 +45,38 @@ revision and decoder checksums. It writes
 
 **Confirmed (measured):**
 
-1. **The decoder was trained on long lists.** Its first BatchNorm layer stores the mean
-   and spread of its training inputs. The `+` list averaged 1,022 genes (SD 594), the `−`
-   list 625 (SD 434), and within-direction ranks averaged 489. These predictions have 13
-   and 12 genes. That is 1.4–1.7 SD below the training means, near the edge of the range
-   the decoder saw.
+1. **The stored training-feature statistics describe long lists.** The decoder's first
+   BatchNorm layer stores running means and variances of its training inputs. The stored
+   mean of the `+` list-length feature is 1,022 genes (SD 594), of the `−` list-length
+   feature 625 (SD 434), and of the within-direction rank 489. These predictions have 13
+   and 12 genes, 1.4–1.7 SD below those means. A mean and a standard deviation do not give
+   the full training range, or how often lists this short occurred in training; they show
+   only that these lists are far shorter than the average.
 2. **The flag pairing matches the notebook.** In training, `is_up` was 1 for 62.05% of
    rows. That equals the share of the first length feature,
    1,022 / (1,022 + 625) = 62.06%. The flag and the two length features are paired as the
    notebook builds them.
-3. **Changing only the list lengths restores agreement.** The counterfactual keeps each
-   run's own 25 genes, within-direction ranks and baselines, and changes only the two
-   list-length features:
+3. **Changing both list-length features restores agreement in the tested
+   configurations.** The counterfactual keeps each run's own 25 genes, within-direction
+   ranks and baselines, and changes only the two direction-specific list-length features
+   (`n_up` and `n_down`), together:
 
    | Total list length | 25 | 50 | 100 | 200 | 400 | 800 | 1,600 | 3,200 |
    |---|---|---|---|---|---|---|---|---|
    | Greedy: sign agreement | 0/25 | 1/25 | 9/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
    | Sampled: sign agreement | 0/25 | 0/25 | 8/25 | 25/25 | 25/25 | 25/25 | 25/25 | 25/25 |
 
-   62% of each total is placed in the `+` list, the training share.
+   62% of each total is placed in the `+` list (the share implied by the stored means).
+   Both features change together at this fixed allocation, so the counterfactual does not
+   separate the effect of total length from that of the `+`/`−` composition. The inputs
+   are synthetic, not predictions.
 
    This counterfactual is relevant because greedy decoding is deterministic. A longer
-   greedy generation for the same prompt would begin with the same 25 tokens (barring
-   numerical differences), so only the list lengths would change for them.
-4. **Agreement holds only near the top of a long list.** At training-range lengths
+   greedy generation for the same prompt is expected to begin with the same 25 tokens, so
+   that only the list lengths would change for them. That is an expectation to test, not a
+   guarantee: different hardware, software versions or numerical precision can change
+   greedy output.
+4. **Agreement deteriorates toward the bottom of a long list.** On synthetic long lists
    (200–3,200 genes), the decoded residual has the flag's sign for every tested gene in
    the top quarter of each list. At the midpoint the results are mixed. In the bottom
    quarter the sign is reversed. See `whole_list_profile` in the results.
@@ -77,18 +86,22 @@ revision and decoder checksums. It writes
 
 **Most likely explanation (hypothesis):**
 
-- The 0/25 disagreement is most likely a consequence of decoding a truncated 25-gene list.
-  That is outside the decoder's typical training range: lists of this length may have
-  occurred in training, but they were rare by its own statistics.
+- The 0/25 disagreement is most likely a consequence of decoding a truncated 25-gene list,
+  far shorter than the average list lengths in the decoder's stored training-feature
+  statistics. Those statistics cannot show how often lists this short occurred in
+  training.
 - It is most likely not an error in how the notebook encodes `is_up`. The earlier
   suggestion of a "possible direction-encoding issue" is withdrawn as the leading
   explanation.
 
 **Not established:**
 
+- That the decoder issue is resolved. It is not.
 - A full-length prediction has not been decoded. The counterfactual uses synthetic list
   lengths, and the actual lengths for this cell are unknown.
-- Why signs reverse in the lower part of long lists, and whether decoded magnitudes are
+- Whether total length or the `+`/`−` composition drives the change; they were varied
+  together.
+- Why signs reverse in the lower part of long synthetic lists, and whether decoded magnitudes are
   accurate anywhere. Sign agreement would not make decoded numbers trustworthy: that needs
   comparison with measured expression.
 - Whether the `tahoe` (drug) decoder behaves the same way.

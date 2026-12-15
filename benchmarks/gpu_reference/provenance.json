@@ -21,7 +21,7 @@
         "mean_delta_global.json": "4ad1790a79ce45ee77a1b6b6d022492433d4837a11a8b2e758e969acbfb3d69c",
         "model.safetensors": "1e1b1eb065444018a47fad38250bac63d53dce702c07e5893fd8bd10d2791b67"
       },
-      "verified": "These decoder files reproduce both runs' predicted_expr.npy exactly (scripts/investigate_decoder.py). The language model's own revision is documented in the notebook but not verifiable from the run files."
+      "verified": "These decoder files reproduce both runs' predicted_expr.npy within numerical tolerance (np.allclose, atol 1e-4) (scripts/investigate_decoder.py). The language model's own revision is documented in the notebook but not verifiable from the run files."
     }
   },
   "shared_files": {
@@ -85,8 +85,8 @@
     },
     "benchmarks/gpu_reference/sampled": {
       "status": "run_to_run_comparison",
-      "cli_reports_allowed": true,
-      "note": "Same cell and perturbation. No seed was recorded and the cell that saved it is not in the notebook, so it cannot be regenerated; it shares 11 of 25 tokens with the greedy run, with no sign conflicts.",
+      "cli_reports_allowed": false,
+      "note": "Same cell and perturbation. No seed was recorded and the cell that saved it is not in the notebook, so it cannot be regenerated; it shares 11 of 25 tokens with the greedy run, with no sign conflicts. Comparison only: scripts/research_report.py --run-dir refuses it; the greedy run is the reference for reports.",
       "context": {
         "cell_line": "K562",
         "dataset": "k562 (CellGemma controls_sample.json, k562 entry)",

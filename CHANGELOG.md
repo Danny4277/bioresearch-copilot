@@ -15,30 +15,37 @@ method, validation logic, models and prediction files are unchanged. No new feat
 
 - **Decoder explanation revised.** All 25 decoded residuals still have the opposite sign
   to their tokens, but the likeliest explanation is no longer "a possible
-  direction-encoding issue". The decoder's training statistics show lists averaging about
-  1,000 `+` and 600 `−` genes; with only the list lengths raised to 200 or more, the same
-  25 genes decode with their tokens' signs (25/25, both runs). The likeliest cause is
-  decoding a truncated 25-gene list outside the decoder's typical training range. Still
-  unconfirmed: no full-length prediction has been decoded. Updated in the app's caveat
-  (shown in every new report), README, tutorial, limitations, decoder caveat, project
-  page and article one (with a dated correction). Historical reports and release notes
-  keep their original wording, with dated annotations where they are shown.
+  direction-encoding issue". The decoder's stored training-feature statistics (BatchNorm
+  means) are about 1,000 `+` and 600 `−` genes per list. Raising both list-length features
+  together (62% `+`) to synthetic totals of 200 or more makes the same 25 genes decode with
+  their tokens' signs (25/25, both runs); agreement deteriorates toward the bottom of such
+  long synthetic lists. The likeliest cause is decoding a truncated 25-gene list far
+  shorter than those averages. Still unconfirmed and not resolved: no full-length
+  prediction has been decoded. Updated in the app's caveat (shown in every new report),
+  README, tutorial, limitations, decoder caveat, project page and article one (with a
+  dated correction). Historical reports and release notes keep their original wording,
+  with dated annotations where they are shown.
 - **Limitations, made specific.** The 25-gene length of the prediction and what it
   implies; the strict `+`/`−` alternation of the output and the absence of magnitudes in
   the tokens; a decoder-free check of which tokens imply a direction versus the untreated
   control (23 of 25); index-mode retrieval ranking the whole on-disk index, including
   papers from earlier questions; and the evidence-labelling, transfer and wording failures
   seen in the two recorded reports. No quantitative evaluation exists yet, and the page
-  says so.
+  says so. The project's own hosted test deployment is described as discontinued.
+- **Automatic report limitation corrected:** evidence can include papers saved in an
+  existing persistent index for earlier questions. Wording only; retrieval is unchanged.
+- README tests badge replaced by a CI status badge (the count was stale).
 - **`scripts/research_report.py --run-dir` fails closed.** It accepts only a run listed in
-  the provenance manifest with the MYC/K562 context and unchanged files, and otherwise
-  exits with an error before any search or model call, instead of labelling any folder
-  MYC/K562.
+  the provenance manifest as allowed for reports, with the MYC/K562 context and unchanged
+  run and shared files (`genes.npy`, `k562_baseline.npy`), and otherwise exits with an
+  error before any search or model call, instead of labelling any folder MYC/K562. The
+  greedy reference run (the default) is the only run allowed; the sampled run is
+  comparison-only.
 
 ### Added
 
-- `scripts/investigate_decoder.py`: a reproducible, offline-capable decoder investigation
-  at the pinned revision, with results in
+- `scripts/investigate_decoder.py`: a reproducible decoder investigation at the pinned
+  revision, using cached decoder files only unless `--allow-download` is given, with results in
   `benchmarks/decoder_investigation/k562_myc_cell0.json` (`--check` recomputes them).
 - `benchmarks/gpu_reference/provenance.json`: sidecar provenance for the committed runs
   (model and notebook revisions, decoder checksums, control cell ID, what `run_info.json`

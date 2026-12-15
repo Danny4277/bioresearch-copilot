@@ -47,15 +47,18 @@ observations, not measured rates.
   knockout. Knockout and overexpression results transfer only in part, and the Step 3
   and Step 4 reports both lean in places on an overexpression study.
 - **Decoded expression values are experimental.**
-  - **Observed:** reproducing the official notebook's k562 decoder on CPU matches the
-    committed `predicted_expr` and `k562_baseline` exactly, yet every one of the 25
-    decoded residuals has the opposite sign to its token.
-  - **Explanation, revised 2026-12-14:** the decoder's own statistics show it was mostly
-    trained on lists of hundreds to thousands of genes. With only the list lengths raised
-    to 200 or more, the same 25 genes decode with their tokens' signs (25 of 25). The
-    likeliest explanation is decoding a truncated list, outside the decoder's typical
-    training range, rather than a direction-encoding error. This is still unconfirmed:
-    no full-length prediction has been decoded.
+  - **Observed:** the official notebook's k562 decoder, rebuilt on CPU, reproduces the
+    committed `predicted_expr` within numerical tolerance (`np.allclose`), yet every one of
+    the 25 decoded residuals has the opposite sign to its token.
+  - **Explanation, revised 2026-12-14:** the decoder's stored training-feature statistics
+    (BatchNorm means) average about 1,022 `+` and 625 `−` genes per list; means and SDs do
+    not show how often short lists occurred in training. With both list-length features
+    raised together (62% `+`) to synthetic totals of 200 genes or more, the same 25 genes
+    decode with their tokens' signs (25 of 25). The likeliest explanation is decoding a
+    truncated list far shorter than those averages, rather than a direction-encoding
+    error. This is still unconfirmed and the decoder issue is not resolved: no full-length
+    prediction has been decoded, and the test did not separate total length from the
+    `+`/`−` composition.
   - **Matching signs would not validate the numbers.** On long lists the sign reverses
     toward the bottom, and no decoded value has been compared with measured expression
     ([decoder-direction-caveat.md](decoder-direction-caveat.md)).
@@ -72,7 +75,7 @@ observations, not measured rates.
   queries, up to 25 results each, are ranked against the question, a context text,
   neutral gene texts and contrary probes. Papers that are never fetched are invisible to
   the report.
-  - **Runtime retrieval** (the hosted app, and a new local install) builds a fresh index
+  - **Runtime retrieval** (the default for hosting, and a new local install) builds a fresh index
     per report, so the evidence comes only from that report's queries.
   - **Index retrieval** (a local install with an index on disk) ranks the *whole* index,
     including papers fetched for earlier questions. Evidence can then come from outside
@@ -134,15 +137,19 @@ observations, not measured rates.
 
 - One prediction (MYC CRISPRi knockdown, K562 cell 0). No live CellGemma inference: the
   app cannot answer a question about a different gene or cell line.
-  - `scripts/research_report.py --run-dir` accepts only runs listed in the provenance
-    manifest with this context, and refuses any other folder rather than labelling it
-    MYC/K562.
+  - `scripts/research_report.py --run-dir` accepts only runs that the provenance manifest
+    lists with this context and allows for reports, and whose run files and shared files
+    (`genes.npy`, `k562_baseline.npy`) still match their recorded checksums. It refuses
+    anything else rather than labelling it MYC/K562. Only the greedy reference run (the
+    default) is allowed; the sampled run is kept for run-to-run comparison.
   - The two saved drug outputs (Panobinostat) are text only, without metadata, and are
     not used.
 - Reports live in the browser session; there is no account system and no persistence of
-  generated reports. The hosted app (an early-access research preview) keeps a small
-  in-memory cache of complete reports for the suggested questions.
-- **Hosted deployment.** Live reports depend on Europe PMC, Hugging Face and Gemini being
+  generated reports. A hosted deployment keeps a small in-memory cache of complete
+  reports for the suggested questions.
+- **Hosted deployment.** The project's own hosted Streamlit deployment, an early-access
+  test, has been discontinued; the software still supports hosting ([hosting.md](hosting.md)).
+  Measured when it ran: live reports depend on Europe PMC, Hugging Face and Gemini being
   available, and take several minutes. Budgets, session allowances and the cache are held in
   memory and reset on every restart or wake from sleep. In testing the app restarted twice in
   about ten hours without action from us, cause not established, and the container's memory

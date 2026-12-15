@@ -1,35 +1,43 @@
 """Reproducible investigation of the k562 ExpressionDecoder's sign behaviour.
 
-    python scripts/investigate_decoder.py            # writes the results file below
-    python scripts/investigate_decoder.py --check    # recompute and compare, write nothing
+    python scripts/investigate_decoder.py                   # writes the results file below
+    python scripts/investigate_decoder.py --check           # recompute and compare only
+    python scripts/investigate_decoder.py --allow-download  # fetch missing decoder files
 
-Needs ``torch``, ``safetensors`` and ``huggingface_hub``. The decoder files are downloaded
-from ``google/cellgemma-e4b`` at the pinned revision (about 0.6 MB, not gated); with
-``HF_HUB_OFFLINE=1`` a cached copy is used and nothing is downloaded. Their sha256 must
-match the pinned values, or the script stops. It only reads the committed prediction
-files in ``benchmarks/gpu_reference`` and never changes them; CellGemma itself is not run.
+Needs ``torch``, ``safetensors`` and ``huggingface_hub``. By default only the local
+Hugging Face cache is used: if the k562 decoder files of ``google/cellgemma-e4b`` at the
+pinned revision are not cached, the script stops with a message and downloads nothing.
+``--allow-download`` permits fetching exactly those files (about 0.6 MB, not gated). Their
+sha256 must match the pinned values, or the script stops. The committed prediction files
+in ``benchmarks/gpu_reference`` are checked against their checksums in ``provenance.json``
+first, are only read, and are recorded in the results; CellGemma itself is not run.
 
 Experiments (results in ``benchmarks/decoder_investigation/k562_myc_cell0.json``):
 
 1. Reproduction: the notebook's decoder rebuilt on CPU reproduces each run's committed
-   ``predicted_expr.npy`` from its tokens.
+   ``predicted_expr.npy`` from its tokens, within ``np.allclose`` tolerance (atol 1e-4).
 2. Sign agreement between each token and its decoded residual, with the notebook's
    ``is_up`` encoding and, as a diagnostic only, with the flag flipped.
-3. The decoder's training-input statistics, read from its first BatchNorm layer, and
-   how far this run's features (list lengths, ranks) lie from them.
+3. The decoder's stored training-feature statistics (running means and variances of its
+   first BatchNorm layer), and how far this run's features lie from those means. Means
+   and variances do not give the training range or how often short lists occurred.
 4. Counterfactual list lengths: each run's own 25 genes, at their own within-direction
-   ranks and baselines, decoded as if the lists were longer. Greedy decoding is
-   deterministic, so a longer greedy generation would begin with the same 25 tokens and
-   only the two list-length features would differ for them. The lengths of a full
-   prediction for this cell are unknown, so a range is swept.
-5. Whole-list profile: at training-range lengths, the share of decoded residuals whose
+   ranks and baselines, decoded as if the lists were longer. Both direction-specific
+   length features change together, with a fixed 62% of the total in the ``+`` list, so
+   the effect of total length is not separated from that of composition. Greedy decoding
+   is deterministic, so a longer greedy generation is expected (not guaranteed across
+   hardware, software or precision) to begin with the same 25 tokens, with only the two
+   list-length features differing for them. The lengths of a full prediction for this cell
+   are unknown, so a range is swept.
+5. Whole-list profile: on long synthetic lists, the share of decoded residuals whose
    sign matches the flag at positions from the top to the bottom of each list.
 6. A decoder-free check: for which tokens the sign of the dataset-wide mean shift is the
    same as the token's sign, in which case the direction relative to the untreated
    control follows from the token alone.
 
-Synthetic inputs show how the decoder responds; they are not predictions. Agreement of
-signs would not make decoded magnitudes trustworthy. See docs/decoder-direction-caveat.md.
+Synthetic inputs show how the decoder responds; they are not predictions. A residual that
+is zero or not finite never counts as agreeing with a token. Agreement of signs would not
+make decoded magnitudes trustworthy. See docs/decoder-direction-caveat.md.
 """
 
 from __future__ import annotations
@@ -49,6 +57,8 @@ from src.pipelines.perturbation import (  # noqa: E402
     CELLGEMMA_REVISION,
     GPU_REFERENCE,
     K562_DECODER_SHA256,
+    PROVENANCE_MANIFEST,
+    REPO_ROOT,
 )
 
 RESULTS = GPU_REFERENCE.parent / "decoder_investigation" / "k562_myc_cell0.json"
@@ -59,6 +69,9 @@ SWEEP_UP_SHARE = 0.62  # the share of is_up=1 rows in training (BatchNorm runnin
 PROFILE_LENGTHS = (200, 800, 1600, 3200)
 PROFILE_POSITIONS = (0.0, 0.05, 0.1, 0.25, 0.5, 0.75, 0.95)  # fraction down the list
 FEATURES = ("is_up", "rank_within_direction", "n_up", "n_down")
+SHARED_INPUTS = ("genes.npy", "k562_baseline.npy")
+RUN_INPUTS = ("generated_text.txt", "control_expr.npy", "predicted_expr.npy")
+ALLCLOSE = {"rtol": 1e-5, "atol": 1e-4}
 
 
 def r4(x: float) -> float:
@@ -97,22 +110,56 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
-def load_decoder():
-    import safetensors.torch
-    import torch.nn as nn
+def verified_inputs() -> dict:
+    """The prediction files this script reads, checked against ``provenance.json``."""
+    manifest = json.loads(PROVENANCE_MANIFEST.read_text(encoding="utf-8"))
+    recorded = {
+        f"benchmarks/gpu_reference/{name}": manifest["shared_files"][name]["sha256"]
+        for name in SHARED_INPUTS
+    }
+    for run in RUNS:
+        entry = manifest["runs"][f"benchmarks/gpu_reference/{run}"]["files_sha256"]
+        recorded.update({f"benchmarks/gpu_reference/{run}/{n}": entry[n] for n in RUN_INPUTS})
+    changed = [rel for rel, digest in recorded.items() if sha256(REPO_ROOT / rel) != digest]
+    if changed:
+        raise SystemExit(f"prediction files differ from provenance.json: {', '.join(changed)}")
+    return {
+        "manifest": PROVENANCE_MANIFEST.relative_to(REPO_ROOT).as_posix(),
+        "files_sha256": recorded,
+    }
+
+
+def load_decoder(allow_download: bool = False):
     from huggingface_hub import hf_hub_download
 
-    files = {
-        name: Path(
-            hf_hub_download(
-                CELLGEMMA_MODEL_ID, f"decoders/k562/{name}", revision=CELLGEMMA_REVISION
+    files = {}
+    for name in K562_DECODER_SHA256:
+        try:
+            files[name] = Path(
+                hf_hub_download(
+                    CELLGEMMA_MODEL_ID,
+                    f"decoders/k562/{name}",
+                    revision=CELLGEMMA_REVISION,
+                    local_files_only=not allow_download,
+                )
             )
-        )
-        for name in K562_DECODER_SHA256
-    }
+        except Exception as e:  # missing from the cache, or a failed download
+            how = (
+                "the download failed"
+                if allow_download
+                else "it is not in the local Hugging Face cache; rerun with --allow-download "
+                "to fetch the pinned decoder files (about 0.6 MB)"
+            )
+            raise SystemExit(
+                f"decoders/k562/{name} at revision {CELLGEMMA_REVISION[:12]}: {how} "
+                f"({type(e).__name__})"
+            ) from e
     for name, path in files.items():
         if sha256(path) != K562_DECODER_SHA256[name]:
             raise SystemExit(f"decoders/k562/{name} does not match its pinned sha256")
+
+    import safetensors.torch
+    import torch.nn as nn
 
     class ExpressionDecoder(nn.Module):  # copied from the official notebook (cell 6)
         def __init__(self, input_dim: int, hidden_dims: list[int], max_exp_arg: float = 88.0):
@@ -152,9 +199,27 @@ def decode(decoder, rows: list[list[float]], baselines: list[float]) -> np.ndarr
     return out.numpy().ravel()
 
 
+def same_sign(token: str, value: float) -> bool:
+    """A residual agrees with a token only if it is finite, non-zero and of its sign."""
+    if not np.isfinite(value) or value == 0:
+        return False
+    return (value > 0) == token.startswith("+")
+
+
+def signed_share(values: np.ndarray, want_positive: bool) -> float:
+    """Share of finite, non-zero values with the wanted sign (zero never counts)."""
+    finite = np.isfinite(values)
+    hits = (values > 0) if want_positive else (values < 0)
+    return float((hits & finite).mean())
+
+
 def agreement(order: list[str], values: np.ndarray) -> int:
     """How many decoded residuals have the same sign as their token."""
-    return int(sum((v > 0) == t.startswith("+") for t, v in zip(order, values, strict=True)))
+    return int(sum(same_sign(t, v) for t, v in zip(order, values, strict=True)))
+
+
+def zero_or_nonfinite(values: np.ndarray) -> int:
+    return int((~np.isfinite(values) | (values == 0)).sum())
 
 
 def run_features(toks: list[str], flip: bool) -> tuple[list[str], list[list[float]]]:
@@ -170,10 +235,11 @@ def run_features(toks: list[str], flip: bool) -> tuple[list[str], list[list[floa
     return order, rows
 
 
-def investigate() -> dict:
+def investigate(allow_download: bool = False) -> dict:
     import torch
 
-    decoder = load_decoder()
+    inputs = verified_inputs()
+    decoder = load_decoder(allow_download)
     index, baseline = genes_and_baseline()
     bn = decoder.bn0
     mean = bn.running_mean.tolist()
@@ -202,15 +268,16 @@ def investigate() -> dict:
             "strictly_alternating_signs": all(
                 toks[i][0] != toks[i + 1][0] for i in range(len(toks) - 1)
             ),
-            "reproduces_committed_predicted_expr": bool(
-                np.allclose(baseline + residual, committed, atol=1e-4)
+            "matches_committed_predicted_expr_within_tolerance": bool(
+                np.allclose(baseline + residual, committed, **ALLCLOSE)
             ),
+            "zero_or_nonfinite_residuals": zero_or_nonfinite(notebook),
             "sign_agreement_notebook_encoding": agreement(order, notebook),
             "sign_agreement_is_up_flipped_diagnostic": agreement(order, flipped),
             "flipped_disagreements": [
                 {"token": t, "baseline": r4(b), "residual": r4(v)}
                 for t, b, v in zip(order, bases, flipped, strict=True)
-                if (v > 0) != t.startswith("+")
+                if not same_sign(t, v)
             ],
             "feature_z_scores": {
                 "n_up": r4((n_up - mean[2]) / sd[2]),
@@ -258,7 +325,7 @@ def investigate() -> dict:
                 rank = float(round(position * (n - 1)))
                 rows = [[flag, rank, float(n_up), float(n_down)] + TASK_ONE_HOT] * len(greedy_bases)
                 out = decode(decoder, rows, greedy_bases)
-                point[key] = r4(((out > 0) == want_positive).mean())
+                point[key] = r4(signed_share(out, want_positive))
             entry["positions"].append(point)
         profile.append(entry)
 
@@ -267,6 +334,8 @@ def investigate() -> dict:
         "revision": CELLGEMMA_REVISION,
         "decoder_files_sha256": K562_DECODER_SHA256,
         "environment": {"torch": torch.__version__, "numpy": np.__version__},
+        "prediction_inputs": inputs,
+        "reproduction_tolerance": {"function": "numpy.allclose", **ALLCLOSE},
         "training_feature_statistics": training,
         "training_up_share": {
             "batchnorm_is_up_mean": r4(mean[0]),
@@ -275,17 +344,18 @@ def investigate() -> dict:
         "runs": runs,
         "counterfactual_list_lengths": {
             "note": (
-                "Each run's own genes, ranks and baselines; only n_up and n_down changed "
-                f"(n_up = {SWEEP_UP_SHARE} of the total, the training share). Synthetic "
-                "decoder inputs, not predictions."
+                "Each run's own genes, ranks and baselines; only n_up and n_down changed, "
+                f"together (n_up = {SWEEP_UP_SHARE} of the total, the share implied by the "
+                "stored means), so total length and +/- composition are not separated. "
+                "Synthetic decoder inputs, not predictions."
             ),
             "runs": counterfactual,
         },
         "whole_list_profile": {
             "note": (
                 "Share of the greedy run's 25 baseline values for which the decoded "
-                "residual has the flag's sign, at a rank the given fraction of the way "
-                "down a list of training-range length. Synthetic decoder inputs."
+                "residual is finite, non-zero and has the flag's sign, at a rank the given "
+                "fraction of the way down a long synthetic list. Synthetic decoder inputs."
             ),
             "results": profile,
         },
@@ -296,8 +366,13 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--check", action="store_true", help="compare with the results file")
     p.add_argument("--out", type=Path, default=RESULTS)
+    p.add_argument(
+        "--allow-download",
+        action="store_true",
+        help="download the pinned decoder files if they are not cached (default: cache only)",
+    )
     args = p.parse_args(argv)
-    results = investigate()
+    results = investigate(args.allow_download)
     text = json.dumps(results, indent=2) + "\n"
     if args.check:
         same = args.out.exists() and json.loads(args.out.read_text(encoding="utf-8")) == results
@@ -307,7 +382,8 @@ def main(argv: list[str] | None = None) -> int:
     args.out.write_text(text, encoding="utf-8")
     for run, r in results["runs"].items():
         print(
-            f"{run}: reproduces={r['reproduces_committed_predicted_expr']} "
+            f"{run}: matches within tolerance="
+            f"{r['matches_committed_predicted_expr_within_tolerance']} "
             f"notebook {r['sign_agreement_notebook_encoding']}/{r['tokens']} "
             f"flipped {r['sign_agreement_is_up_flipped_diagnostic']}/{r['tokens']} "
             f"mean-shift implied {len(r['mean_shift_check']['implied_vs_control'])}/{r['tokens']}"

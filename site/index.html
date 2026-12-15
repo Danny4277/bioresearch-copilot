@@ -338,8 +338,9 @@ streamlit run app/streamlit_app.py</code></pre>
       <li><strong>Token directions are residuals</strong> against a dataset-wide mean-shift
         baseline, not changes versus the untreated control.</li>
       <li><strong>Decoded expression values are experimental.</strong> All 25 decoded residuals
-        disagree in sign with their tokens, most likely because the decoder was trained on far
-        longer lists than this 25-gene prediction (unconfirmed). They are not given to the
+        disagree in sign with their tokens, most likely because this 25-gene prediction is far
+        shorter than the average list lengths in the decoder's training statistics
+        (unconfirmed). They are not given to the
         model.</li>
       <li><strong>A verified quotation is not a verified conclusion.</strong> Verification
         shows that the words appear in that abstract. It does not show that the paper supports

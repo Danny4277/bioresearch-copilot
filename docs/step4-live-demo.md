@@ -81,8 +81,8 @@ export. The consolidated list is [`docs/limitations.md`](limitations.md):
   direction-encoding issue; see
   [`docs/decoder-direction-caveat.md`](decoder-direction-caveat.md).
   *(Update 2026-12-14, v0.1.3: now most likely an artefact of decoding a truncated
-  25-gene list outside the decoder's typical training range, not a direction-encoding
-  issue; unconfirmed.)*
+  25-gene list far shorter than the average list lengths in the decoder's stored
+  training statistics, not a direction-encoding issue; unconfirmed.)*
 - **CRISPRi is a knockdown, not a knockout**, so knockout and overexpression
   results transfer only partly. The supporting differentiation evidence (E3) is
   in fact an overexpression study.

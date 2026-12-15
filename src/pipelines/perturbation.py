@@ -28,8 +28,9 @@ DEMO_RUN_DIR = GPU_REFERENCE / "greedy"
 
 #: The CellGemma model and revision the committed runs and their decoder belong to (the
 #: notebook's attribution table). The k562 decoder files at this revision reproduce the
-#: committed ``predicted_expr.npy`` exactly; their sha256 are pinned so a change upstream
-#: is detected rather than silently used (scripts/investigate_decoder.py).
+#: committed ``predicted_expr.npy`` within tolerance (np.allclose); their sha256 are
+#: pinned so a change upstream is detected rather than silently used
+#: (scripts/investigate_decoder.py).
 CELLGEMMA_MODEL_ID = "google/cellgemma-e4b"
 CELLGEMMA_REVISION = "6212145e0131d3744171739ea5232afc6aaa7c76"
 K562_DECODER_SHA256 = {
@@ -64,21 +65,31 @@ MYC_K562_CONTEXT = ExperimentContext(
 )
 
 RUN_FILES = ("generated_text.txt", "predicted_lfc.npy", "run_info.json")
+#: Files ``load_prediction`` reads: each must have a checksum in the provenance manifest,
+#: and match it, before ``context_for_run`` accepts a run.
+REQUIRED_RUN_CHECKSUMS = (
+    "generated_text.txt",
+    "predicted_expr.npy",
+    "predicted_lfc.npy",
+    "run_info.json",
+)
+SHARED_PREDICTION_FILES = ("genes.npy", "k562_baseline.npy")
 
 # The decoded values come from the official notebook's ExpressionDecoder, reproduced
-# exactly on CPU. They are experimental: see docs/decoder-direction-caveat.md.
+# on CPU within numerical tolerance. They are experimental: see docs/decoder-direction-caveat.md.
 DECODER_CAVEAT = (
     "Decoded expression values are experimental and are not used in the report. "
-    "CellGemma's output here is a 25-gene list (the generation budget was 50 tokens), while "
-    "the k562 decoder's own input statistics show it was mostly trained on lists of hundreds "
-    "to thousands of genes. On this short list every decoded residual has the opposite sign "
-    "to its token; when only the list lengths are raised to 200 genes or more, the same 25 "
-    "genes decode with their tokens' signs. The likeliest explanation is decoding outside "
-    "the decoder's typical training range, not a direction-encoding error; this is "
-    "unconfirmed until a full-length prediction is decoded, and matching signs would not "
-    "make the decoded magnitudes reliable. Decoded LFC values (change vs the untreated "
-    "control) also include the dataset-wide mean shift. Reports use the signed tokens and "
-    "their order only; decoded values were not given to the LLM."
+    "CellGemma's output here is a 25-gene list (the generation budget was 50 tokens), far "
+    "shorter than the average list lengths in the k562 decoder's stored training-feature "
+    "statistics (about 1,000 up and 600 down genes). On this short list every decoded "
+    "residual has the opposite sign to its token; when both list-length inputs are raised "
+    "together to synthetic lengths of 200 genes or more, the same 25 genes decode with "
+    "their tokens' signs, though agreement deteriorates toward the bottom of such long "
+    "synthetic lists. The likeliest explanation is the short list, not a direction-encoding "
+    "error; this is unconfirmed until a full-length prediction is decoded, and matching "
+    "signs would not make the decoded magnitudes reliable. Decoded LFC values (change vs "
+    "the untreated control) also include the dataset-wide mean shift. Reports use the "
+    "signed tokens and their order only; decoded values were not given to the LLM."
 )
 
 
@@ -159,7 +170,8 @@ def context_for_run(run_dir: str | Path) -> ExperimentContext:
 
     Fail closed: a folder is accepted only if the provenance manifest lists it, allows
     reports from it, states the same cell line, cell, perturbation and target as the
-    context returned, and its files still have their recorded sha256. Anything else
+    context returned, records a sha256 for every file the report reads, and those run
+    files and the shared ``genes.npy`` and ``k562_baseline.npy`` still match it. Anything else
     (another folder, an edited file, a drug run) would otherwise be labelled MYC/K562.
     """
     try:
@@ -191,15 +203,27 @@ def context_for_run(run_dir: str | Path) -> ExperimentContext:
     if wrong:
         raise PredictionContextError(f"{rel} has a different context: {wrong}")
     run = REPO_ROOT / rel
-    changed = [
-        name
-        for name, digest in entry.get("files_sha256", {}).items()
-        if not (run / name).is_file() or _sha256(run / name) != digest
-    ]
-    if changed or not entry.get("files_sha256"):
+    recorded = entry.get("files_sha256") or {}
+    missing = [name for name in REQUIRED_RUN_CHECKSUMS if name not in recorded]
+    if missing:
         raise PredictionContextError(
-            f"{rel}: files missing or changed since the manifest was written: "
-            f"{', '.join(changed) or 'no files recorded'}"
+            f"{rel}: the manifest records no checksum for {', '.join(missing)}"
+        )
+    shared = manifest.get("shared_files") or {}
+    checks = {run / name: digest for name, digest in recorded.items()}
+    for name in SHARED_PREDICTION_FILES:
+        digest = (shared.get(name) or {}).get("sha256")
+        if not digest:
+            raise PredictionContextError(f"the manifest records no checksum for {name}")
+        checks[run.parent / name] = digest
+    changed = [
+        path.relative_to(REPO_ROOT).as_posix()
+        for path, digest in checks.items()
+        if not path.is_file() or _sha256(path) != digest
+    ]
+    if changed:
+        raise PredictionContextError(
+            f"{rel}: files missing or changed since the manifest was written: {', '.join(changed)}"
         )
     return MYC_K562_CONTEXT
 

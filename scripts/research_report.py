@@ -52,7 +52,10 @@ def main(argv: list[str] | None = None) -> int:
         "--run-dir",
         type=Path,
         default=DEMO_RUN_DIR,
-        help="prediction folder; must be a run listed in benchmarks/gpu_reference/provenance.json",
+        help=(
+            "prediction folder (default: the greedy reference run); must be a run that "
+            "benchmarks/gpu_reference/provenance.json allows for reports"
+        ),
     )
     p.add_argument(
         "--index", type=Path, help="index folder (default: $BIOCOPILOT_INDEX, else data/index)"

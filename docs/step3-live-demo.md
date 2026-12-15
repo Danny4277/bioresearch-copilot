@@ -17,8 +17,8 @@ literature index stay local in git-ignored `data/`.
 > `research-report-v2` on leave decoded values out of the prompt and state the caveat.
 
 > **Update (2026-12-14, v0.1.3).** The decoder's sign disagreement is now most likely
-> explained by decoding a truncated 25-gene list outside the decoder's typical training
-> range, not by a direction-encoding issue; this is unconfirmed. See
+> explained by decoding a truncated 25-gene list, far shorter than the average list
+> lengths in the decoder's stored training statistics, not by a direction-encoding issue; this is unconfirmed. See
 > [decoder-direction-caveat.md](decoder-direction-caveat.md). The text above is kept as
 > written at the time.
 
