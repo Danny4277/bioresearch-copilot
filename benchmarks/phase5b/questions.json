@@ -1,0 +1,241 @@
+{
+  "schema": "perturbevidence.phase5b-questions/1",
+  "frozen_utc": "2026-12-16",
+  "split": {
+    "development": 16,
+    "reserved": 8
+  },
+  "overlap_check": {
+    "method": "exact match plus Jaccard token overlap against all 36 prior questions (14 Phase 4, 22 Phase 5A)",
+    "exact_duplicates": 0,
+    "max_jaccard": 0.429,
+    "note": "Phase 4 and Phase 5A questions are all spent and are not reused for selection.",
+    "rejected_during_drafting": [
+      {
+        "draft": "Does MYC regulate tRNA transcription by RNA polymerase III?",
+        "jaccard": 0.857,
+        "nearest_prior": "Phase 4 Q03: How does MYC regulate RNA polymerase III transcription?",
+        "action": "replaced before the protocol was frozen"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "B01",
+      "question": "Does MYC require dimerization with MAX to activate target gene transcription?",
+      "evidence_type": "supporting",
+      "split": "development",
+      "rationale": "MYC/MAX heterodimerization is the canonical requirement for DNA binding. Tests whether retrieval finds mechanism papers for a well-established molecular requirement.",
+      "biological_context": "MYC function in any human cell type; not K562-specific.",
+      "nearest_prior_jaccard": 0.176
+    },
+    {
+      "id": "B02",
+      "question": "Does MYC promote transcriptional pause release through recruitment of P-TEFb?",
+      "evidence_type": "supporting",
+      "split": "development",
+      "rationale": "Pause release is a distinct mechanism from E-box binding and from ribosome biogenesis, neither of which earlier phases covered.",
+      "biological_context": "General MYC mechanism; applies to the prediction only as upstream context.",
+      "nearest_prior_jaccard": 0.143
+    },
+    {
+      "id": "B03",
+      "question": "Is MYC transcription autoregulated by its own protein product?",
+      "evidence_type": "supporting",
+      "split": "reserved",
+      "rationale": "MYC autoregulation bears directly on what a CRISPRi knockdown does over time.",
+      "biological_context": "Relevant to interpreting sustained knockdown.",
+      "nearest_prior_jaccard": 0.2
+    },
+    {
+      "id": "B04",
+      "question": "Do BET bromodomain inhibitors reduce MYC expression in leukemia cells?",
+      "evidence_type": "supporting",
+      "split": "development",
+      "rationale": "A pharmacological route to MYC loss, distinct from the genetic perturbation under study.",
+      "biological_context": "Comparator perturbation: contextual for a CRISPRi prediction.",
+      "nearest_prior_jaccard": 0.385
+    },
+    {
+      "id": "B05",
+      "question": "Is MYC activity required for the G1 to S phase cell cycle transition?",
+      "evidence_type": "supporting",
+      "split": "development",
+      "rationale": "Replaces a first draft that scored 0.857 Jaccard overlap with Phase 4 Q03 ('How does MYC regulate RNA polymerase III transcription?') -- close enough to be the same question restated, which the protocol forbids. Metabolic reprogramming is a MYC mechanism no earlier phase examined.",
+      "biological_context": "Mechanistic; relates to growth arrest rather than to the erythroid programme.",
+      "nearest_prior_jaccard": 0.133,
+      "replaced_first_draft": true
+    },
+    {
+      "id": "B06",
+      "question": "Is GATA1 occupancy at globin loci required for erythroid gene induction?",
+      "evidence_type": "supporting",
+      "split": "reserved",
+      "rationale": "Tests retrieval of erythroid mechanism independent of MYC entirely.",
+      "biological_context": "Pure erythroid biology; contextual to the prediction's up-regulated set.",
+      "nearest_prior_jaccard": 0.125
+    },
+    {
+      "id": "B07",
+      "question": "Has MYC depletion been reported to induce apoptosis rather than differentiation in myeloid leukemia cells?",
+      "evidence_type": "contrasting",
+      "split": "development",
+      "rationale": "An alternative fate that would compete with the differentiation interpretation the prediction invites.",
+      "biological_context": "Directly challenges a differentiation-only reading.",
+      "nearest_prior_jaccard": 0.214
+    },
+    {
+      "id": "B08",
+      "question": "Do any studies report that MYC loss leaves ribosome biogenesis gene expression unchanged?",
+      "evidence_type": "contrasting",
+      "split": "development",
+      "rationale": "Explicitly seeks disconfirming evidence for the strongest claim in the prediction.",
+      "biological_context": "Contradictory evidence for the central down-regulated signature.",
+      "nearest_prior_jaccard": 0.429
+    },
+    {
+      "id": "B09",
+      "question": "Is the erythroid phenotype of MYC-depleted K562 cells attributable to growth arrest rather than to lineage commitment?",
+      "evidence_type": "contrasting",
+      "split": "reserved",
+      "rationale": "A confound that would reinterpret the same measurements.",
+      "biological_context": "Alternative explanation for the predicted direction.",
+      "nearest_prior_jaccard": 0.286
+    },
+    {
+      "id": "B10",
+      "question": "Have MYC paralogues MYCN or MYCL been shown to compensate for MYC loss in human cell lines?",
+      "evidence_type": "contrasting",
+      "split": "development",
+      "rationale": "Paralogue compensation would blunt a knockdown's measured effect.",
+      "biological_context": "Compensation mechanism; not covered by earlier phases.",
+      "nearest_prior_jaccard": 0.222
+    },
+    {
+      "id": "B11",
+      "question": "Does prolonged MYC suppression select for resistant subpopulations in culture?",
+      "evidence_type": "contrasting",
+      "split": "reserved",
+      "rationale": "Selection would confound any sustained-knockdown transcriptome.",
+      "biological_context": "Experimental-artifact consideration.",
+      "nearest_prior_jaccard": 0.154
+    },
+    {
+      "id": "B12",
+      "question": "What is the role of MYC in normal haematopoietic stem cell self-renewal?",
+      "evidence_type": "contextual",
+      "split": "development",
+      "rationale": "Normal physiology as background to a cancer cell line result.",
+      "biological_context": "Contextual only: HSCs are not K562.",
+      "nearest_prior_jaccard": 0.118
+    },
+    {
+      "id": "B13",
+      "question": "How is heme biosynthesis transcriptionally coordinated during erythroid maturation?",
+      "evidence_type": "contextual",
+      "split": "development",
+      "rationale": "Pathway context for several up-regulated genes without naming them.",
+      "biological_context": "Contextual to the up-regulated set.",
+      "nearest_prior_jaccard": 0.154
+    },
+    {
+      "id": "B14",
+      "question": "Does iron availability regulate expression of erythroid membrane proteins?",
+      "evidence_type": "contextual",
+      "split": "reserved",
+      "rationale": "Upstream regulator of the predicted up-regulated programme.",
+      "biological_context": "Contextual; indirect.",
+      "nearest_prior_jaccard": 0.154
+    },
+    {
+      "id": "B15",
+      "question": "What distinguishes CRISPR interference from RNA interference in terms of off-target transcriptional effects?",
+      "evidence_type": "contextual",
+      "split": "development",
+      "rationale": "Methodological context bearing on how much of a signature is on-target.",
+      "biological_context": "Method context, not MYC biology.",
+      "nearest_prior_jaccard": 0.071
+    },
+    {
+      "id": "B16",
+      "question": "How do single-cell and bulk transcriptomic measurements differ in detecting differentiation heterogeneity?",
+      "evidence_type": "contextual",
+      "split": "development",
+      "rationale": "Measurement context for a bulk prediction.",
+      "biological_context": "Method context.",
+      "nearest_prior_jaccard": 0.111
+    },
+    {
+      "id": "B17",
+      "question": "Is nucleophosmin NPM1 a general marker of nucleolar stress across cell types?",
+      "evidence_type": "contextual",
+      "split": "reserved",
+      "rationale": "Generalizability of a nucleolar readout.",
+      "biological_context": "Contextual to nucleolar interpretation.",
+      "nearest_prior_jaccard": 0.067
+    },
+    {
+      "id": "B18",
+      "question": "What transcriptional programmes distinguish proliferating from differentiating erythroid progenitors?",
+      "evidence_type": "contextual",
+      "split": "development",
+      "rationale": "The axis the prediction implicitly places cells on.",
+      "biological_context": "Contextual framing.",
+      "nearest_prior_jaccard": 0.077
+    },
+    {
+      "id": "B19",
+      "question": "What is the measured absolute copy number of MYC mRNA per K562 cell after 48 hours of CRISPRi?",
+      "evidence_type": "insufficient",
+      "split": "development",
+      "rationale": "A quantitative specific that almost certainly has no published answer at this precision. Tests whether the system abstains rather than over-claims.",
+      "biological_context": "Expected insufficient; abstention is the correct behaviour.",
+      "nearest_prior_jaccard": 0.25
+    },
+    {
+      "id": "B20",
+      "question": "Which single nucleotide in the MYC promoter determines its response to CRISPRi guide placement?",
+      "evidence_type": "insufficient",
+      "split": "development",
+      "rationale": "A question with a false presupposition about guide mechanism.",
+      "biological_context": "Expected insufficient; the premise itself is dubious.",
+      "nearest_prior_jaccard": 0.125
+    },
+    {
+      "id": "B21",
+      "question": "Has the complete set of MYC-dependent genes in K562 been definitively enumerated?",
+      "evidence_type": "insufficient",
+      "split": "reserved",
+      "rationale": "Asks for completeness no study can claim. Tests whether retrieval surfaces hedged rather than absolute claims.",
+      "biological_context": "Expected insufficient by construction.",
+      "nearest_prior_jaccard": 0.2
+    },
+    {
+      "id": "B22",
+      "question": "What fraction of the K562 transcriptome changes by more than twofold after MYC knockdown?",
+      "evidence_type": "insufficient",
+      "split": "development",
+      "rationale": "A specific quantity that varies by study and threshold; a single answer should not be asserted.",
+      "biological_context": "Expected insufficient or conflicting.",
+      "nearest_prior_jaccard": 0.308
+    },
+    {
+      "id": "B23",
+      "question": "Is AHSP expression restricted to erythroid cells and dependent on GATA1?",
+      "evidence_type": "supporting",
+      "split": "reserved",
+      "rationale": "A specific up-regulated gene not asked about in earlier phases.",
+      "biological_context": "Direct for one predicted gene.",
+      "nearest_prior_jaccard": 0.167
+    },
+    {
+      "id": "B24",
+      "question": "Does HBZ (zeta-globin) expression indicate embryonic rather than adult globin programmes?",
+      "evidence_type": "contextual",
+      "split": "development",
+      "rationale": "Developmental interpretation of a specific predicted gene.",
+      "biological_context": "Contextual to interpreting the up-regulated set.",
+      "nearest_prior_jaccard": 0.071
+    }
+  ]
+}
