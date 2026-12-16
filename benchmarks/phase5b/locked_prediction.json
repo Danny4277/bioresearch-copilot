@@ -1,0 +1,19 @@
+{
+  "schema": "perturbevidence.phase5b-locked-prediction/1",
+  "locked_utc": "2026-12-16",
+  "written_before": "the reserved split was examined. Committed before reading it.",
+  "no_candidate_is_selected": {
+    "why": "The pre-registered selection rule cannot be applied honestly, because the two graders do not merely disagree about magnitudes -- each one perfectly favours the ranker that shares its similarity function. The lexical grader ranks BM25 first (0.8383); the semantic grader ranks it LAST (0.6752, +4 ranks). The semantic grader ranks question_only first at exactly 1.0, which is tautological: it scores documents by embedding similarity to the question, and question_only ranks documents by embedding similarity to the question. They are the same function. BM25's lexical score is circular in precisely the same way.",
+    "consequence": "With automated proxy judgments, the grader chooses the winner. No selection among question_only, question_context and rrf_hybrid is defensible on this evidence, and none is made. This is the result, not an obstacle to it."
+  },
+  "what_survives_both_graders": "released_full ranks last under the lexical grader (5th of 5) and 4th of 5 under the semantic grader, and question_context beats it under both. That the released strategy's six ranking texts are not an advantage is the one ordering claim that does not depend on which grader is used, and it agrees with Phase 5A.",
+  "prediction_for_the_reserved_split": {
+    "stated_before_reading": true,
+    "p1": "Experiment A: all four per_text configurations will again score identically at k=12.",
+    "p2": "Experiment B: released_full will again be last or next-to-last under the lexical grader.",
+    "p3": "Experiment B: BM25 will again lead under the lexical grader and fall under the semantic one.",
+    "p4": "question_only will again score at or near 1.0 under the semantic grader, tautologically.",
+    "how_to_read_a_miss": "A failed prediction here is informative and will be reported as a miss, not explained away. These are stated so they can fail."
+  },
+  "production_default": "Unchanged, and no change is proposed. The authorization forbids moving it on provisional automated labels, and this phase demonstrates concretely why that rule is right."
+}
