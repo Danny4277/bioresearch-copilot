@@ -37,6 +37,15 @@ from typing import Any
 #: Spent, as far as the budget is concerned. "unresolved" is here on purpose.
 SPENT_STATES = ("ok", "error", "unresolved")
 
+#: The only event types a ledger may contain. Anything else fails closed: an unrecognised
+#: event previously set an attempt's state to its own name, which put the attempt outside
+#: SPENT_STATES and silently uncharged a request that had already been made.
+LEDGER_EVENTS = ("reserved", "ok", "error")
+
+#: A reservation is the charge. It may be resolved once, to ok or to error, and to nothing
+#: else; an unresolved reservation stays charged.
+RESOLUTION_EVENTS = ("ok", "error")
+
 LEDGER_NAME = "ledger.jsonl"
 STATE_NAME = "campaign.json"
 LOCK_NAME = "campaign.lock"
@@ -238,28 +247,51 @@ class Campaign:
                 f"campaign {self.campaign_id} has an unreadable ledger ({exc}); refusing to "
                 "spend against an unknown total"
             ) from None
-        seen: set[str] = set()
+        # The state machine, enforced explicitly: an attempt is reserved exactly once and
+        # resolved at most once, to a known outcome. Every other sequence fails closed.
+        state: dict[str, str] = {}
         for event in events:
             if "event" not in event or "attempt_id" not in event:
                 raise CampaignError(
                     f"campaign {self.campaign_id} has a malformed ledger entry: {event!r}"
+                )
+            kind = event["event"]
+            attempt_id = event["attempt_id"]
+            if not isinstance(kind, str) or not isinstance(attempt_id, str) or not attempt_id:
+                raise CampaignError(
+                    f"campaign {self.campaign_id} has a malformed ledger entry: {event!r}"
+                )
+            if kind not in LEDGER_EVENTS:
+                raise CampaignError(
+                    f"campaign {self.campaign_id} has an unknown ledger event {kind!r} for "
+                    f"{attempt_id!r}. Allowed events are {list(LEDGER_EVENTS)}; an "
+                    f"unrecognised event could leave a charged request uncounted."
                 )
             if event.get("campaign_id") not in (None, self.campaign_id):
                 raise CampaignError(
                     f"campaign {self.campaign_id} has a ledger entry belonging to "
                     f"{event['campaign_id']!r}; the ledger has been mixed between campaigns"
                 )
-            if event["event"] == "reserved":
-                if event["attempt_id"] in seen:
+            current = state.get(attempt_id)
+            if kind == "reserved":
+                if current is not None:
                     raise CampaignError(
-                        f"campaign {self.campaign_id} reserves {event['attempt_id']!r} twice"
+                        f"campaign {self.campaign_id} reserves {attempt_id!r} twice"
                     )
-                seen.add(event["attempt_id"])
-            elif event["attempt_id"] not in seen:
-                raise CampaignError(
-                    f"campaign {self.campaign_id} resolves {event['attempt_id']!r}, which was "
-                    "never reserved; the ledger is inconsistent"
-                )
+                state[attempt_id] = "unresolved"
+            else:
+                if current is None:
+                    raise CampaignError(
+                        f"campaign {self.campaign_id} resolves {attempt_id!r}, which was "
+                        "never reserved; the ledger is inconsistent"
+                    )
+                if current != "unresolved":
+                    raise CampaignError(
+                        f"campaign {self.campaign_id} resolves {attempt_id!r} a second time "
+                        f"({current!r} then {kind!r}); an attempt is resolved once, and a "
+                        f"repeat resolution would misstate what was spent"
+                    )
+                state[attempt_id] = kind
         if self.spent() > self.cap:
             raise CampaignError(
                 f"campaign {self.campaign_id} has {self.spent()} charged attempts against a "
@@ -334,10 +366,20 @@ class Campaign:
         ]
 
     def attempts(self) -> dict[str, dict]:
-        """Attempt id -> its current record, replaying the ledger in order."""
+        """Attempt id -> its current record, replaying the ledger in order.
+
+        Only the known vocabulary is replayed, and an attempt's state can only ever be one
+        of ``SPENT_STATES``, so no ledger content can make a reserved request uncharged.
+        """
         attempts: dict[str, dict] = {}
         for event in self.events():
             attempt_id = event["attempt_id"]
+            if event["event"] not in LEDGER_EVENTS:
+                raise CampaignError(
+                    f"campaign {self.campaign_id} has an unknown ledger event "
+                    f"{event['event']!r} for {attempt_id!r}; refusing to compute a budget "
+                    f"from a vocabulary this code does not understand"
+                )
             if event["event"] == "reserved":
                 attempts[attempt_id] = {
                     "attempt_id": attempt_id,
@@ -353,8 +395,22 @@ class Campaign:
         return attempts
 
     def spent(self) -> int:
-        """Requests already charged, including attempts whose outcome is unknown."""
-        return sum(1 for a in self.attempts().values() if a["state"] in SPENT_STATES)
+        """Requests already charged, including attempts whose outcome is unknown.
+
+        Counted from reservations, not from outcomes. A reservation is written before the
+        provider is called and is the charge itself, so once it exists nothing downstream
+        can reduce the total -- which is the one direction this accounting must never fail
+        in. ``attempts`` additionally guarantees every state is in ``SPENT_STATES``.
+        """
+        attempts = self.attempts()
+        charged = sum(1 for a in attempts.values() if a["state"] in SPENT_STATES)
+        if charged != len(attempts):
+            raise CampaignError(
+                f"campaign {self.campaign_id}: {len(attempts) - charged} reserved "
+                f"attempt(s) are in no charged state; refusing to undercount a request "
+                f"that was already made"
+            )
+        return charged
 
     def remaining(self) -> int:
         return max(0, self.cap - self.spent())
@@ -415,8 +471,21 @@ class Campaign:
     ) -> None:
         """Record what became of a reserved attempt. ``outcome`` is ``ok`` or ``error``."""
         self.require_lock("resolve an attempt")
-        if outcome not in ("ok", "error"):
-            raise ValueError(f"outcome must be 'ok' or 'error', not {outcome!r}")
+        if outcome not in RESOLUTION_EVENTS:
+            raise ValueError(f"outcome must be one of {list(RESOLUTION_EVENTS)}, not {outcome!r}")
+        existing = self.attempts().get(attempt_id)
+        if existing is None:
+            raise CampaignError(
+                f"cannot resolve {attempt_id!r}: it was never reserved in campaign "
+                f"{self.campaign_id}"
+            )
+        if existing["state"] != "unresolved":
+            raise CampaignError(
+                f"cannot resolve {attempt_id!r} again: it is already {existing['state']!r}. "
+                "An attempt is resolved once; resolving twice would misstate what was spent."
+            )
+        if failure is not None:
+            failure = sanitize_text(failure, limit=400)
         _append_atomic(
             self.ledger_path,
             {
@@ -486,15 +555,56 @@ _SECRET_RE = re.compile(
 #: A long opaque run of characters is redacted too, since a key need not match a known shape.
 _OPAQUE_RE = re.compile(r"\b[0-9A-Za-z_\-]{32,}\b")
 
+#: Hex digest lengths that must survive sanitization. These artifacts exist to record
+#: reproducibility -- prompt hashes, corpus manifest hashes, commit ids -- and redacting
+#: them would destroy the evidence the files are for. A pure-hex run of exactly a digest
+#: length is treated as a digest; anything else long and opaque is still redacted.
+_DIGEST_LENGTHS = frozenset({32, 40, 56, 64, 96, 128})
+_HEX_RE = re.compile(r"\A[0-9a-f]+\Z", re.IGNORECASE)
+
+
+def _is_digest(text: str) -> bool:
+    return len(text) in _DIGEST_LENGTHS and bool(_HEX_RE.match(text))
+
+
+def _redact_opaque(match: re.Match[str]) -> str:
+    token = match.group(0)
+    return token if _is_digest(token) else "[redacted]"
+
+
+def sanitize_text(text: str, *, limit: int | None = None) -> str:
+    """Redact anything credential-shaped from a string bound for a persisted artifact.
+
+    Applied at every persistence boundary rather than only where a failure is first seen:
+    a provider error travels through run summaries, report artifacts and diagnostic output
+    as well as the ledger, and sanitizing only the first of those is what left a key able to
+    reach a committed file.
+    """
+    text = _SECRET_RE.sub("[redacted]", text)
+    text = _OPAQUE_RE.sub(_redact_opaque, text)
+    if limit is not None and len(text) > limit:
+        text = text[:limit] + "...[truncated]"
+    return text
+
+
+def sanitize_tree(value):
+    """Sanitize every string in a nested structure, in place of trusting each writer.
+
+    Used as a final pass over an artifact immediately before it is serialized, so a new
+    field added later is covered without anyone remembering to sanitize it.
+    """
+    if isinstance(value, str):
+        return sanitize_text(value)
+    if isinstance(value, dict):
+        return {k: sanitize_tree(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [sanitize_tree(v) for v in value]
+    return value
+
 
 def sanitize_failure(exc: BaseException, *, limit: int = 400) -> str:
     """A failure description safe to persist: type, message, no credentials."""
-    text = f"{type(exc).__name__}: {exc}"
-    text = _SECRET_RE.sub("[redacted]", text)
-    text = _OPAQUE_RE.sub("[redacted]", text)
-    if len(text) > limit:
-        text = text[:limit] + "...[truncated]"
-    return text
+    return sanitize_text(f"{type(exc).__name__}: {exc}", limit=limit)
 
 
 class LedgeredProvider:

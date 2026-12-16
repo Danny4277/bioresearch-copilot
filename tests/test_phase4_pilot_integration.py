@@ -486,3 +486,194 @@ def test_live_mode_refuses_a_mock_campaign(harness):
     )
     with pytest.raises(campaign_mod.CampaignError, match="created for 'mock' mode"):
         harness.run("--live", "--campaign", str(root))
+
+
+# --------------------------------------------- Phase 5B: credentials at every boundary
+
+
+SYNTHETIC_KEY = "AIzaSyB7fakeKEYforTESTINGonly1234567"
+SYNTHETIC_TOKEN = "ya29.a0ARfakeTOKENforTESTINGonly987654"
+
+
+def test_no_synthetic_credential_reaches_any_generated_artifact(harness, monkeypatch):
+    """The defect this closes: sanitization covered the ledger, so a key in a provider
+    error still reached the run record and the terminal. Every artifact the pilot writes is
+    checked here, not just the one that was fixed first."""
+
+    class Leaky:
+        name = "leaky"
+        model_id = "gemini-3.8-flash"
+
+        def generate_json(self, **kwargs):  # noqa: ARG002
+            raise RuntimeError(
+                f"upstream rejected request: api_key={SYNTHETIC_KEY} "
+                f"authorization=Bearer {SYNTHETIC_TOKEN}"
+            )
+
+    monkeypatch.setattr(pilot, "MockLLMProvider", lambda **kwargs: Leaky())  # noqa: ARG005
+    assert harness.run() == 1
+
+    written = list(harness.live.rglob("*.json")) + list(harness.live.rglob("*.jsonl"))
+    assert written, "the pilot wrote no artifacts to check"
+    for path in written:
+        text = path.read_text(encoding="utf-8")
+        assert SYNTHETIC_KEY not in text, f"the API key reached {path}"
+        assert SYNTHETIC_TOKEN not in text, f"the token reached {path}"
+    # And the redaction really did happen, rather than the message vanishing silently.
+    ledger = (harness.campaign_dir() / "ledger.jsonl").read_text(encoding="utf-8")
+    assert "[redacted]" in ledger
+
+
+def test_the_printed_diagnostic_is_sanitized_too(harness, monkeypatch, capsys):
+    """A terminal or CI log is a persistence boundary as much as a file is."""
+
+    class Leaky:
+        name = "leaky"
+        model_id = "gemini-3.8-flash"
+
+        def generate_json(self, **kwargs):  # noqa: ARG002
+            raise RuntimeError(f"bad credential {SYNTHETIC_KEY}")
+
+    monkeypatch.setattr(pilot, "MockLLMProvider", lambda **kwargs: Leaky())  # noqa: ARG005
+    harness.run()
+    out = capsys.readouterr().out
+    assert SYNTHETIC_KEY not in out
+    assert "[redacted]" in out
+
+
+def test_the_whole_artifact_pass_covers_a_field_no_writer_sanitized(harness):
+    """Defence in depth: a field added later, by a writer that forgot, is still covered."""
+    from phase4_campaign import sanitize_tree
+
+    polluted = {
+        "a": {"b": [f"key={SYNTHETIC_KEY}", {"c": f"Bearer {SYNTHETIC_TOKEN}"}]},
+        "n": 1,
+        "ok": None,
+    }
+    cleaned = json.dumps(sanitize_tree(polluted))
+    assert SYNTHETIC_KEY not in cleaned and SYNTHETIC_TOKEN not in cleaned
+    assert cleaned.count("[redacted]") >= 2
+    # Non-strings survive untouched.
+    assert sanitize_tree(polluted)["n"] == 1
+    assert sanitize_tree(polluted)["ok"] is None
+
+
+# --------------------------------------------- Phase 5B: ledger vocabulary & transitions
+
+
+def _append(campaign_dir: Path, event: dict) -> None:
+    with (campaign_dir / "ledger.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(event) + "\n")
+
+
+def test_a_reserved_request_cannot_become_uncharged(harness):
+    """The defect this closes. An unknown event type used to set an attempt's state to its
+    own name, putting it outside SPENT_STATES and silently uncharging a request that had
+    already been made. The budget must never fall in that direction."""
+    assert harness.run() == 0
+    campaign = campaign_mod.Campaign.open(harness.campaign_dir())
+    before = campaign.spent()
+    assert before == len(PILOT_QUESTIONS)
+    attempt_id = next(iter(campaign.attempts()))
+
+    _append(harness.campaign_dir(), {"event": "cancelled", "attempt_id": attempt_id})
+    with pytest.raises(campaign_mod.CampaignError, match="unknown ledger event"):
+        campaign_mod.Campaign.open(harness.campaign_dir())
+
+
+@pytest.mark.parametrize("bogus", ["cancelled", "refunded", "reset", "OK", "", "reserved2"])
+def test_every_unknown_event_type_fails_closed(harness, bogus):
+    harness.run()
+    campaign = campaign_mod.Campaign.open(harness.campaign_dir())
+    attempt_id = next(iter(campaign.attempts()))
+    _append(harness.campaign_dir(), {"event": bogus, "attempt_id": attempt_id})
+    with pytest.raises(campaign_mod.CampaignError):
+        campaign_mod.Campaign.open(harness.campaign_dir())
+
+
+def test_a_duplicated_resolution_is_rejected(harness):
+    """Resolving twice would misstate what was spent, in either direction."""
+    harness.run()
+    campaign = campaign_mod.Campaign.open(harness.campaign_dir())
+    attempt_id = next(iter(campaign.attempts()))
+    _append(harness.campaign_dir(), {"event": "ok", "attempt_id": attempt_id})
+    with pytest.raises(campaign_mod.CampaignError, match="a second time"):
+        campaign_mod.Campaign.open(harness.campaign_dir())
+
+
+def test_resolve_refuses_a_second_resolution_at_the_api(harness):
+    """Not only on reload: the write path refuses it too."""
+    harness.run()
+    campaign = campaign_mod.Campaign.open(harness.campaign_dir())
+    campaign.acquire_lock()
+    try:
+        attempt_id = next(iter(campaign.attempts()))
+        with pytest.raises(campaign_mod.CampaignError, match="already"):
+            campaign.resolve(attempt_id, outcome="ok", returned_model="m")
+    finally:
+        campaign.release_lock()
+
+
+def test_resolve_refuses_an_attempt_that_was_never_reserved(harness):
+    harness.run()
+    campaign = campaign_mod.Campaign.open(harness.campaign_dir())
+    campaign.acquire_lock()
+    try:
+        with pytest.raises(campaign_mod.CampaignError, match="never reserved"):
+            campaign.resolve("Q06-a9-99", outcome="ok", returned_model="m")
+    finally:
+        campaign.release_lock()
+
+
+def test_a_duplicate_reservation_is_rejected(harness):
+    harness.run()
+    campaign = campaign_mod.Campaign.open(harness.campaign_dir())
+    attempt_id = next(iter(campaign.attempts()))
+    _append(harness.campaign_dir(), {"event": "reserved", "attempt_id": attempt_id})
+    with pytest.raises(campaign_mod.CampaignError, match="twice"):
+        campaign_mod.Campaign.open(harness.campaign_dir())
+
+
+def test_a_malformed_event_is_rejected(harness):
+    harness.run()
+    _append(harness.campaign_dir(), {"event": "ok"})  # no attempt_id
+    with pytest.raises(campaign_mod.CampaignError, match="malformed"):
+        campaign_mod.Campaign.open(harness.campaign_dir())
+
+
+def test_a_non_string_attempt_id_is_rejected(harness):
+    harness.run()
+    _append(harness.campaign_dir(), {"event": "ok", "attempt_id": 42})
+    with pytest.raises(campaign_mod.CampaignError, match="malformed"):
+        campaign_mod.Campaign.open(harness.campaign_dir())
+
+
+def test_the_pilot_refuses_to_run_on_a_tampered_ledger(harness):
+    """End to end: the entry point itself stops, rather than spending against a budget it
+    cannot compute."""
+    harness.run()
+    campaign = campaign_mod.Campaign.open(harness.campaign_dir())
+    attempt_id = next(iter(campaign.attempts()))
+    _append(harness.campaign_dir(), {"event": "cancelled", "attempt_id": attempt_id})
+    with pytest.raises(campaign_mod.CampaignError, match="unknown ledger event"):
+        harness.run()
+
+
+def test_sanitization_preserves_the_reproducibility_digests(harness):
+    """Sanitizing must not destroy what these artifacts exist to record. An over-broad
+    opaque-token rule redacted the prompt hash itself, which this guards against."""
+    from phase4_campaign import sanitize_text
+
+    digest = "7eb77e883156601d9856cc216ad3b8ba69c2f593d6cfb9b1aca79744099d5856"
+    assert sanitize_text(digest) == digest
+    assert sanitize_text("a" * 40) == "a" * 40  # sha1-length hex
+    assert sanitize_text("f" * 32) == "f" * 32  # md5-length hex
+    # Not hex, or not a digest length: still redacted.
+    assert sanitize_text("abcDEF123456789012345678901234567890") == "[redacted]"
+    assert sanitize_text("0123456789abcdef" * 3) == "[redacted]"  # 48 chars: not a digest length
+
+    assert harness.run() == 0
+    record = json.loads((harness.live / "pilot_dry_run.json").read_text(encoding="utf-8"))
+    repro = record["reproducibility"]
+    assert repro["prompt_template_sha256"] == research_pipeline.prompt_template_sha256()
+    assert "[redacted]" not in json.dumps(repro)

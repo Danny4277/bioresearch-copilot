@@ -74,6 +74,9 @@ from phase4_campaign import (  # noqa: E402
     Campaign,
     CampaignError,
     LedgeredProvider,
+    sanitize_failure,
+    sanitize_text,
+    sanitize_tree,
 )
 from phase4_mock_fixture import mock_responder  # noqa: E402
 
@@ -124,12 +127,12 @@ def verify_no_retry_support() -> dict:
     try:
         from google.genai.types import HttpOptions, HttpRetryOptions
     except Exception as exc:  # the SDK is an optional extra
-        return {"supported": False, "reason": f"{type(exc).__name__}: {exc}"}
+        return {"supported": False, "reason": sanitize_failure(exc)}
     try:
         options = HttpOptions(retry_options=HttpRetryOptions(attempts=1))
         attempts = options.retry_options.attempts
     except Exception as exc:
-        return {"supported": False, "reason": f"{type(exc).__name__}: {exc}"}
+        return {"supported": False, "reason": sanitize_failure(exc)}
     if attempts != 1:
         return {"supported": False, "reason": f"attempts came back as {attempts!r}"}
     import google.genai as genai
@@ -425,16 +428,18 @@ def _execute(
                 config=config,
             )
         except BudgetExhausted as exc:
-            run["stopped_early"] = f"budget exhausted: {exc}"
-            print(f"  STOPPED: {exc}")
+            run["stopped_early"] = sanitize_text(f"budget exhausted: {exc}")
+            print(f"  STOPPED: {run['stopped_early']}")
             break
         except CampaignError as exc:
-            run["stopped_early"] = f"campaign: {exc}"
-            print(f"  STOPPED: {exc}")
+            run["stopped_early"] = sanitize_text(f"campaign: {exc}")
+            print(f"  STOPPED: {run['stopped_early']}")
             break
         except Exception as exc:
-            run["stopped_early"] = f"{type(exc).__name__}: {exc}"
-            print(f"  STOPPED: {type(exc).__name__}: {exc}")
+            # Sanitized before it is printed as well as before it is persisted: a
+            # terminal or CI log is a persistence boundary too.
+            run["stopped_early"] = sanitize_failure(exc)
+            print(f"  STOPPED: {run['stopped_early']}")
             break
 
         entry = report_entry(qid, question, report, expected)
@@ -469,15 +474,17 @@ def _execute(
                 item.pop("abstract", None)
             path.write_text(
                 json.dumps(
-                    {
-                        "kind": "phase4c_live_pilot",
-                        "content_policy": (
-                            "Abstracts removed. Kept: titles, authors, journals, identifiers, "
-                            "links, retrieval scores and the short verified excerpts quoted in "
-                            "the report. No credentials."
-                        ),
-                        "report": body,
-                    },
+                    sanitize_tree(
+                        {
+                            "kind": "phase4c_live_pilot",
+                            "content_policy": (
+                                "Abstracts removed. Kept: titles, authors, journals, identifiers, "
+                                "links, retrieval scores and the short verified excerpts quoted in "
+                                "the report. No credentials."
+                            ),
+                            "report": body,
+                        }
+                    ),
                     indent=2,
                 )
                 + "\n",
@@ -578,7 +585,10 @@ def write_run(run: dict, provider: LedgeredProvider, live: bool) -> Path:
     else:
         path = provider.campaign.output_path("pilot_run.json")
         run["output_path"] = str(path)
-    body = json.dumps(run, indent=2) + "\n"
+    # One final pass over the whole artifact, after every writer has had its say. Belt and
+    # braces on purpose: sanitizing at each source is what should work, and this is what
+    # catches the field someone adds next year without thinking about credentials.
+    body = json.dumps(sanitize_tree(run), indent=2) + "\n"
     path.write_text(body, encoding="utf-8")
     if not live:
         # The canonical committed dry-run artifact, kept at its stable path so the
