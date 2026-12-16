@@ -1,0 +1,75 @@
+{
+  "schema": "perturbevidence.phase5b-grader-sensitivity/1",
+  "split": "reserved",
+  "method": "The same pools re-graded by embedding similarity to the question, at matched label proportions per question. The graders differ in which papers they call relevant, not in how many.",
+  "why": "The pre-registered grader is lexical and BM25 is lexical. Any BM25 advantage measured by a keyword rule is suspect until it is shown to survive a grader that does not share its bias.",
+  "comparison": {
+    "experiment_a_candidate_pool": {
+      "per_text_8": {
+        "lexical_ndcg@12": 0.6109,
+        "semantic_ndcg@12": 0.6902,
+        "lexical_rank": 1,
+        "semantic_rank": 1,
+        "rank_movement": 0
+      },
+      "per_text_16": {
+        "lexical_ndcg@12": 0.6109,
+        "semantic_ndcg@12": 0.6902,
+        "lexical_rank": 2,
+        "semantic_rank": 2,
+        "rank_movement": 0
+      },
+      "per_text_32": {
+        "lexical_ndcg@12": 0.6109,
+        "semantic_ndcg@12": 0.6902,
+        "lexical_rank": 3,
+        "semantic_rank": 3,
+        "rank_movement": 0
+      },
+      "full_corpus": {
+        "lexical_ndcg@12": 0.6109,
+        "semantic_ndcg@12": 0.6902,
+        "lexical_rank": 4,
+        "semantic_rank": 4,
+        "rank_movement": 0
+      }
+    },
+    "experiment_b_equal_pool": {
+      "question_only": {
+        "lexical_ndcg@12": 0.8486,
+        "semantic_ndcg@12": 1.0,
+        "lexical_rank": 1,
+        "semantic_rank": 1,
+        "rank_movement": 0
+      },
+      "question_context": {
+        "lexical_ndcg@12": 0.6362,
+        "semantic_ndcg@12": 0.7317,
+        "lexical_rank": 4,
+        "semantic_rank": 3,
+        "rank_movement": -1
+      },
+      "released_full": {
+        "lexical_ndcg@12": 0.5769,
+        "semantic_ndcg@12": 0.6685,
+        "lexical_rank": 5,
+        "semantic_rank": 5,
+        "rank_movement": 0
+      },
+      "bm25": {
+        "lexical_ndcg@12": 0.8322,
+        "semantic_ndcg@12": 0.7286,
+        "lexical_rank": 2,
+        "semantic_rank": 4,
+        "rank_movement": 2
+      },
+      "rrf_hybrid": {
+        "lexical_ndcg@12": 0.8066,
+        "semantic_ndcg@12": 0.8182,
+        "lexical_rank": 3,
+        "semantic_rank": 2,
+        "rank_movement": -1
+      }
+    }
+  }
+}
