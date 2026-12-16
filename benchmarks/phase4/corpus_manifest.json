@@ -7081,5 +7081,7 @@
       "MED:42880245",
       "MED:42212965"
     ]
-  }
+  },
+  "judging_scope": "The 424 papers are the candidate pool that the rankers score. Relevance judgments cover only each question's union of the four systems' top 12. Unjudged papers are unjudged, not irrelevant.",
+  "publication_year_note": "Six records carry pubYear 2027. Verified as 2026 online-first papers assigned to 2027 journal issues; see coverage_probe.json. Europe PMC's pubYear follows the issue year."
 }

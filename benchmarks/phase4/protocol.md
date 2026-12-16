@@ -44,6 +44,13 @@ because it decides which metrics are legitimate.
 | `mean_shift` | mean over the 2,176 targeting rows: this dataset's own average perturbation response |
 | `residual` | `change_vs_control − mean_shift` |
 
+A fourth quantity is easy to confuse with the second and is **not** the same thing:
+`cellgemma_baseline_minus_control`, the model's own `max(0, control + mean_delta_global) −
+control`. It is clipped at zero, which changes the value on 371 of the 437 genes (the sign
+on 7), so it is neither `mean_delta_global` nor the measured mean shift. **The paired
+baseline comparison uses this vector**, and `track_a_sensitivity.json` keeps all four
+apart.
+
 Rows: 109 non-targeting, of which 97 are flagged `core_control` (a subset, not the same
 set). Control rows are pseudobulk and are **not** treated as individual cells.
 
@@ -59,6 +66,14 @@ control.
   counted separately), coverage, precision/recall at k = 10, 25, 50, 100 predefined
   before any result was seen, Spearman rank correlation, and random signed-list baselines
   matched for size and direction composition (1,000 draws, seed 20261216).
+- Two kinds of random baseline, kept apart. The frozen one re-draws genes from the
+  measurable universe **and** permutes signs, so it varies selection and direction
+  together. The sensitivity file adds a **sign-only permutation across the same 437
+  genes**, which isolates direction assignment. Neither is a significance test: genes are
+  not independent.
+- The residual sign distribution is **measured, not assumed** (189 positive, 248 negative),
+  so the constant-prediction floor is 0.5675, not 0.5. Nothing here asserts that a
+  fixed-sign baseline must score at chance against the residual.
 - Omitted, with the reason: **Pearson, MAE and RMSE**, because z-units against
   log1p-normalised decoded values are not a comparable scale. Fabricating magnitudes for
   signed tokens would be the only way to compute them. **No-change baseline correlation**,
@@ -101,11 +116,26 @@ decision order to those facts, per question, as code. Neither step sees a rank, 
 or which system retrieved the paper. Graded gain for nDCG was fixed before any metric ran:
 direct = 2, contextual = 1, irrelevant = 0.
 
+**What was judged.** Not the whole pool. For each question the judged set is the union of
+the four systems' top 12: 30 to 40 candidates per question, 484 question-paper judgments
+in all. The other papers in the 424-paper pool were never judged for that question and are
+**not** treated as irrelevant.
+
+**One row is not like-for-like.** BM25, the embedder and the full strategy each rank the
+whole 424-paper pool. Europe PMC's ordering is only over the papers its own keyword query
+returned for that question, at most 25, which it had no opportunity to expand; its recall
+is bounded by that subset. Compare the three full-pool rankers with each other, and treat
+the Europe PMC row as a reference point rather than a competitor.
+
 **Metrics.** Precision@5 and @12, pooled Recall@5 and @12, nDCG@5 and @12, rank of the
 first directly relevant paper, and counts of direct and contextual evidence in the top 12.
-**Pooled recall is recall over the judged pool** — the union of all four systems' top 12
-on a 424-paper pool. It is not exhaustive literature recall: a paper no system retrieved
-was never judged and cannot count against anyone.
+**Pooled recall is recall over the judged set defined above.** It is not exhaustive
+literature recall.
+
+**The split is spent.** The reserved questions were held out until the code was fixed and
+are reported separately. They have now been examined, so these fourteen questions are not
+an untouched test set for any future retrieval optimization; that needs a new held-out set
+drawn beforehand.
 
 ## Report audit
 

@@ -1,7 +1,7 @@
 {
   "schema": "perturbevidence.phase4-retrieval-metrics/1",
   "label_provenance": "provisional (Claude + documented rules); NOT expert ground truth",
-  "pooled_recall_caveat": "Recall is over the judged pool: the union of every system's top 12 on a frozen 424-paper candidate pool. It is not exhaustive literature recall.",
+  "pooled_recall_caveat": "Recall is over the JUDGED SET, not the pool: for each question that is the union of the four systems' top 12, 30 to 40 candidates, 484 judgments in all. The remaining papers of the 424-paper pool were never judged for that question and are NOT treated as irrelevant. This is not exhaustive literature recall.",
   "gain": {
     "direct": 2,
     "contextual": 1,
@@ -1018,5 +1018,23 @@
         "median_first_direct_rank": 4
       }
     }
+  },
+  "candidate_set_asymmetry": "BM25, embeddinggemma_question and perturbevidence_full each rank the whole 424-paper pool. europe_pmc_keyword covers only the papers its own keyword query returned for that question (25 at most), which it had no opportunity to expand, so its recall is bounded by that subset and its row is not like-for-like.",
+  "split_status": "The reserved questions have now been examined and reported. These 14 questions are no longer an untouched test set and must not be reused to judge future retrieval optimization.",
+  "judged_per_question": {
+    "Q01": 32,
+    "Q02": 30,
+    "Q03": 35,
+    "Q04": 40,
+    "Q05": 34,
+    "Q06": 31,
+    "Q07": 38,
+    "Q08": 39,
+    "Q09": 32,
+    "Q10": 34,
+    "Q11": 30,
+    "Q12": 37,
+    "Q13": 37,
+    "Q14": 35
   }
 }

@@ -23,17 +23,26 @@ against the change versus untreated control. A random signed list matched for si
 direction composition scores 0.5047 [0.4668, 0.5424] over 1,000 draws, and **0 of 1,000
 draws reach 74.4%**.
 
-That looks strong until the paired comparison. Of those 437 genes, the token sign simply
-**repeats the direction of this dataset's own mean perturbation response on 412**. The
-mean shift is exactly zero on 7. The two genuinely differ on **18**, and on those 18 the
-prediction is right 12 times and the baseline 6. Overall the prediction gets 325 and the
-mean-shift baseline 314.
+That looks strong until the paired comparison. The baseline it is compared against is
+**CellGemma's own clipped baseline-minus-control vector**, `max(0, control +
+mean_delta_global) − control` — not this dataset's measured mean shift, and not the raw
+`mean_delta_global` either (the floor at zero changes the value on **371 of the 437
+genes**, though it changes the sign on only 7, and the two correlate at Spearman 0.998).
+Four distinct quantities are involved and are kept apart in
+[`track_a_sensitivity.json`](../../benchmarks/phase4/track_a_sensitivity.json): the
+measured change against control, the measured mean shift over this dataset's 2,176
+targeting rows, the measured residual, and that CellGemma vector.
 
-So the headline figure is carried almost entirely by a baseline that needs no model: "for
-each gene, predict the average direction of a CRISPRi perturbation". The prediction's own
-contribution is +11 genes out of 437, decided on 18 genes where it disagrees with that
-baseline. **This is a training-family consistency check, not independent biological
-validation** — CellGemma's training data includes the Nadig & Replogle Perturb-seq K562
+Against that vector, the token sign simply **repeats its direction on 412 of 437 genes**.
+The vector has no direction (exactly zero) on 7. The two genuinely differ on **18**.
+Overall the prediction gets 325 and the vector 314, and the **net +11 decomposes
+exactly**: +6 from the 18 opposite-direction cases (prediction right 12, vector right 6,
+and exactly one must be right on each) and +5 from the 7 cases where the vector declines
+to answer and the prediction happens to be right. So the model's advantage over its own
+shipped baseline is six genes of genuine disagreement plus five of abstention.
+
+So the headline figure is carried almost entirely by a vector the model already ships.
+**This is a training-family consistency check, not independent biological validation** — CellGemma's training data includes the Nadig & Replogle Perturb-seq K562
 CRISPRi family. A direct sanity check confirms the relationship: CellGemma's shipped
 mean-delta vector and this dataset's own measured mean shift correlate at Spearman
 **0.9752**.
@@ -42,6 +51,22 @@ The production 25-entry reference scores 17/25 (0.68) against the residual and 2
 (0.80) against the control, with 4.9% of random draws at or above it — on 25 genes the
 result is not distinguishable from chance.
 
+Three sensitivity checks, all additive to the frozen results:
+
+- **Sign permutation on the same 437 genes.** The frozen random baseline re-draws genes
+  *and* permutes signs, mixing gene selection with direction assignment. Permuting signs
+  alone across the same genes gives 0.5083 mean with **0 of 1,000 draws at or above the
+  observed 0.7437**. The prediction does attach its signs to the right genes.
+- **A constant baseline is not 0.5.** The measured residual signs are **189 positive to 248
+  negative**, so predicting "down" for everything scores **0.5675**. A residual that
+  averages to zero over perturbations for a gene does not imply balanced residual signs
+  over genes for one perturbation, and nothing here should be read as saying a fixed-sign
+  baseline must score at chance.
+- **Leave-MYC-out.** The MYC row is one of the 2,176 targeting rows that define the
+  measured mean shift, so it contributes to its own baseline. Recomputing without it moves
+  the mean shift by at most 0.000677, **flips no residual sign**, and leaves the figure at
+  325/437 (0.7437).
+
 **Precision and recall at k are poor, and that negative result is preserved.** For the
 positive list, P@10 0.20, P@25 0.12, P@50 0.18, P@100 0.18. For the negative list, P@10
 0.00, P@25 0.04, P@50 0.06, P@100 0.10. The prediction's ranking does not identify the
@@ -49,14 +74,24 @@ genes that actually change most.
 
 ### Track B — the production ranking is beaten by its own embedder
 
-Four systems, one frozen 424-paper pool, 14 questions, provisional labels:
+Four systems ranking one frozen 424-paper pool, 14 questions, provisional labels. **Not
+all 424 papers were judged**: judgments were pooled to each question's union of the four
+systems' top 12, which is 30 to 40 candidates per
+question and 484 question-paper judgments in total. Unjudged papers are **not** assumed
+irrelevant, and pooled recall is recall over that judged set only.
 
 | System | P@5 | P@12 | pooled R@12 | nDCG@5 | nDCG@12 |
 |---|---|---|---|---|---|
-| Europe PMC keyword order | 0.457 | 0.375 | 0.377 | 0.461 | 0.453 |
+| Europe PMC keyword order* | 0.457 | 0.375 | 0.377 | 0.461 | 0.453 |
 | BM25 (lexical) | 0.457 | 0.375 | 0.508 | 0.521 | 0.550 |
 | EmbeddingGemma on the question | **0.514** | **0.458** | **0.620** | **0.538** | **0.614** |
 | PerturbEvidence, full strategy | 0.343 | 0.280 | 0.357 | 0.335 | 0.363 |
+
+\* **Not a like-for-like row.** Europe PMC's ordering covers only the papers its own
+keyword query returned for that question (25 at most), whereas BM25, the embedder and the
+full strategy each score the whole 424-paper pool. Europe PMC is scored on a narrower
+candidate set it had no chance to expand, and its recall in particular is bounded by that
+subset. The like-for-like comparison is among the three rankers that saw the same pool.
 
 The full strategy ranks **last on every metric overall**, below the plain embedding
 similarity it is built on, below BM25 and below Europe PMC's own ordering. The reserved
@@ -80,23 +115,48 @@ and fixing it is optimization.
 queries pass no sort parameter and take 25 results, so Europe PMC's default ordering
 dominates.
 
+Six records carry publication year **2027**. Each was checked against Europe PMC's own date
+fields and they are **legitimate future issue dates, not metadata errors**: all six were
+first published online between September and November 2026 and assigned to a 2027 journal
+issue (five to a January 2027 volume-one issue, one to a March 2027 print issue). Europe
+PMC's `pubYear` follows the issue year, so the 2027 bucket should be read as 2026
+online-first. It does not change the skew.
+
 Two coverage probes against the same public interface return pre-2010 work directly on
 point — for example "Ectopic cyclin D1 expression blocks STI571-induced erythroid
 differentiation of K562 cells" (2004) and "CTCF regulates growth and erythroid
 differentiation of human myeloid leukemia cells" (2005). **The literature is reachable;
 the configuration does not reach it.**
 
-The consequence is concrete: **8 of 14 questions have no directly relevant paper anywhere
-in the judged pool.** For six of those, abstention was the expected answer and the gap is
-correct. For **Q01 — "Does MYC knockdown in K562 cells promote erythroid
+The consequence is concrete: **8 of 14 questions have no directly relevant paper among the
+candidates judged for them.** For six of those, abstention was the expected answer and the
+gap is correct. For **Q01 — "Does MYC knockdown in K562 cells promote erythroid
 differentiation?" — it is not.** That is the central claim of the shipped example report,
-and no system can retrieve support for it because the pool contains none.
+and none of the 32 candidates judged for Q01 directly tests it.
+
+Three limits on how far that goes. Q01's 32 judged candidates are the union of the four
+systems' top 12, not the 424-paper pool, so the finding is that **no system surfaced a
+directly relevant paper into its top 12** — not that the pool contains none. The other 392
+papers were never judged and cannot be assumed irrelevant. The coverage probes show that
+**related** older work on MYC, K562 and differentiation is reachable through the same public
+interface; they do **not** establish that a paper giving direct experimental support for Q01
+exists, and no probe result was judged. Whether such a paper exists is a question for a
+domain reader, listed below.
 
 ### The report audit — correct quotes, two wrong labels, one systematic error
 
-**Only one generated report exists in the repository, and it used prompt
-`research-report-v1`, not the shipped `research-report-v2`.** The second file in
-`data/reports/` is the same generation; the third is a mock dry run with no claims.
+**Two generated reports exist, one per prompt version.** In the repository there is one,
+and it used `research-report-v1` (the second file in `data/reports/` is the same
+generation; the third is a mock dry run with no claims). A read-only search of local
+directories then recovered a **`research-report-v2`** report, exported on 2026-12-05 to
+`~/Downloads` — a distinct generation, now committed as
+[`recovered/report_v2_20261205T231717Z.md`](../../benchmarks/phase4/recovered/report_v2_20261205T231717Z.md)
+with its provenance and audit in
+[`v2_report_recovery.json`](../../benchmarks/phase4/v2_report_recovery.json).
+
+Phase 4 first said v2 had no recorded output and could not be audited offline. **The
+repository statement was right; the inference was wrong.** Absence from the released
+repository did not establish that none was ever generated.
 
 Of its nine claims:
 
@@ -123,9 +183,38 @@ fails). The residual-versus-control error is real and does not, on this dataset,
 the conclusion for these particular genes — but seven genes the report chose are not a test
 set.
 
-Accuracy, macro F1, per-class precision/recall and a confusion matrix are **not computed**:
-four auditable labels, two observed classes, one annotator. `contradicts` and
-`inconclusive` never appear, so two classes are empty.
+Of the recovered v2 report's eight claims, the picture is better in one specific way and
+unchanged in others:
+
+- **Residual versus control: 0 of 8.** v2 states "positive residual" and "negative
+  residual" throughout, carries the caveat that token signs are "not necessarily changes
+  relative to the untreated control", and hedges its interpretations with "relative to the
+  average perturbation response". This is the error v1 made in 5 of 9 claims, and the
+  shipped prompt does not make it here. One generation is evidence, not a property of the
+  prompt.
+- **Unsupported magnitude: 0 of 8** — but see the correction below.
+- **Biological context mismatch: 3 of 8.** The DCTPP1, ribosome-biogenesis and
+  differentiation-block claims still carry liver, medulloblastoma, colorectal and
+  overexpression evidence into a K562 knockdown claim. v2's limitations name this more
+  fully than v1's did.
+- **Evidence labels: 1 of 4 grouped items agrees with review.** The ribosome-biogenesis
+  item is still labelled `supports` on a CDK8-depletion study and a colorectal
+  correlation. The differentiation-block item is worse: it groups an overexpression paper
+  under `supports` while quoting that paper's own words calling the block "transient and
+  reversible" and "insufficient for leukemogenesis".
+- **Quotation verification 6 of 6**, re-checked independently.
+- v2 did **not abstain** on the central erythroid claim, the one Track B found has no
+  directly relevant paper among its judged candidates.
+
+**A correction to an earlier statement of mine:** omitting decoded values from prompt v2
+does *not* make unsupported magnitude claims structurally impossible. A model can invent
+magnitude language from a bare gene list or carry it in from a quoted abstract — this
+report's own E10 excerpt contains "strong correlation". Zero magnitude claims here is a
+measured outcome of one generation, not a guarantee.
+
+Accuracy, macro F1, per-class precision/recall and a confusion matrix are **not computed**
+for either prompt: four auditable grouped labels each, two observed classes, one annotator.
+`contradicts` and `inconclusive` never appear in either, so two classes are empty.
 
 ---
 
@@ -142,6 +231,11 @@ Reviewed results will be computed and reported separately and never averaged wit
 The provisional labels are strong enough to support the ordering of the four retrieval
 systems — the gap between the full strategy and its own embedder is large and holds on the
 reserved split — and too weak to support any single absolute figure.
+
+**The reserved split has now been spent.** It was held out until the evaluation code was
+fixed, and reporting it separately above is what it was for. It is no longer an untouched
+test set, and these fourteen questions must not be reused to judge any future retrieval
+optimization. A later optimization needs a new held-out set, drawn before the change.
 
 ---
 
@@ -172,10 +266,18 @@ reserved split — and too weak to support any single absolute figure.
 
 ## Unresolved
 
-- Whether prompt v2 makes the residual-versus-control error. It cannot be known offline:
-  no v2 report exists. [`proposed_live_evaluation.md`](../../benchmarks/phase4/proposed_live_evaluation.md)
-  sets out twelve requests, their expected token usage, configuration, cost controls and
-  per-question purpose, and **awaits authorization**. No Gemini request was made.
+- Whether prompt v2 reliably avoids the residual-versus-control error. One recovered
+  generation got it right in all eight claims; one generation does not settle it.
+- Whether v2 abstains when there is nothing to cite. Both recorded generations answer the
+  same single question, so abstention is the one behaviour the offline audit cannot reach
+  — and it is where the central claim fails.
+  [`proposed_live_evaluation.md`](../../benchmarks/phase4/proposed_live_evaluation.md) now
+  stages this: a four-report pilot covering direct evidence, contextual evidence,
+  residual/control framing and abstention, capped at 8 API requests, then the remaining
+  eight only after review. It uses the recovered report's **real** usage (4,660 input /
+  1,881 output / 1,948 thinking) in place of the earlier estimate, which was about five
+  times too high. It **awaits authorization**; no Gemini request was made, and it stops
+  outright if zero-cost execution cannot be established.
 - Whether the prediction's 18 disagreements with the mean-shift baseline are signal. Twelve
   of eighteen correct is not distinguishable from chance at that count.
 - Whether agreement with this dataset generalizes at all. It cannot be tested against the
@@ -191,7 +293,11 @@ reserved split — and too weak to support any single absolute figure.
 - Pearson, MAE and RMSE are omitted because z-units and log1p-normalised decoded values are
   not a comparable scale. Computing them would require fabricating magnitudes for signed
   tokens.
-- Pooled recall is recall over the judged pool, **not exhaustive literature recall**.
+- Pooled recall is recall over the judged pool — each question's union of the four
+  systems' top 12, 30 to 40 candidates — and is **not exhaustive literature recall**.
+  Unjudged papers are not counted as irrelevant; they are unjudged.
+- Europe PMC's ordering was scored only over its own returned subset, so its row is not
+  directly comparable with the three rankers that saw the whole pool.
 - Genes are not independent biological replicates. No gene-level bootstrap interval is
   reported as a biological confidence interval.
 - The gene mapping is by symbol. Ensembl IDs exist in the measured data but CellGemma
@@ -205,5 +311,7 @@ reserved split — and too weak to support any single absolute figure.
 
 **$0.** No Gemini request, no billing, no CUDA or TPU run, no new prediction. The only
 network traffic was Europe PMC's free public interface (21 frozen-pool queries, 3 coverage
-probes, 3 abstract re-fetches for quotation checking) and one figshare download verified
-against its published md5.
+probes, 3 abstract re-fetches for v1 quotation checking, 6 further re-fetches for the v2
+report's excerpts, and 6 single-record date lookups for the 2027 check) and one figshare
+download verified against its published md5. The recovered v2 report was read from disk;
+it was generated in December 2026, not now.

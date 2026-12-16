@@ -38,6 +38,12 @@ DOI `10.25452/figshare.plus.20029387`; `protocol.md` records the file, its md5 a
 sha256 so a local copy can be verified. Model weights, credentials and the abstract cache
 all stay outside this repository.
 
+## Note on the split
+
+The reserved questions have now been examined and reported. These fourteen questions are no
+longer an untouched test set and must not be reused to judge a future retrieval change;
+that needs a new held-out set drawn beforehand.
+
 ## Labels are provisional
 
 Every label here was written by Claude. **AI self-evaluation is not independent scientific

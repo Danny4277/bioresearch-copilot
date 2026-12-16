@@ -453,7 +453,7 @@ def main(argv: list[str] | None = None) -> int:
         },
         "quantities": {
             "change_vs_control": "MYC row minus the core-control mean",
-            "mean_shift": "mean over the 2,176 targeting rows, control-centred: this "
+            "mean_shift": "MEASURED: mean over the 2,176 targeting rows, control-centred: this "
             "dataset's own average perturbation response",
             "residual": "change_vs_control minus mean_shift: what a CellGemma token predicts",
         },
@@ -515,8 +515,11 @@ def main(argv: list[str] | None = None) -> int:
             "directional agreement and correlation are undefined, not zero.",
         },
         "cellgemma_mean_shift": {
-            "definition": "CellGemma's dataset-wide mean shift (baseline minus control) "
-            "as a prediction of the direction against control",
+            "definition": "CellGemma's own clipped baseline-minus-control vector, "
+            "max(0, control + mean_delta_global) - control, as a prediction of the "
+            "direction against control. This is NOT this dataset's measured mean shift, "
+            "and it is NOT the raw mean_delta_global: the floor at zero changes the value "
+            "on most genes. See track_a_sensitivity.json.",
             "vs_measured_change_vs_control": directional(
                 np.sign(cg_shift), measured["change_vs_control"][positions]
             ),
@@ -524,12 +527,17 @@ def main(argv: list[str] | None = None) -> int:
             "spearman_vs_measured_change": spearman(
                 cg_shift, measured["change_vs_control"][positions]
             ),
-            "note": "The comparator the model card itself uses. Against the residual it "
-            "should do no better than chance by construction.",
+            "note": "The comparator the model card itself uses. Its agreement with the "
+            "residual is measured, not predicted: a residual that averages to zero over "
+            "perturbations for a gene does not imply balanced residual signs over genes "
+            "for one perturbation, and this vector is not the mean shift that was "
+            "subtracted. The measured residual signs here are 189 positive to 248 "
+            "negative, so a constant all-negative prediction would score 0.5675.",
         },
         "measured_mean_shift_sanity_check": {
-            "definition": "this dataset's own average perturbation response versus "
-            "CellGemma's shipped mean shift, on the same genes",
+            "definition": "this dataset's own average perturbation response (mean over "
+            "its 2,176 targeting rows) versus CellGemma's clipped baseline-minus-control "
+            "vector, on the same genes: two different quantities, compared on rank only",
             "spearman": spearman(cg_shift, measured["mean_shift"][positions]),
             "note": "Tells us whether the two 'average response' baselines even describe "
             "the same thing. They are on different scales, so only rank is compared.",
@@ -550,6 +558,9 @@ def main(argv: list[str] | None = None) -> int:
     disagree = (token_signs != baseline_signs) & ~baseline_undefined
     results["baselines"]["prediction_versus_mean_shift_paired"] = {
         "gene_set": "the same 437 measurable genes, scored against the measured residual",
+        "baseline_identity": "CellGemma's clipped baseline-minus-control vector, not this "
+        "dataset's measured mean shift. The key names below say mean_shift for continuity "
+        "with the first release of this file; read every one of them as that vector.",
         "prediction_correct": int(pred_right.sum()),
         "mean_shift_correct": int(base_right.sum()),
         "both_correct": int((pred_right & base_right).sum()),
@@ -571,16 +582,20 @@ def main(argv: list[str] | None = None) -> int:
             else None,
         },
         "reading": (
-            "Where the token sign simply repeats the mean shift, agreement with the "
-            "measured residual says nothing about the model beyond the baseline. The "
-            "entries where the two differ are the only place the prediction can add or "
-            "lose accuracy, and both shares are reported there."
+            "Where the token sign simply repeats CellGemma's own baseline-minus-control "
+            "direction, agreement with the measured residual says nothing about the model "
+            "beyond that vector. The entries where the two differ, and those where the "
+            "vector has no direction, are the only places the prediction can add or lose "
+            "accuracy; both shares are reported there, and the net gain is decomposed "
+            "across the two in track_a_sensitivity.json."
         ),
     }
     results["baselines"]["prediction_versus_mean_shift_on_change_vs_control"] = {
         "prediction_token_sign_correct": directional(token_signs, chg),
         "mean_shift_correct": directional(baseline_signs, chg),
-        "note": "Against the untreated control rather than the residual.",
+        "note": "Against the untreated control rather than the residual. The baseline here "
+        "is CellGemma's clipped baseline-minus-control vector used as a direction "
+        "prediction, which is the use the model card itself makes of it.",
     }
 
     results["statistical_note"] = (
