@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="version" src="https://img.shields.io/badge/version-v0.1.3-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
+  <img alt="version" src="https://img.shields.io/badge/version-v0.1.4-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="licence" src="https://img.shields.io/badge/licence-Apache--2.0-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="python" src="https://img.shields.io/badge/python-3.12%20recommended-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
   <img alt="platforms" src="https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-0b1b33?style=flat-square&labelColor=0b1b33&color=ffffff">
@@ -194,17 +194,20 @@ Screenshots: [overview](docs/screenshots/01-overview.png) ·
 The short list; the full one is [limitations.md](docs/limitations.md).
 
 - **No live CellGemma inference.** Every report interprets the same committed prediction
-  for one cell.
+  for one cell. Since v0.1.4 the repository also holds an experimental, locally generated
+  full-length prediction for the same cell ([Phase 3 findings](docs/phase3/findings.md));
+  the application does not use it, and does not generate or import predictions.
 - **Token directions are residuals** against a dataset-wide mean-shift baseline, not
   changes versus the untreated control.
 - **The prediction is a short list: 25 genes** (a 50-token generation budget), so it covers
   only the top of CellGemma's ranked output.
-- **Decoded expression values are experimental.** All 25 decoded residuals disagree in sign
-  with their token. Since v0.1.3 the likeliest explanation is that this 25-gene list is far
-  shorter than the average list lengths in the decoder's stored training-feature
-  statistics, not a direction-encoding error. This is unconfirmed and the decoder issue is
-  not resolved ([decoder-direction-caveat.md](docs/decoder-direction-caveat.md)). They are
-  not given to the model.
+- **Decoded expression values are experimental.** All 25 decoded residuals of the
+  committed prediction disagree in sign with their token. A real full-length prediction
+  (v0.1.4) supports truncation as the cause: decoded inside that 512-entry list, the top
+  25 entries agree 25 of 25. The decoder is still not validated: agreement falls to zero in
+  the bottom quarter of each list, and no decoded value has been compared with measured
+  expression ([decoder-direction-caveat.md](docs/decoder-direction-caveat.md)). Decoded
+  values are not given to the model.
 - **Evidence labels are the model's judgment** and skew generous; a verified excerpt shows
   that the paper says it, not that it supports the claim.
 - **Titles and abstracts only**, from the queries that were run, and only as complete as

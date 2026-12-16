@@ -1,0 +1,158 @@
+{
+  "schema": "perturbevidence.phase3-reproduction/1",
+  "note": "Each measure is reported separately: an exact common prefix, positional signed agreement, gene-set overlap and rank correlation answer different questions. The reference generation configuration and software stack were not fully recorded, so cross-configuration differences are not attributed to a single cause.",
+  "cross_configuration": {
+    "reference_T4_vs_baseline50_mps": {
+      "entries": [
+        25,
+        25
+      ],
+      "identical": false,
+      "common_prefix_entries": 5,
+      "positional_signed_agreement": 12,
+      "gene_set_overlap": 22,
+      "signed_set_overlap": 22,
+      "rank_spearman_shared_genes": 0.9921,
+      "up": {
+        "lengths": [
+          13,
+          13
+        ],
+        "same_membership": false,
+        "same_order": false,
+        "only_in_first": [
+          "HEMGN",
+          "NENF"
+        ],
+        "only_in_second": [
+          "TXNIP",
+          "CCND3"
+        ]
+      },
+      "down": {
+        "lengths": [
+          12,
+          12
+        ],
+        "same_membership": false,
+        "same_order": false,
+        "only_in_first": [
+          "RRP1B"
+        ],
+        "only_in_second": [
+          "TCP1"
+        ]
+      }
+    },
+    "reference_T4_vs_long8192_mps_first_25": {
+      "entries": [
+        25,
+        25
+      ],
+      "identical": false,
+      "common_prefix_entries": 5,
+      "positional_signed_agreement": 12,
+      "gene_set_overlap": 22,
+      "signed_set_overlap": 22,
+      "rank_spearman_shared_genes": 0.9921,
+      "up": {
+        "lengths": [
+          13,
+          13
+        ],
+        "same_membership": false,
+        "same_order": false,
+        "only_in_first": [
+          "HEMGN",
+          "NENF"
+        ],
+        "only_in_second": [
+          "TXNIP",
+          "CCND3"
+        ]
+      },
+      "down": {
+        "lengths": [
+          12,
+          12
+        ],
+        "same_membership": false,
+        "same_order": false,
+        "only_in_first": [
+          "RRP1B"
+        ],
+        "only_in_second": [
+          "TCP1"
+        ]
+      }
+    }
+  },
+  "same_configuration": {
+    "baseline50_mps_vs_long8192_mps_first_25": {
+      "entries": [
+        25,
+        25
+      ],
+      "identical": true,
+      "common_prefix_entries": 25,
+      "positional_signed_agreement": 25,
+      "gene_set_overlap": 25,
+      "signed_set_overlap": 25,
+      "rank_spearman_shared_genes": 1.0,
+      "up": {
+        "lengths": [
+          13,
+          13
+        ],
+        "same_membership": true,
+        "same_order": true,
+        "only_in_first": [],
+        "only_in_second": []
+      },
+      "down": {
+        "lengths": [
+          12,
+          12
+        ],
+        "same_membership": true,
+        "same_order": true,
+        "only_in_first": [],
+        "only_in_second": []
+      },
+      "token_ids_identical": true
+    },
+    "long8192_mps_vs_long_repeat_mps": {
+      "entries": [
+        512,
+        512
+      ],
+      "identical": true,
+      "common_prefix_entries": 512,
+      "positional_signed_agreement": 512,
+      "gene_set_overlap": 507,
+      "signed_set_overlap": 507,
+      "rank_spearman_shared_genes": 1.0,
+      "up": {
+        "lengths": [
+          256,
+          256
+        ],
+        "same_membership": true,
+        "same_order": true,
+        "only_in_first": [],
+        "only_in_second": []
+      },
+      "down": {
+        "lengths": [
+          256,
+          256
+        ],
+        "same_membership": true,
+        "same_order": true,
+        "only_in_first": [],
+        "only_in_second": []
+      },
+      "token_ids_identical": true
+    }
+  }
+}

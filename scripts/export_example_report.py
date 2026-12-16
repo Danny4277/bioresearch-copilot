@@ -47,6 +47,19 @@ CORRECTION_ANNOTATION = Annotation(
     reference="docs/decoder-direction-caveat.md",
 )
 
+FULL_LENGTH_ANNOTATION = Annotation(
+    date="2026-12-15",
+    text=(
+        "Added 2026-12-15 (v0.1.4): an experimental full-length prediction for the same cell "
+        "(512 signed entries ending at EOS, generated locally) supports the truncated-list "
+        "explanation for the top of the list: decoded inside it, the top 25 entries agree in "
+        "sign with their tokens. The decoder is still not validated: agreement falls to zero "
+        "in the bottom quarter of each list, and no decoded value has been compared with "
+        "measured expression. The report itself is unchanged."
+    ),
+    reference="docs/decoder-direction-caveat.md",
+)
+
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
@@ -63,7 +76,12 @@ def main(argv: list[str] | None = None) -> int:
             f"prompt {report.generation.prompt_version if report.generation else 'n/a'}, from "
             "a precomputed CellGemma prediction. Shown as recorded; nothing is regenerated."
         ),
-        annotations=[DECODER_ANNOTATION, LABEL_ANNOTATION, CORRECTION_ANNOTATION],
+        annotations=[
+            DECODER_ANNOTATION,
+            LABEL_ANNOTATION,
+            CORRECTION_ANNOTATION,
+            FULL_LENGTH_ANNOTATION,
+        ],
     )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(example.model_dump_json(indent=2) + "\n", encoding="utf-8")

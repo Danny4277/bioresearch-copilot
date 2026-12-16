@@ -1,8 +1,11 @@
 # Decoder direction caveat
 
-Status: **explanation revised 2026-12-14 (v0.1.3); still unconfirmed.** Nothing here changes
-the committed GPU reference outputs. Decoded values stay experimental and out of every
-report and prompt.
+Status: **updated 2026-12-15 (v0.1.4).** A real, naturally terminated prediction now
+supports truncation as the explanation for the reference's top-of-list sign
+disagreement. The decoder is **not** validated: its signs collapse in the lower half of
+a full-length list, and no decoded value has been compared with measured expression.
+Nothing here changes the committed GPU reference outputs. Decoded values stay
+experimental and out of every report and prompt.
 
 See also the consolidated [scientific limitations](limitations.md).
 
@@ -75,7 +78,9 @@ revision and decoder checksums. It writes
    greedy generation for the same prompt is expected to begin with the same 25 tokens, so
    that only the list lengths would change for them. That is an expectation to test, not a
    guarantee: different hardware, software versions or numerical precision can change
-   greedy output.
+   greedy output. *(Tested 2026-12-15: on one machine the long generation began with
+   exactly the same 25 entries as a 50-token run, but the T4 reference was not
+   reproduced; see below.)*
 4. **Agreement deteriorates toward the bottom of a long list.** On synthetic long lists
    (200–3,200 genes), the decoded residual has the flag's sign for every tested gene in
    the top quarter of each list. At the midpoint the results are mixed. In the bottom
@@ -84,7 +89,7 @@ revision and decoder checksums. It writes
    still disagree all belong to `+` genes with low baselines (≤ 0.52). Flipping does not
    repair the decoder's behaviour on short lists.
 
-**Most likely explanation (hypothesis):**
+**Most likely explanation (the v0.1.3 hypothesis; see the 2026-12-15 results below):**
 
 - The 0/25 disagreement is most likely a consequence of decoding a truncated 25-gene list,
   far shorter than the average list lengths in the decoder's stored training-feature
@@ -94,19 +99,67 @@ revision and decoder checksums. It writes
   suggestion of a "possible direction-encoding issue" is withdrawn as the leading
   explanation.
 
-**Not established:**
+**Not established in v0.1.3** (the first two were addressed on 2026-12-15, below):
 
-- That the decoder issue is resolved. It is not.
-- A full-length prediction has not been decoded. The counterfactual uses synthetic list
-  lengths, and the actual lengths for this cell are unknown.
+- A full-length prediction had not been decoded. The counterfactual used synthetic list
+  lengths, and the actual lengths for this cell were unknown.
 - Whether total length or the `+`/`−` composition drives the change; they were varied
   together.
+- That the decoder issue is resolved. It is not.
 - Why signs reverse in the lower part of long synthetic lists, and whether decoded magnitudes are
   accurate anywhere. Sign agreement would not make decoded numbers trustworthy: that needs
   comparison with measured expression.
 - Whether the `tahoe` (drug) decoder behaves the same way.
 - How the 50-token walkthrough setting interacts with the decoder upstream. This is not
   reported as an upstream bug.
+
+## What a real full-length prediction showed (2026-12-15, v0.1.4)
+
+Full results, with every number recomputable from committed token IDs:
+[docs/phase3/findings.md](phase3/findings.md) and `benchmarks/phase3/`. These runs are
+experimental and local; the application still interprets the original reference
+prediction.
+
+**The prediction.** Greedy generation for the same prompt, at the pinned revision, on an
+Apple M4 Pro (bf16, no quantization), with an 8,192-token budget, stopped on its own at
+`<eos>` after 1,026 tokens: **512 valid signed entries** (256 `+`, 256 `−`) naming **507
+distinct genes**, with five genes repeated and one dangling sign before EOS. That is one
+prediction for this model, cell, perturbation and configuration. Other predictions may be
+longer or shorter, and natural termination does not show that the list is biologically
+complete.
+
+**Supported:** decoding the truncated list explains the reference's top-of-list sign
+disagreement.
+
+| Decoded set | Token vs residual sign |
+|---|---|
+| First 25 entries, decoded alone (a 25-entry list) | 0 of 25 |
+| The same first 25 entries, decoded inside the full list | **25 of 25** |
+| The 25 genes of the committed T4 reference, inside the full list | **25 of 25** |
+| First 50 / 128 / 256 entries, inside the full list | 50 / 50 · 123 / 128 · 242 / 256 |
+| All 512 entries | 273 of 512 |
+| Bottom quarter of each direction list | 0 of 64 (`+`) · 0 of 64 (`−`) |
+
+Repeats are counted per occurrence, as the notebook builds its decoder input. Counted
+once per gene (first occurrence), the whole list gives 269 of 507.
+
+**Not supported:** that the decoder is validated or usable. Its signs agree for roughly
+the top half of each direction list and collapse below that, in a real prediction as in
+the synthetic lists. Sign agreement says nothing about magnitudes, and nothing has been
+compared with measured expression. Decoded values stay out of reports and prompts.
+
+**Length and composition, separated (synthetic, tested grid only).** A factorial probe
+varied total length, `+`/`−` share, within-direction rank and baseline independently.
+Within the tested levels, total length and rank had strong effects; composition showed an
+effect only at the most lopsided share tested (90% `+`), and baseline a small one. That
+does not show composition or baseline never matter.
+
+**Reproduction.** The T4 reference was not reproduced exactly: the M4 Pro output shares 22
+of its 25 genes, with different membership in both direction lists (Spearman 0.992 over
+the shared genes). Same-machine runs were identical. Teacher-forcing shows several greedy
+steps decided by margins at bf16's resolution, which supports sensitivity to numerical
+precision; it does not establish the cause of the difference, since hardware, software,
+kernels and the original run's unrecorded configuration also differ.
 
 ## A decoder-free direction check
 
@@ -135,13 +188,16 @@ biologically right.
 
 ## Possible next steps (each needs approval)
 
-1. Generate a full-length prediction for the same cell with a large token budget. Record
-   whether generation ended on the end-of-turn token or on the budget, then decode it.
-   Agreement between tokens and residuals would support the explanation above. Continued
-   disagreement would reopen the encoding question. This needs a GPU.
-2. Ask the CellGemma maintainers whether the decoder is meant for truncated lists.
-3. Compare decoded values with measured K562 CRISPRi expression for MYC, if a suitable
-   public dataset and licence allow.
+1. ~~Generate a full-length prediction for the same cell and decode it.~~ Done
+   2026-12-15 on local hardware (above).
+2. Ask the CellGemma maintainers whether the decoder is meant for truncated lists, and
+   why its signs reverse in the lower half of a full-length list.
+3. Compare predictions with measured K562 CRISPRi expression for MYC. The Replogle 2022
+   data are free (CC BY 4.0) but belong to CellGemma's training-data family, so a
+   comparison would be a training-family consistency check, not independent validation
+   ([assessment](phase3/biological-evaluation-feasibility.md)).
+4. Re-run on CUDA with a recorded configuration, to separate hardware and kernels from
+   precision in the T4-versus-MPS difference.
 
 ## History
 
@@ -149,3 +205,7 @@ biologically right.
   from the 0/25 and 22/25 results.
 - **2026-12-14.** Explanation revised as above. The earlier wording remains in the
   v0.1.0–v0.1.2 release notes and CHANGELOG entries, which are historical records.
+- **2026-12-15 (v0.1.4).** A real full-length prediction supports the truncation
+  explanation for the top of the list (25/25) and shows signs collapsing in the bottom
+  quarter. The v0.1.3 wording ("unconfirmed"; "no full-length prediction has been
+  decoded") remains in the v0.1.3 release notes as a historical record.

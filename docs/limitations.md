@@ -2,8 +2,8 @@
 
 Everything here is also stated in the app and written into every report. This page is
 the single consolidated list; the app's `SCIENTIFIC_LIMITATIONS` and the pipeline's
-`automatic_limitations` are shorter renderings of the same facts. Revised 2026-12-14
-(v0.1.3).
+`automatic_limitations` are shorter renderings of the same facts. Revised 2026-12-15
+(v0.1.4).
 
 **No quantitative evaluation of the reports exists yet.** The weaknesses below come from
 the code, the committed prediction, and two recorded reports on one question. They are
@@ -20,8 +20,15 @@ observations, not measured rates.
   committed text holds 13 `+` and 12 `−` genes.
   - **Termination:** whether generation stopped on the token budget or on an end-of-turn
     token was not recorded ([provenance](../benchmarks/gpu_reference/provenance.json)).
-  - **Scope:** with greedy decoding, these are probably the first 25 tokens a longer run
-    would produce. They say nothing about genes further down the list.
+  - **Scope:** they say nothing about genes further down the list. An experimental local
+    run in v0.1.4 (Apple M4 Pro, same pinned model and prompt, greedy) stopped on its own
+    at EOS after 512 signed entries naming 507 distinct genes; the 25 entries here are its
+    first 4.9%. That run did not reproduce this one exactly: they share 22 of 25 genes,
+    and both direction lists differ in membership
+    ([Phase 3 findings](phase3/findings.md)).
+  - **The application still uses this 25-entry prediction.** The longer prediction is a
+    research artifact in `benchmarks/phase3/`; the app does not generate, import or
+    interpret new predictions.
   - **Queries:** literature queries use the first 8 genes of each sign.
 - **One cell, one run.** Single-cell stochasticity and run-to-run variation are not
   sampled; nothing here is an average over cells or seeds.
@@ -50,17 +57,19 @@ observations, not measured rates.
   - **Observed:** the official notebook's k562 decoder, rebuilt on CPU, reproduces the
     committed `predicted_expr` within numerical tolerance (`np.allclose`), yet every one of
     the 25 decoded residuals has the opposite sign to its token.
-  - **Explanation, revised 2026-12-14:** the decoder's stored training-feature statistics
+  - **Explanation (v0.1.3):** the decoder's stored training-feature statistics
     (BatchNorm means) average about 1,022 `+` and 625 `−` genes per list; means and SDs do
     not show how often short lists occurred in training. With both list-length features
     raised together (62% `+`) to synthetic totals of 200 genes or more, the same 25 genes
-    decode with their tokens' signs (25 of 25). The likeliest explanation is decoding a
-    truncated list far shorter than those averages, rather than a direction-encoding
-    error. This is still unconfirmed and the decoder issue is not resolved: no full-length
-    prediction has been decoded, and the test did not separate total length from the
-    `+`/`−` composition.
-  - **Matching signs would not validate the numbers.** On long lists the sign reverses
-    toward the bottom, and no decoded value has been compared with measured expression
+    decode with their tokens' signs (25 of 25).
+  - **Real full-length test (v0.1.4):** in the experimental 512-entry prediction above,
+    the first 25 entries decode with their tokens' signs 25 of 25 inside the full list
+    (0 of 25 when decoded alone), and so do the 25 genes of this reference. This supports
+    truncation as the explanation for the top-of-list disagreement.
+  - **The decoder is still not validated.** In that same full-length prediction, sign
+    agreement falls to 273 of 512 overall and to 0 in the bottom quarter of each direction
+    list. Matching signs would not validate magnitudes either, and no decoded value has
+    been compared with measured expression
     ([decoder-direction-caveat.md](decoder-direction-caveat.md)).
   - **LFC differs by construction.** Decoded LFC can legitimately differ in sign from a
     token, because it also carries the mean shift (14 of 25 disagree).

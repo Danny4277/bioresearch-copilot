@@ -419,8 +419,9 @@ def prediction_tab(predictions: ModelPredictions) -> None:
     m1.metric(
         "Token vs decoded residual: sign disagrees",
         f"{s.residual_disagree} / {s.residual_known}",
-        help="The residual is the quantity a token describes, so disagreement here is "
-        "suspicious (suspected, unconfirmed decoder direction issue).",
+        help="The residual is the quantity a token describes. On this truncated 25-gene "
+        "list every sign disagrees; in a full-length research prediction the top of the "
+        "list agrees and the bottom does not. The decoder is not validated.",
     )
     m2.metric(
         "Token vs final LFC: sign disagrees",

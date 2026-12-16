@@ -83,6 +83,8 @@ export. The consolidated list is [`docs/limitations.md`](limitations.md):
   *(Update 2026-12-14, v0.1.3: now most likely an artefact of decoding a truncated
   25-gene list far shorter than the average list lengths in the decoder's stored
   training statistics, not a direction-encoding issue; unconfirmed.)*
+  *(Update 2026-12-15, v0.1.4: a full-length research prediction supports that
+  explanation for the top of the list; the decoder is still not validated.)*
 - **CRISPRi is a knockdown, not a knockout**, so knockout and overexpression
   results transfer only partly. The supporting differentiation evidence (E3) is
   in fact an overexpression study.

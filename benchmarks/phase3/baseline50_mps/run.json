@@ -1,0 +1,105 @@
+{
+  "schema": "perturbevidence.phase3-run/1",
+  "name": "baseline50_mps",
+  "created": "2026-12-15T22:10:29Z",
+  "model_id": "google/cellgemma-e4b",
+  "revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+  "context": {
+    "dataset": "k562",
+    "cell_index": 0,
+    "cell_id": "GGGACCTGTCATGGCC-1",
+    "perturbation_type": "CRISPRi knockdown",
+    "perturbation_target": "MYC",
+    "decoder": "k562"
+  },
+  "prompt": {
+    "sha256": "f8285f27be81ce75379e6b1747b8e861861ff15feb24eabfee9ffd30da47c512",
+    "characters": 14374,
+    "file": "prompt.txt",
+    "input_checks_vs_committed_reference": {
+      "gene_order_matches_reference": true,
+      "control_expression_matches_reference": true,
+      "baseline_matches_reference": true,
+      "cell_id_matches_reference": true
+    }
+  },
+  "requested": {
+    "max_new_tokens": 50,
+    "decoding": "greedy (do_sample=False)"
+  },
+  "memory_before_load": {
+    "device": "mps",
+    "process_peak_rss_gb": 0.52,
+    "mps_current_allocated_gb": 0.0,
+    "mps_driver_allocated_gb": 0.0
+  },
+  "environment": {
+    "python": "3.14.3",
+    "platform": "macOS-15.6.1-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "torch": "2.15.0",
+    "transformers": "5.26.0",
+    "device": "mps",
+    "accelerate": null,
+    "huggingface_hub": "2.6.0",
+    "safetensors": "0.8.0",
+    "bitsandbytes": null,
+    "cpu_count": 14,
+    "total_ram_gb": 24.0,
+    "cpu_brand": "Apple M4 Pro"
+  },
+  "configuration": {
+    "dtype": "bfloat16",
+    "quantization": null,
+    "device_map": null,
+    "hf_device_map_targets": [],
+    "offloaded_to_cpu_or_disk": false,
+    "model_device": "mps:0"
+  },
+  "load_seconds": 16.5,
+  "memory_after_load": {
+    "device": "mps",
+    "process_peak_rss_gb": 0.96,
+    "mps_current_allocated_gb": 14.53,
+    "mps_driver_allocated_gb": 15.13
+  },
+  "generation": {
+    "prompt_tokens": 4484,
+    "generated_tokens": 50,
+    "termination": {
+      "reason": "token_budget",
+      "last_token_id": 264327,
+      "last_token": "CCND3",
+      "eos_token_id": 1,
+      "end_of_turn_token_id": 106,
+      "max_new_tokens": 50,
+      "hit_budget": true
+    },
+    "text": "+GYPB -VIM +BLVRB -WDR43 +HBZ -TSR1 +ALAS2 -PSMG1 +SLC25A37 -NDUFAF2 +CRYM -TIMM10 +TXNIP -DCTPP1 +CPXM1 -MRPL15 +LGALS1 -PPAT +CTSL -MGST1 +PSAP -EIF2B3 +UROD -TCP1 +CCND3",
+    "seconds": 48.32,
+    "tokens_per_second": 1.03,
+    "device": "mps"
+  },
+  "parsed": {
+    "valid_signed_genes": 25,
+    "n_up": 13,
+    "n_down": 12,
+    "strictly_alternating_signs": true,
+    "malformed_tokens": [],
+    "out_of_vocabulary_genes": [],
+    "duplicate_genes": [],
+    "contradictory_genes": [],
+    "empty_symbols": 0
+  },
+  "memory_after_generation": {
+    "device": "mps",
+    "process_peak_rss_gb": 0.96,
+    "mps_current_allocated_gb": 14.53,
+    "mps_driver_allocated_gb": 17.98
+  },
+  "files_sha256": {
+    "prompt.txt": "f8285f27be81ce75379e6b1747b8e861861ff15feb24eabfee9ffd30da47c512",
+    "token_ids.json": "45f6f9ac289ed69b183c438d840ca9c1919d09f98154964c77db6aa369767ec0",
+    "generated_text.txt": "451a85898be9e3b4de89affcbd6dfb6e6067f45671c77c4091900c14a07767e7"
+  }
+}

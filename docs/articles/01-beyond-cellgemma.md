@@ -17,6 +17,17 @@
 > the prediction's length added; the closing next step on the decoder was updated to
 > match. Nothing else in the article changed.
 
+> **Correction, 15 December 2026.** A follow-up experiment generated a full-length
+> prediction for the same cell on local hardware: 512 signed gene entries (507 distinct
+> genes), ending on the model's own end-of-sequence token. Decoded inside that list, the
+> first 25 entries agree in sign with their tokens, which supports the truncated-list
+> explanation for the original disagreement. It does not validate the decoder: agreement
+> falls to zero in the bottom quarter of each list, and no decoded value has been
+> compared with measured expression. The application still interprets the original
+> 25-gene prediction. The decoder paragraph, the note on the prediction's length and the
+> closing next steps were updated to match, and a reference was added. Nothing else in
+> the article changed.
+
 A single-cell foundation model can tell you how it expects a cell to respond when you knock
 a gene down. That is where a researcher's work starts, not where it ends. The next questions
 are the ones a reviewer would ask: does the published literature agree with this prediction,
@@ -52,9 +63,11 @@ Three properties of that prediction shape everything downstream:
   necessarily above the untreated control.
 - **It is short.** The prediction is 25 genes, generated with a 50-token budget (the
   official notebook says to use far more for a full prediction), so it covers only the top of
-  CellGemma's ranked list.
+  CellGemma's ranked list. A later experimental run for the same cell, with a large
+  budget, stopped on its own after 512 entries; that run is a research record, not what
+  the tool interprets [13].
 
-There is also a known problem we have not resolved. CellGemma's expression decoder turns
+There is also a known problem we have not fully resolved. CellGemma's expression decoder turns
 the tokens into estimated expression changes. Reproducing the official decoder (within
 numerical tolerance), we found that all 25 decoded residuals have the opposite sign to
 their tokens. The decoder's stored training-feature statistics average about 1,000 `+` and
@@ -62,8 +75,11 @@ their tokens. The decoder's stored training-feature statistics average about 1,0
 lengths of 200 genes or more, the same 25 genes decode with their tokens' signs, although
 on such long synthetic lists agreement deteriorates toward the bottom [8]. The likeliest
 explanation is therefore a 25-gene list far shorter than those averages, not a
-direction-encoding error, but no full-length prediction has been decoded to confirm it,
-and matching signs would not by themselves make the decoded numbers reliable.
+direction-encoding error. A later full-length prediction supports this for the top of the
+list: decoded inside it, the first 25 entries agree with their tokens. Further down,
+agreement collapses, reaching zero in the bottom quarter of each list [13]. Matching
+signs would not by themselves make the decoded numbers reliable, and none has been
+compared with measured expression.
 Our response was conservative: the token direction is treated as the prediction,
 decoded values are shown only in a separate experimental section, and from the second
 version of the prompt onward they are not given to the language model at all.
@@ -237,7 +253,9 @@ The obvious next step is the one this version deliberately leaves out: live Cell
 inference, so that questions could cover additional perturbations and cell lines, within
 the scope CellGemma supports, rather than one precomputed prediction. Running or verifying CellGemma on TPU has not been done; no TPU
 result is claimed here. The full list of known limitations is in the repository [12]. Other directions: stricter evidence labelling, reading full text where article
-licences allow, and settling the decoder question by decoding a full-length prediction.
+licences allow, finding out why the decoder's signs fail toward the bottom of a
+full-length list, and comparing predictions with measured expression, bearing in mind that
+the most accessible K562 data come from CellGemma's own training-data family.
 
 Until then, the tool does one narrow thing carefully: it turns one prediction into a short,
 checkable reading list with its reasoning attached, and it tells you exactly how far to
@@ -254,8 +272,10 @@ historical example, then try a dry run without Gemini before your first live rep
 - Installation guide: <https://github.com/Danny4277/perturbevidence/blob/main/docs/install.md>
 - Release v0.1.2, current when this article was first published:
   <https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.2>
-- Current release, v0.1.3, with the decoder correction:
+- Release v0.1.3, with the first decoder correction:
   <https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.3>
+- Current release, v0.1.4, with the full-length follow-up:
+  <https://github.com/Danny4277/perturbevidence/releases/tag/v0.1.4>
 
 ## References
 
@@ -288,6 +308,8 @@ historical example, then try a dry run without Gemini before your first live rep
 11. Installation measurements:
     <https://github.com/Danny4277/perturbevidence/blob/main/docs/install.md>
 12. Limitations: <https://github.com/Danny4277/perturbevidence/blob/main/docs/limitations.md>
+13. Full-length generation and decoder follow-up (experimental):
+    <https://github.com/Danny4277/perturbevidence/blob/main/docs/phase3/findings.md>
 
 ---
 

@@ -6,6 +6,56 @@ Notable changes to PerturbEvidence (formerly BioResearch Copilot). The format fo
 
 ## [Unreleased]
 
+## [0.1.4] — 2026-12-16
+
+**Full-length generation research and documentation corrections.** The application,
+prompt (`research-report-v2`), retrieval, ranking, validation logic, models and the
+original 25-gene reference prediction are unchanged. The app still interprets that
+precomputed prediction; it does not run, import or interpret new CellGemma predictions.
+No new application features.
+
+### Added
+
+- **Experimental full-length generation (Phase 3), as research records.** On local
+  hardware (Apple M4 Pro, bf16, no quantization), the pinned CellGemma revision and the
+  reference prompt produced a greedy prediction that stopped on its own at `<eos>` after
+  1,026 tokens: 512 valid signed gene entries naming 507 distinct genes, with five
+  repeats and one dangling sign. This is one prediction for one model, cell, perturbation
+  and configuration; natural termination is not evidence of biological completeness.
+  Outputs, manifests and checksums are in `benchmarks/phase3/`; findings in
+  `docs/phase3/findings.md`.
+- **Decoder analysis on real prefixes,** kept per occurrence so repeated genes are never
+  collapsed (`decoder_occurrences.csv`), with occurrence, first-occurrence and
+  notebook-vector summaries. Decoded inside the full list, the first 25 entries agree in
+  sign with their tokens 25/25 (0/25 when decoded alone), as do the 25 reference genes;
+  cumulative agreement is 50/50, 123/128, 242/256 and 273/512, and 0 in the bottom quarter
+  of each direction list.
+- **Reproduction measures,** reported separately: the T4 reference and the MPS run share a
+  5-entry common prefix, 12/25 positional agreement and 22/25 genes (Spearman 0.992), with
+  different membership in both direction lists; same-machine runs are identical.
+  Teacher-forcing shows near-tied steps at bf16 resolution; the cause of the cross-machine
+  difference is not established.
+- A synthetic factorial decoder probe separating list length, composition, rank and
+  baseline (results apply to the tested grid only).
+- Feasibility assessments for comparing predictions with measured K562 CRISPRi data
+  (Replogle 2022, CC BY 4.0, a CellGemma training-data family, so any comparison would be a
+  consistency check) and for later pathway analysis. Neither was implemented.
+- `scripts/phase3_*.py`, a free-Colab notebook (`notebooks/03_phase3_generation.ipynb`)
+  and offline tests for the recorded artifacts.
+
+### Changed
+
+- **Decoder explanation updated.** The v0.1.3 hypothesis (a truncated list) is now
+  supported by a real full-length prediction for the top of the list. The decoder is
+  still not validated: its signs collapse in the lower half of a full-length list, and no
+  decoded value has been compared with measured expression. Updated in the app's caveat
+  (shown in every new report), README, tutorial, limitations, decoder caveat, project
+  page and article one (with a second dated correction; the original publication date and
+  the 14 December correction are kept). Historical reports and earlier release notes keep
+  their wording, with dated annotations where they are shown.
+- The app's decoder help text no longer calls the disagreement a "suspected, unconfirmed
+  decoder direction issue".
+
 ## [0.1.3] — 2026-12-15
 
 **Scientific corrections.** A corrective release: the research pipeline, prompt, retrieval

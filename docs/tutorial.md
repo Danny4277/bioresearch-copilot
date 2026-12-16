@@ -102,8 +102,10 @@ The 25 genes CellGemma generated, in rank order, each signed **+** (predicted up
 The tab also shows decoded expression changes (log fold change). **Read the caveat
 there:** for all 25 generated genes, the decoded value has the opposite sign to the token
 in the reference run. The likeliest explanation is that this 25-gene prediction is far
-shorter than the average list lengths in the decoder's stored training statistics; it is
-not confirmed. The token direction is
+shorter than the average list lengths in the decoder's stored training statistics. A
+full-length research prediction for the same cell (v0.1.4) supports that for the top of
+the list, but the decoder is not validated, and its signs fail at the bottom of a long
+list. The token direction is
 treated as the prediction and the decoded values are shown for context only
 ([decoder-direction-caveat.md](decoder-direction-caveat.md)). Decoded values are not sent
 to Gemini.
