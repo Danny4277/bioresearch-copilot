@@ -1,0 +1,193 @@
+# Phase 4 corrections
+
+Every statement corrected after the first Phase 4 commit
+(`4e766b744d99726da2fd9d84d971f88a4cc67ff0`), with what was wrong and what replaced it.
+**No measured result was changed.** Every number in
+`track_a_biological_consistency.json`, `rankings.json`, `retrieval_metrics.json` and
+`relevance_provisional.tsv` is as first measured; a programmatic comparison over all 201
+numeric and boolean values in the Track A artifact before and after confirms no change.
+New analyses are additive and live in separate files.
+
+## Track A — what the paired baseline actually is
+
+| | |
+|---|---|
+| **Was** | "the token sign simply repeats the direction of this dataset's own mean perturbation response on 412" |
+| **Wrong because** | The paired comparison uses `np.sign` of **CellGemma's clipped baseline-minus-control vector**, `max(0, control + mean_delta_global) − control`. That is the model's own shipped quantity, not the measured mean shift over the dataset's 2,176 targeting rows. |
+| **Now** | The vector is named explicitly wherever the comparison is described, and `track_a_sensitivity.json` keeps four quantities apart: measured change against control, measured mean shift, measured residual, and the CellGemma vector. |
+| **Measured follow-up** | The zero floor changes the value on **371 of 437 genes** and the sign on 7; raw and clipped correlate at Spearman 0.998. So `mean_delta_global` and "CellGemma's mean shift" are not interchangeable names, though for sign purposes they rarely differ. |
+
+Key names inside the frozen JSON still read `mean_shift` for continuity with the first
+release; a `baseline_identity` field now states what they mean.
+
+## Track A — the chance-level claim
+
+| | |
+|---|---|
+| **Was** | "Against the residual it should do no better than chance by construction." |
+| **Wrong because** | Two separate errors. A residual that averages to zero over *perturbations for a gene* says nothing about the sign balance of one perturbation's residuals *across genes*. And the vector being scored is not the mean shift that was subtracted, so nothing follows "by construction" in any case. |
+| **Now** | The agreement is reported as measured, with the residual sign distribution stated: **189 positive, 248 negative**, so a constant all-negative prediction scores **0.5675**, not 0.5. That is the floor the 0.744 figure should be read against, alongside the paired comparison. |
+
+## Track A — the net +11, reconciled
+
+The gain over the baseline was stated without showing where it comes from. It now
+decomposes exactly, and the decomposition is asserted by a test:
+
+| Case | Count | Prediction right | Baseline right | Net |
+|---|---|---|---|---|
+| Prediction repeats the baseline direction | 412 | — | — | 0 |
+| The two point opposite ways | 18 | 12 | 6 | **+6** |
+| Baseline has no direction (vector is exactly 0) | 7 | 5 | 0 | **+5** |
+| | | 325 | 314 | **+11** |
+
+The +5 is a gain over a baseline that declines to answer, not over a wrong answer. Worth
+saying plainly: the model's advantage over its own shipped vector is six genes of genuine
+disagreement plus five of abstention.
+
+## Track A — two new baselines
+
+- **Sign permutation on the same 437 genes.** The frozen random baseline re-draws genes
+  *and* permutes signs, mixing gene selection with direction assignment. The new one
+  permutes signs only: mean 0.5083, **0 of 1,000 draws at or above the observed 0.7437**.
+  Both are reported; neither is a significance test.
+- **Leave-MYC-out mean shift.** The MYC row is one of the 2,176 targeting rows defining the
+  measured mean shift, so it contributes to its own baseline. Removing it moves the shift
+  by at most 0.000677, flips **no** residual sign, and leaves the figure at 325/437. Derived
+  algebraically from the frozen quantities, with no second read of the dataset.
+
+## Retrieval — what was judged
+
+| | |
+|---|---|
+| **Was** | "8 of 14 questions have no directly relevant paper anywhere in the judged pool"; "no system can retrieve support for it because the pool contains none" |
+| **Wrong because** | It reads as though all 424 pooled papers were judged for every question. They were not: judgments cover each question's union of the four systems' top 12 — 30 to 40 candidates, 484 judgments in all. |
+| **Now** | "no directly relevant paper **among the candidates judged for them**". For Q01: none of its **32** judged candidates directly tests the claim, so **no system surfaced one into its top 12** — not that the pool contains none. The other 392 papers were never judged and are not assumed irrelevant. |
+
+## Retrieval — what the coverage probes show
+
+| | |
+|---|---|
+| **Was** | The probes were presented as closing the Q01 gap. |
+| **Wrong because** | They show that **related** older work on MYC, K562 and differentiation is reachable through the same public interface. They do not establish that a paper giving **direct experimental support** for Q01 exists, and no probe result was judged against the rubric or added to the frozen pool. |
+| **Now** | Stated as a limit in both `coverage_probe.json` and the findings; whether such a paper exists is listed as a question for a domain reader. |
+
+## Retrieval — the Europe PMC row is not like-for-like
+
+BM25, the embedder and the full strategy each rank the whole 424-paper pool. Europe PMC's
+ordering covers only the papers its own keyword query returned for that question, at most
+25, which it had no opportunity to expand — so its recall in particular is bounded by that
+subset. The table now carries a footnote, and `retrieval_metrics.json` a
+`candidate_set_asymmetry` field. The like-for-like comparison is among the three full-pool
+rankers; the full strategy still ranks last among those.
+
+## Retrieval — the six 2027 records
+
+Resolved individually against Europe PMC's `pubYear`, `firstPublicationDate`,
+`electronicPublicationDate` and `journalInfo`. All six were **first published online
+between September and November 2026** and assigned to a 2027 journal issue — five to a
+January 2027 volume-one issue, one to a March 2027 print issue. Europe PMC's `pubYear`
+follows the issue year. **Legitimate future issue dates, not metadata errors and not
+online-first ambiguity.** Read the 2027 bucket as 2026; the recency skew is unchanged.
+
+## Retrieval — the reserved split is spent
+
+It was held out until the evaluation code was fixed and reported separately, which is what
+it was for. It has now been examined. These fourteen questions are **not** an untouched
+test set for any future retrieval optimization; that needs a new held-out set drawn before
+the change. Recorded in `retrieval_metrics.json` as `split_status`.
+
+## Reports — a v2 report exists
+
+| | |
+|---|---|
+| **Was** | "No recorded report was generated with prompt research-report-v2", and from it: v2 cannot be audited offline. |
+| **Wrong because** | The repository statement was correct and remains so. The *inference* was not: absence from the released repository does not establish that none was ever generated. |
+| **Now** | A read-only search found one, exported 2026-12-05 to `~/Downloads`, recovered and audited in `v2_report_recovery.json`. Its excerpts verify 6/6. v2 avoided the residual-versus-control error in all eight claims where v1 made it in five of nine; the evidence-label and context-mismatch problems persist. |
+
+## Reports — magnitude claims are not structurally impossible
+
+| | |
+|---|---|
+| **Was** | Implied that because v2 omits decoded values, unsupported magnitude claims cannot occur. |
+| **Wrong because** | A language model can invent magnitude language from a bare gene list, or carry it in from a quoted abstract — the recovered report's own E10 excerpt contains "strong correlation". |
+| **Now** | Zero magnitude claims in the recovered report is reported as a measured outcome of one generation, not a property of the prompt. `unsupported_magnitude` stays in the rubric and stays measured. |
+
+## Live evaluation — reports versus requests, and real usage
+
+The first proposal conflated reports with API requests and estimated usage from the v1
+report at roughly 25,000 input tokens each, omitting thinking tokens entirely. The
+recovered v2 report gives the real figures: **4,660 input, 1,881 output, 1,948 thinking,
+8,489 total**, one attempt — about five times smaller than the estimate. With
+`max_attempts = 2`, *n* reports cost **up to 2*n* requests**; the proposal now caps
+**requests**, stages a four-report pilot before the remaining eight, keeps the abstention
+questions, states that model availability and free-tier eligibility are **not** established
+and must be checked from the provider's current documentation, and **stops outright if
+zero-cost execution cannot be established**.
+
+## Annotation sheets — made fit for a human
+
+The first templates carried identifiers only: `Q01`, `MED:34372874`, and blank columns. No
+question text, no title, no way to reach the paper. They are replaced by sheets in
+`annotation/` that carry the question in full, the title, journal and year, and a Europe
+PMC link, with the allowed labels written into the column headers and explicit
+`uncertain` and `insufficient_information` columns. Rows are shuffled within each question
+under a fixed seed, and no system name, ranking position or provisional label appears
+anywhere — asserted by tests. A 110-row stratified pilot covers all 32 Q01 candidates plus
+up to six per question that the strategies disagree about, alongside the nine claims.
+
+## Phase 4C corrections
+
+**C9. The v2 evidence-label audit contradicted itself.** It reported "1 of 4" agreement and
+also called the DCTPP1 item "reasonably supports". Both were about different axes and
+neither said so. Replaced by `reconciled_evidence_label_audit` in `v2_report_recovery.json`,
+which scores every item on two axes — whether the citation establishes the *general*
+mechanism, and whether it bears on *this* prediction (MYC loss of function in K562). The
+original text is kept with a `superseded_note`. Agreement is now stated twice, honestly: 1
+of 4 on the label as written, 2 of 4 on the mechanism axis, 0 of 4 on direct support for the
+prediction.
+
+**C10. "The absence of v2 reports does not establish that none were generated" applied to my
+own reasoning too.** Noted in the previous round; the reconciliation adds the consequence,
+which is that the one recovered report is a single observation and its token usage is **not
+a maximum**. The pilot records actual usage rather than assuming the recovered figures.
+
+**C11. "Four reports" is not "four requests".** The earlier proposal capped reports. With
+`max_attempts = 2` a report can cost two requests, so the cap is now eight requests counted
+at the provider boundary, enforced before each call.
+
+## Phase 4 harness correction
+
+**C12. The first mock dry run failed, and was reported as a success.** Independent review
+found that all four reports in `pilot_dry_run.json` had status `llm_error`.
+`MockLLMProvider()` was constructed with no configured responses, so every call raised
+`LLMError`; the production pipeline catches that and returns a failed report. Two
+observations made the failure look like a success, and both were real but irrelevant:
+retrieval runs *before* generation, so the frozen-ranking check genuinely passed, and the
+request counter genuinely incremented, because a failed call does reach the provider. What
+was never exercised was generation, structured-output validation, or anything downstream of
+it. The claim of "four completed reports, end to end" was wrong, and the status field —
+which was in the artifact all along — would have shown it.
+
+The fix is a deterministic, schema-valid mock responder (`scripts/phase4_mock_fixture.py`)
+that quotes verbatim text out of the prompt's own evidence blocks, so validation checks real
+excerpts against real abstracts. The corrected dry run yields four `complete` reports with
+12/12 excerpts verified each. The failed artifact is preserved as
+`live/pilot_dry_run_FAILED_20261216.json`.
+
+**Mock outputs are engineering verification fixtures, not scientific evaluation results.**
+Every fixture statement is prefixed `FIXTURE` for that reason. The corrected dry run says
+the harness works; it says nothing whatever about prompt v2.
+
+**C13. The harness now fails closed.** It previously continued to the next question after a
+failed generation, which is how four failures became a four-report run. It now stops on
+`llm_error` or `invalid_output`, stops on a returned model identity that is absent or
+unexpected, verifies **all four** frozen rankings before the first provider call so a
+mismatch costs zero requests, persists accounting after every question, refuses to start a
+live run when one already exists, and refuses to start without the owner's recorded
+confirmation and a check that the installed SDK really honours `attempts=1`.
+
+**C14. A manual confirmation is not independent verification.** The confirmation file
+records that the project owner states they checked free-tier eligibility, billing status,
+credential/project correspondence and remaining quota. It does not verify any of it — the
+billing configuration is in the owner's console and is not reachable from the script. The
+artifact says so in the field itself, not only in prose.

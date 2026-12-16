@@ -1,0 +1,87 @@
+{
+  "schema": "perturbevidence.phase4-coverage-probe/1",
+  "retrieved_utc": "2026-12-16",
+  "purpose": "Test whether the frozen pool's recency skew is a property of the literature or of the queries. These results are NOT part of the frozen pool and were not ranked or judged.",
+  "pool_year_distribution": {
+    "2021": 3,
+    "2022": 3,
+    "2023": 8,
+    "2024": 24,
+    "2025": 62,
+    "2026": 318,
+    "2027": 6,
+    "total": 424
+  },
+  "observation": "318 of 424 pooled papers are from 2026. The application's four Europe PMC queries pass no sort parameter, so Europe PMC's default ordering applies, and at a page size of 25 the result is dominated by very recent work.",
+  "probes": [
+    {
+      "query": "MYC AND K562 AND differentiation AND PUB_YEAR:1990",
+      "returned": 10,
+      "sample": [
+        "MED:2159816 (1990) Increased erythroid potentiating activity ... and jun/fos",
+        "MED:2206022 (1990) Tiazofurin action in leukemia: down-regulation of oncogenes",
+        "MED:2404028 (1990) Stage-related proliferative activity ... c-myb"
+      ]
+    },
+    {
+      "query": "(MYC AND K562 AND differentiation) AND (FIRST_PDATE:[1985-01-01 TO 2005-12-31])",
+      "returned": 10,
+      "sample": [
+        "MED:15120940 (2004) Ectopic cyclin D1 expression blocks STI571-induced erythroid differentiation of K562 cells",
+        "MED:15941718 (2005) CTCF regulates growth and erythroid differentiation of human myeloid leukemia cells",
+        "MED:16177182 (2005) GATA-1 mediates auto-regulation of Gfi-1B transcription in K562 cells"
+      ]
+    },
+    {
+      "query": "MYC AND K562 AND differentiation AND (PUB_YEAR:[1985 TO 2010])",
+      "returned": null,
+      "error": "HTTP 500 from Europe PMC; the range syntax above (FIRST_PDATE) works instead. Recorded because a failed query is part of the record."
+    }
+  ],
+  "conclusion": "Older K562 differentiation literature exists and is reachable through the same public interface. The frozen pool's gap is produced by the retrieval configuration, not by the literature. This is a coverage finding about PerturbEvidence's retrieval, and it is not fixed in this phase: Phase 4 does not change the retrieval algorithm.",
+  "publication_year_2027_records": {
+    "count": 6,
+    "determination": "legitimate future issue dates, not metadata issues and not errors",
+    "method": "Each PMID was checked against Europe PMC's own pubYear, firstPublicationDate, electronicPublicationDate and journalInfo fields.",
+    "records": [
+      {
+        "key": "MED:42766962",
+        "first_published_online": "2026-09-17",
+        "issue": "2027 Mar, vol 338 Pt A",
+        "journal": "Biomaterials"
+      },
+      {
+        "key": "MED:43018475",
+        "first_published_online": "2026-11-12",
+        "issue": "2027 Jan, vol 3(1)",
+        "journal": "Journal of human immunity"
+      },
+      {
+        "key": "MED:43054823",
+        "first_published_online": "2026-11-04",
+        "issue": "2027 Jan, vol 33(1)",
+        "journal": "Oncology letters"
+      },
+      {
+        "key": "MED:43102056",
+        "first_published_online": "2026-11-27",
+        "issue": "2027 Jan, vol 57(1)",
+        "journal": "Oncology reports"
+      },
+      {
+        "key": "MED:43169322",
+        "first_published_online": "2026-10-17",
+        "issue": "2027 Jan, vol 4(1)",
+        "journal": "Blood neoplasia"
+      },
+      {
+        "key": "MED:43169686",
+        "first_published_online": "2026-11-25",
+        "issue": "2027 Jan, vol 26(1)",
+        "journal": "Molecular and clinical oncology"
+      }
+    ],
+    "reading": "Europe PMC's pubYear follows the journal issue year, so all six are 2026 online-first records. Read the 2027 bucket of the year distribution as 2026; the recency skew is unchanged."
+  },
+  "what_the_probes_do_not_show": "The probes establish that related older work on MYC, K562 and differentiation is reachable through the same public interface. They do NOT establish that a paper giving direct experimental support for Q01 exists. No probe result was judged against the rubric, and none was added to the frozen pool."
+}

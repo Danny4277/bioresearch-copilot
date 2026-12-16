@@ -1,0 +1,179 @@
+{
+  "schema": "perturbevidence.phase4-v2-recovery/1",
+  "search": {
+    "method": "read-only search of local project directories, prior exports, git history (all refs) and logs",
+    "locations": [
+      "~/bioresearch-copilot (working tree, ignored files, and git log --all)",
+      "~/Downloads",
+      "~/Documents",
+      "~/Desktop",
+      "~/.cache"
+    ],
+    "queries": [
+      "files named *report*.json / *report*.md",
+      "grep -rl 'research-report-v2'",
+      "files named bioresearch* or perturbevidence*",
+      "git log --all over data/reports and app/examples"
+    ],
+    "nothing_was_modified": true
+  },
+  "result": "FOUND: exactly one research-report-v2 report, as a Markdown export outside the repository.",
+  "correction_to_the_earlier_finding": "Phase 4 first reported that no recorded report in the REPOSITORY used prompt v2, and inferred that v2 could not be audited offline. The repository statement was correct; the inference was not. A v2 report was generated on 2026-12-05 and exported to ~/Downloads. The absence of v2 reports in the released repository did not establish that none was ever generated, and it did not.",
+  "report": {
+    "path": "~/Downloads/bioresearch_report_20261205T231717Z.md",
+    "format": "Markdown export only; no JSON counterpart exists anywhere searched",
+    "created": "2026-12-05T23:17:17+00:00",
+    "prompt_version": "research-report-v2",
+    "provider": "gemini",
+    "requested_model": "gemini-3.8-flash",
+    "returned_model": "gemini-3.8-flash",
+    "attempts": 1,
+    "latency_seconds": 233.376,
+    "usage": {
+      "prompt_tokens": 4660,
+      "output_tokens": 1881,
+      "thinking_tokens": 1948,
+      "total_tokens": 8489
+    },
+    "question": "identical to the v1 reports",
+    "evidence_items": 12,
+    "evidence_keys_identical_to_v1": true,
+    "distinct_generation": true,
+    "why_distinct": "Different timestamp (23:17:17Z against 22:03:24Z), different prompt version, six excerpts against five, different relationship counts (supports 3 / contextual 1 against supports 2 / contextual 2), and materially different claim wording. Not a re-export of the v1 report.",
+    "validation_as_recorded": "excerpts verified 6/6; items dropped 0; issues 0"
+  },
+  "independent_verification": {
+    "excerpt_quotation_rate": "6 of 6 verbatim, re-checked against abstracts re-fetched from Europe PMC",
+    "method": "whitespace-normalised match against title plus abstract by identifier"
+  },
+  "audit_of_the_v2_claims": {
+    "label_provenance": "provisional (Claude reading the export against the rubric); NOT independent expert review",
+    "residual_confused_with_control": {
+      "rate": "0 of 8 claims",
+      "finding": "This is the substantive difference from v1. v2 states 'positive residual (+)' and 'negative residual (-)' throughout, carries the caveat 'Token signs are CellGemma's predicted residuals relative to the dataset-wide mean-shift baseline, not necessarily changes relative to the untreated control' in the prediction block, and hedges its interpretations with 'relative to the average perturbation response' and 'relative to the dataset baseline'. The v1 report made this error in 5 of 9 claims.",
+      "caution": "One generation. This shows v2 CAN frame residuals correctly, not that it always does."
+    },
+    "unsupported_magnitude": {
+      "rate": "0 of 8 claims",
+      "important_correction": "Excluding decoded values from prompt v2 does NOT make unsupported magnitude claims structurally impossible. A language model can invent magnitude language from the gene list alone, or carry it in from a quoted abstract (E10's own wording here includes 'strong correlation'). That this generation asserted no magnitude is a measured outcome of one report, not a property of the prompt."
+    },
+    "biological_context_mismatch": {
+      "rate": "3 of 8 claims",
+      "note": "The DCTPP1 (hepatocellular carcinoma), ribosome-biogenesis (medulloblastoma, colorectal) and differentiation-block (overexpression) claims still carry other-context evidence into a K562 knockdown setting. v2's limitations name this explicitly, which v1's did not do as fully."
+    },
+    "evidence_labels": {
+      "generated": {
+        "supports": 3,
+        "contradicts": 0,
+        "contextual": 1,
+        "inconclusive": 0
+      },
+      "provisional_review": "The DCTPP1 item is reasonably 'supports'; the ribosome-biogenesis item cited to a CDK8 depletion study and a colorectal correlation is still better described as contextual, the same error v1 made. The differentiation-block item grouping E2 and E3 under 'supports' overstates: E3 is overexpression and its own quoted text says the block is 'transient and reversible' and 'insufficient for leukemogenesis'.",
+      "agreement": "1 of 4 grouped evidence items agrees with review",
+      "superseded_note": "The 'agreement: 1 of 4' figure and the remark that the DCTPP1 item is 'reasonably supports' read as contradictory because they judged different things without saying so. Both are kept above as first written; reconciled_evidence_label_audit below replaces them."
+    },
+    "abstention_and_sufficiency": {
+      "evidence_sufficiency_reported": "limited",
+      "note": "v2 states 'No contradicting or inconclusive evidence was reported among the retrieved abstracts; this does not show that none exists', which is the correct hedge. It did not abstain on the central erythroid claim, which Track B found has no directly relevant paper among its judged candidates."
+    }
+  },
+  "redistribution_review": {
+    "contains_abstracts": false,
+    "contains_credentials": false,
+    "contains": "titles, authors, journals, identifiers, links, retrieval scores, and six short verified excerpts",
+    "longest_excerpt_words": 38,
+    "decision": "Committed as benchmarks/phase4/recovered/report_v2_20261205T231717Z.md under the same content policy the repository already applies to app/examples/myc_k562_step3_report.json: abstracts removed, short verified excerpts kept. No new category of content is introduced.",
+    "source": "the user's own export from their own application run"
+  },
+  "consequences_for_phase_4": [
+    "The claim that v2 has no recorded output is corrected: one exists, outside the repository.",
+    "Real v2 token usage is now known (4,660 input / 1,881 output / 1,948 thinking / 8,489 total), replacing the earlier estimate of roughly 25,000 input tokens per report, which was about five times too high.",
+    "A first, single-generation answer on the residual-versus-control question: v2 framed it correctly where v1 did not.",
+    "The evidence-label and context-mismatch problems are NOT resolved by v2 and persist into the shipped prompt.",
+    "Classification metrics still cannot be computed: one v2 generation, four grouped evidence items, two observed classes, one annotator."
+  ],
+  "reconciled_evidence_label_audit": {
+    "why_two_axes": "An evidence item can support a general biological mechanism while providing no direct support for this specific prediction. Collapsing the two into one label is what produced the apparent contradiction. Every item is now scored on both axes:\n  mechanism_support \u2014 does the cited text establish the general mechanism the claim states?\n  prediction_specific_support \u2014 does it bear directly on MYC loss of function in K562, the prediction's own target, perturbation direction and cell context?\nA 'supports' label in the report is a single label, so it is judged against the claim as the report wrote it; where the claim itself scopes the mechanism (as the DCTPP1 one does, saying 'in carcinoma cells'), that honesty counts in its favour on the mechanism axis and does not rescue the prediction-specific axis.",
+    "items": [
+      {
+        "item": 1,
+        "predictions": [
+          "-DCTPP1"
+        ],
+        "cited": [
+          "E7 = MED:42062634"
+        ],
+        "claim_as_written": "MYC transcriptionally activates DCTPP1 as part of an oncogenic feedback loop in carcinoma cells.",
+        "generated_label": "supports",
+        "mechanism_support": "supports",
+        "prediction_specific_support": "contextual",
+        "reviewed_label": "supports for the mechanism; contextual for the prediction",
+        "reasoning": "The quoted text states exactly what the claim states, and the claim scopes itself to carcinoma cells, so on the mechanism axis 'supports' is correct and the scoping is good practice. On the prediction-specific axis it is contextual: hepatocellular carcinoma, no K562, no MYC loss of function, so it does not show that -DCTPP1 is the right call for this cell. The inference MYC activates DCTPP1, therefore losing MYC lowers DCTPP1 is sound but is the report's reasoning, not the paper's result.",
+        "agrees_with_generated_label": "on the mechanism axis, yes"
+      },
+      {
+        "item": 2,
+        "predictions": [
+          "-WDR43",
+          "-RRP1B",
+          "-TSR1",
+          "-MRPL15"
+        ],
+        "cited": [
+          "E4 = MED:41402279",
+          "E10 = MED:41514470"
+        ],
+        "claim_as_written": "MYC activity drives ribosome biogenesis and sustains translational programs across tumor models.",
+        "generated_label": "supports",
+        "mechanism_support": "contextual",
+        "prediction_specific_support": "contextual",
+        "reviewed_label": "contextual",
+        "reasoning": "The general mechanism is well established in the literature, but these two citations do not establish it. E4 depletes CDK8, not MYC, and reports that CDK8 'cooperates with MYC'. E10 is a colorectal correlation whose own wording calls ribosome biogenesis 'a process known to be driven by MYC signalling' \u2014 it assumes the mechanism rather than testing it. So the item fails on the mechanism axis too, not only on cell-context transfer. This is the same error the v1 report made with the same two papers, and the repository's 2026-12-05 annotation already flagged it there.",
+        "agrees_with_generated_label": false
+      },
+      {
+        "item": 3,
+        "predictions": [
+          "+ALAS2",
+          "+HBZ",
+          "+GYPB"
+        ],
+        "cited": [
+          "E2 = MED:39206622",
+          "E3 = MED:41796634"
+        ],
+        "claim_as_written": "MYC overexpression imposes a block on hematopoietic differentiation, and MYC interacts with regulators of erythroid differentiation.",
+        "generated_label": "supports",
+        "mechanism_support": "inconclusive",
+        "prediction_specific_support": "contextual",
+        "reviewed_label": "inconclusive",
+        "reasoning": "The cited text partly works against the claim's strength. E3's own quoted sentence says the block is 'transient and reversible' and 'insufficient for leukemogenesis', which qualifies 'imposes a block' rather than supporting it; the report quotes that sentence and labels the item supports anyway. E2 establishes only that PELO regulates KLF10 through interaction with MYC, which is a weaker statement than 'MYC interacts with regulators of erythroid differentiation' as applied here. The perturbation is also the opposite of the prediction's: overexpression, not knockdown. This is the weakest of the four items and the one a reviewer should look at first.",
+        "agrees_with_generated_label": false
+      },
+      {
+        "item": 4,
+        "predictions": [
+          "+ALAS2"
+        ],
+        "cited": [
+          "E12 = MED:40697400"
+        ],
+        "claim_as_written": "ALAS2 is a major regulatory hub and marker of erythroid differentiation in K562 cells.",
+        "generated_label": "contextual",
+        "mechanism_support": "supports",
+        "prediction_specific_support": "contextual",
+        "reviewed_label": "contextual",
+        "reasoning": "Correctly labelled. K562 and erythroid differentiation, so the cell context matches, but the perturbation is hydroquinone exposure and the claim is about ALAS2's role rather than about MYC. Contextual is exactly right, and the report chose it.",
+        "agrees_with_generated_label": true
+      }
+    ],
+    "agreement": {
+      "on_the_label_as_the_report_wrote_it": "1 of 4 (item 4)",
+      "on_the_mechanism_axis": "2 of 4 (items 1 and 4)",
+      "reading": "The honest summary is that one of four labels is right as written, two of four citations establish the general mechanism they are cited for, and none of the four provides direct support for the specific MYC/K562 prediction. The systematic failure is not cell-context transfer alone: items 2 and 3 cite papers that do not establish even the general claim attached to them.",
+      "provisional": true,
+      "annotator_count": 1,
+      "metrics_not_computed": "Accuracy, macro F1 and a confusion matrix are still not computed: four items, one annotator, and 'contradicts' never appears."
+    }
+  }
+}

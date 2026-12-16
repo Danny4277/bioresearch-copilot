@@ -1,0 +1,1040 @@
+{
+  "schema": "perturbevidence.phase4-retrieval-metrics/1",
+  "label_provenance": "provisional (Claude + documented rules); NOT expert ground truth",
+  "pooled_recall_caveat": "Recall is over the JUDGED SET, not the pool: for each question that is the union of the four systems' top 12, 30 to 40 candidates, 484 judgments in all. The remaining papers of the 424-paper pool were never judged for that question and are NOT treated as irrelevant. This is not exhaustive literature recall.",
+  "gain": {
+    "direct": 2,
+    "contextual": 1,
+    "irrelevant": 0
+  },
+  "per_question": {
+    "Q01": {
+      "split": "development",
+      "pool_labels": {
+        "direct": 0,
+        "contextual": 22,
+        "judged": 32
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 7,
+          "relevant_total": 7,
+          "precision_at_5": 0.8,
+          "pooled_recall_at_5": 0.1818,
+          "ndcg_at_5": 0.8539,
+          "precision_at_12": 0.5833,
+          "pooled_recall_at_12": 0.3182,
+          "ndcg_at_12": 0.6679
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 11,
+          "relevant_total": 11,
+          "precision_at_5": 1.0,
+          "pooled_recall_at_5": 0.2273,
+          "ndcg_at_5": 1.0,
+          "precision_at_12": 0.9167,
+          "pooled_recall_at_12": 0.5,
+          "ndcg_at_12": 0.9452
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 12,
+          "relevant_total": 12,
+          "precision_at_5": 1.0,
+          "pooled_recall_at_5": 0.2273,
+          "ndcg_at_5": 1.0,
+          "precision_at_12": 1.0,
+          "pooled_recall_at_12": 0.5455,
+          "ndcg_at_12": 1.0
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 8,
+          "relevant_total": 8,
+          "precision_at_5": 1.0,
+          "pooled_recall_at_5": 0.2273,
+          "ndcg_at_5": 1.0,
+          "precision_at_12": 0.6667,
+          "pooled_recall_at_12": 0.3636,
+          "ndcg_at_12": 0.7583
+        }
+      }
+    },
+    "Q02": {
+      "split": "development",
+      "pool_labels": {
+        "direct": 2,
+        "contextual": 12,
+        "judged": 30
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": 5,
+          "direct_at_12": 1,
+          "contextual_at_12": 8,
+          "relevant_total": 9,
+          "precision_at_5": 1.0,
+          "pooled_recall_at_5": 0.3571,
+          "ndcg_at_5": 0.7283,
+          "precision_at_12": 0.75,
+          "pooled_recall_at_12": 0.6429,
+          "ndcg_at_12": 0.6722
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": 5,
+          "direct_at_12": 1,
+          "contextual_at_12": 6,
+          "relevant_total": 7,
+          "precision_at_5": 1.0,
+          "pooled_recall_at_5": 0.3571,
+          "ndcg_at_5": 0.7283,
+          "precision_at_12": 0.5833,
+          "pooled_recall_at_12": 0.5,
+          "ndcg_at_12": 0.5925
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": 7,
+          "direct_at_12": 1,
+          "contextual_at_12": 8,
+          "relevant_total": 9,
+          "precision_at_5": 0.8,
+          "pooled_recall_at_5": 0.2857,
+          "ndcg_at_5": 0.5347,
+          "precision_at_12": 0.75,
+          "pooled_recall_at_12": 0.6429,
+          "ndcg_at_12": 0.6477
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": 9,
+          "direct_at_12": 1,
+          "contextual_at_12": 5,
+          "relevant_total": 6,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.2143,
+          "ndcg_at_5": 0.4216,
+          "precision_at_12": 0.5,
+          "pooled_recall_at_12": 0.4286,
+          "ndcg_at_12": 0.4766
+        }
+      }
+    },
+    "Q03": {
+      "split": "development",
+      "pool_labels": {
+        "direct": 1,
+        "contextual": 4,
+        "judged": 35
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": 1,
+          "direct_at_12": 1,
+          "contextual_at_12": 2,
+          "relevant_total": 3,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.2,
+          "ndcg_at_5": 0.5065,
+          "precision_at_12": 0.25,
+          "pooled_recall_at_12": 0.6,
+          "ndcg_at_12": 0.6812
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": 1,
+          "direct_at_12": 1,
+          "contextual_at_12": 2,
+          "relevant_total": 3,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.2,
+          "ndcg_at_5": 0.5065,
+          "precision_at_12": 0.25,
+          "pooled_recall_at_12": 0.6,
+          "ndcg_at_12": 0.6534
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": 3,
+          "direct_at_12": 1,
+          "contextual_at_12": 1,
+          "relevant_total": 2,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.2,
+          "ndcg_at_5": 0.2533,
+          "precision_at_12": 0.1667,
+          "pooled_recall_at_12": 0.4,
+          "ndcg_at_12": 0.3217
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": 11,
+          "direct_at_12": 1,
+          "contextual_at_12": 1,
+          "relevant_total": 2,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.1667,
+          "pooled_recall_at_12": 0.4,
+          "ndcg_at_12": 0.2315
+        }
+      }
+    },
+    "Q04": {
+      "split": "development",
+      "pool_labels": {
+        "direct": 0,
+        "contextual": 3,
+        "judged": 40
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 1,
+          "relevant_total": 1,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.3333,
+          "ndcg_at_5": 0.4693,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.3333,
+          "ndcg_at_12": 0.4693
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 1,
+          "relevant_total": 1,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.3333,
+          "ndcg_at_12": 0.1413
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 2,
+          "relevant_total": 2,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.3333,
+          "ndcg_at_5": 0.2961,
+          "precision_at_12": 0.1667,
+          "pooled_recall_at_12": 0.6667,
+          "ndcg_at_12": 0.4317
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 0,
+          "relevant_total": 0,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.0,
+          "pooled_recall_at_12": 0.0,
+          "ndcg_at_12": 0.0
+        }
+      }
+    },
+    "Q05": {
+      "split": "development",
+      "pool_labels": {
+        "direct": 0,
+        "contextual": 13,
+        "judged": 34
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 6,
+          "relevant_total": 6,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.2308,
+          "ndcg_at_5": 0.5296,
+          "precision_at_12": 0.5,
+          "pooled_recall_at_12": 0.4615,
+          "ndcg_at_12": 0.504
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 6,
+          "relevant_total": 6,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 0.1538,
+          "ndcg_at_5": 0.5531,
+          "precision_at_12": 0.5,
+          "pooled_recall_at_12": 0.4615,
+          "ndcg_at_12": 0.5724
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 5,
+          "relevant_total": 5,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.0769,
+          "ndcg_at_5": 0.1696,
+          "precision_at_12": 0.4167,
+          "pooled_recall_at_12": 0.3846,
+          "ndcg_at_12": 0.3399
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 3,
+          "relevant_total": 3,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 0.1538,
+          "ndcg_at_5": 0.2773,
+          "precision_at_12": 0.25,
+          "pooled_recall_at_12": 0.2308,
+          "ndcg_at_12": 0.2196
+        }
+      }
+    },
+    "Q06": {
+      "split": "development",
+      "pool_labels": {
+        "direct": 2,
+        "contextual": 10,
+        "judged": 31
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": 1,
+          "direct_at_12": 1,
+          "contextual_at_12": 6,
+          "relevant_total": 7,
+          "precision_at_5": 0.8,
+          "pooled_recall_at_5": 0.3333,
+          "ndcg_at_5": 0.7777,
+          "precision_at_12": 0.5833,
+          "pooled_recall_at_12": 0.5833,
+          "ndcg_at_12": 0.6625
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": 1,
+          "direct_at_12": 2,
+          "contextual_at_12": 2,
+          "relevant_total": 4,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 0.1667,
+          "ndcg_at_5": 0.5308,
+          "precision_at_12": 0.3333,
+          "pooled_recall_at_12": 0.3333,
+          "ndcg_at_12": 0.5083
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": 1,
+          "direct_at_12": 2,
+          "contextual_at_12": 6,
+          "relevant_total": 8,
+          "precision_at_5": 1.0,
+          "pooled_recall_at_5": 0.4167,
+          "ndcg_at_5": 0.9714,
+          "precision_at_12": 0.6667,
+          "pooled_recall_at_12": 0.6667,
+          "ndcg_at_12": 0.8017
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": 1,
+          "direct_at_12": 2,
+          "contextual_at_12": 3,
+          "relevant_total": 5,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.25,
+          "ndcg_at_5": 0.7626,
+          "precision_at_12": 0.4167,
+          "pooled_recall_at_12": 0.4167,
+          "ndcg_at_12": 0.6026
+        }
+      }
+    },
+    "Q07": {
+      "split": "development",
+      "pool_labels": {
+        "direct": 0,
+        "contextual": 4,
+        "judged": 38
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 1,
+          "relevant_total": 1,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.25,
+          "ndcg_at_5": 0.2463,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.25,
+          "ndcg_at_12": 0.2463
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 2,
+          "relevant_total": 2,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.1667,
+          "pooled_recall_at_12": 0.5,
+          "ndcg_at_12": 0.2407
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 1,
+          "relevant_total": 1,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.25,
+          "ndcg_at_12": 0.1175
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 1,
+          "relevant_total": 1,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.25,
+          "ndcg_at_12": 0.1175
+        }
+      }
+    },
+    "Q08": {
+      "split": "development",
+      "pool_labels": {
+        "direct": 1,
+        "contextual": 1,
+        "judged": 39
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 0,
+          "relevant_total": 0,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.0,
+          "pooled_recall_at_12": 0.0,
+          "ndcg_at_12": 0.0
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": 3,
+          "direct_at_12": 1,
+          "contextual_at_12": 0,
+          "relevant_total": 1,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.5,
+          "ndcg_at_5": 0.3801,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.5,
+          "ndcg_at_12": 0.3801
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": 1,
+          "direct_at_12": 1,
+          "contextual_at_12": 1,
+          "relevant_total": 2,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 1.0,
+          "ndcg_at_5": 0.9072,
+          "precision_at_12": 0.1667,
+          "pooled_recall_at_12": 1.0,
+          "ndcg_at_12": 0.9072
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": 12,
+          "direct_at_12": 1,
+          "contextual_at_12": 0,
+          "relevant_total": 1,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.5,
+          "ndcg_at_12": 0.2054
+        }
+      }
+    },
+    "Q09": {
+      "split": "reserved",
+      "pool_labels": {
+        "direct": 0,
+        "contextual": 18,
+        "judged": 32
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 7,
+          "relevant_total": 7,
+          "precision_at_5": 0.8,
+          "pooled_recall_at_5": 0.2222,
+          "ndcg_at_5": 0.786,
+          "precision_at_12": 0.5833,
+          "pooled_recall_at_12": 0.3889,
+          "ndcg_at_12": 0.6329
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 6,
+          "relevant_total": 6,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.1667,
+          "ndcg_at_5": 0.6164,
+          "precision_at_12": 0.5,
+          "pooled_recall_at_12": 0.3333,
+          "ndcg_at_12": 0.5384
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 11,
+          "relevant_total": 11,
+          "precision_at_5": 1.0,
+          "pooled_recall_at_5": 0.2778,
+          "ndcg_at_5": 1.0,
+          "precision_at_12": 0.9167,
+          "pooled_recall_at_12": 0.6111,
+          "ndcg_at_12": 0.9432
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 7,
+          "relevant_total": 7,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.1667,
+          "ndcg_at_5": 0.6844,
+          "precision_at_12": 0.5833,
+          "pooled_recall_at_12": 0.3889,
+          "ndcg_at_12": 0.6396
+        }
+      }
+    },
+    "Q10": {
+      "split": "reserved",
+      "pool_labels": {
+        "direct": 2,
+        "contextual": 14,
+        "judged": 34
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": 3,
+          "direct_at_12": 1,
+          "contextual_at_12": 7,
+          "relevant_total": 8,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.1875,
+          "ndcg_at_5": 0.5308,
+          "precision_at_12": 0.6667,
+          "pooled_recall_at_12": 0.5,
+          "ndcg_at_12": 0.5933
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": 2,
+          "direct_at_12": 1,
+          "contextual_at_12": 6,
+          "relevant_total": 7,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.1875,
+          "ndcg_at_5": 0.588,
+          "precision_at_12": 0.5833,
+          "pooled_recall_at_12": 0.4375,
+          "ndcg_at_12": 0.5814
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": 2,
+          "direct_at_12": 1,
+          "contextual_at_12": 5,
+          "relevant_total": 6,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.1875,
+          "ndcg_at_5": 0.4541,
+          "precision_at_12": 0.5,
+          "pooled_recall_at_12": 0.375,
+          "ndcg_at_12": 0.4533
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": 4,
+          "direct_at_12": 2,
+          "contextual_at_12": 1,
+          "relevant_total": 3,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.0625,
+          "ndcg_at_5": 0.1881,
+          "precision_at_12": 0.25,
+          "pooled_recall_at_12": 0.1875,
+          "ndcg_at_12": 0.2703
+        }
+      }
+    },
+    "Q11": {
+      "split": "reserved",
+      "pool_labels": {
+        "direct": 0,
+        "contextual": 6,
+        "judged": 30
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 2,
+          "relevant_total": 2,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 0.3333,
+          "ndcg_at_5": 0.4704,
+          "precision_at_12": 0.1667,
+          "pooled_recall_at_12": 0.3333,
+          "ndcg_at_12": 0.4197
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 5,
+          "relevant_total": 5,
+          "precision_at_5": 0.8,
+          "pooled_recall_at_5": 0.6667,
+          "ndcg_at_5": 0.8688,
+          "precision_at_12": 0.4167,
+          "pooled_recall_at_12": 0.8333,
+          "ndcg_at_12": 0.8626
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 6,
+          "relevant_total": 6,
+          "precision_at_5": 0.8,
+          "pooled_recall_at_5": 0.6667,
+          "ndcg_at_5": 0.8539,
+          "precision_at_12": 0.5,
+          "pooled_recall_at_12": 1.0,
+          "ndcg_at_12": 0.9515
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 5,
+          "relevant_total": 5,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 0.5,
+          "ndcg_at_5": 0.5148,
+          "precision_at_12": 0.4167,
+          "pooled_recall_at_12": 0.8333,
+          "ndcg_at_12": 0.6378
+        }
+      }
+    },
+    "Q12": {
+      "split": "reserved",
+      "pool_labels": {
+        "direct": 2,
+        "contextual": 16,
+        "judged": 37
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 11,
+          "relevant_total": 11,
+          "precision_at_5": 0.8,
+          "pooled_recall_at_5": 0.2222,
+          "ndcg_at_5": 0.5498,
+          "precision_at_12": 0.9167,
+          "pooled_recall_at_12": 0.6111,
+          "ndcg_at_12": 0.6934
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 5,
+          "relevant_total": 5,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 0.1111,
+          "ndcg_at_5": 0.3276,
+          "precision_at_12": 0.4167,
+          "pooled_recall_at_12": 0.2778,
+          "ndcg_at_12": 0.3626
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": 6,
+          "direct_at_12": 1,
+          "contextual_at_12": 6,
+          "relevant_total": 7,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 0.1111,
+          "ndcg_at_5": 0.3028,
+          "precision_at_12": 0.5833,
+          "pooled_recall_at_12": 0.3889,
+          "ndcg_at_12": 0.4882
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": 2,
+          "direct_at_12": 2,
+          "contextual_at_12": 1,
+          "relevant_total": 3,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 0.1111,
+          "ndcg_at_5": 0.4939,
+          "precision_at_12": 0.25,
+          "pooled_recall_at_12": 0.1667,
+          "ndcg_at_12": 0.4356
+        }
+      }
+    },
+    "Q13": {
+      "split": "reserved",
+      "pool_labels": {
+        "direct": 0,
+        "contextual": 4,
+        "judged": 37
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 1,
+          "relevant_total": 1,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.25,
+          "ndcg_at_12": 0.1055
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 2,
+          "relevant_total": 2,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.25,
+          "ndcg_at_5": 0.1952,
+          "precision_at_12": 0.1667,
+          "pooled_recall_at_12": 0.5,
+          "ndcg_at_12": 0.3253
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 3,
+          "relevant_total": 3,
+          "precision_at_5": 0.4,
+          "pooled_recall_at_5": 0.5,
+          "ndcg_at_5": 0.5856,
+          "precision_at_12": 0.25,
+          "pooled_recall_at_12": 0.75,
+          "ndcg_at_12": 0.7157
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 2,
+          "relevant_total": 2,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.25,
+          "ndcg_at_5": 0.151,
+          "precision_at_12": 0.1667,
+          "pooled_recall_at_12": 0.5,
+          "ndcg_at_12": 0.2811
+        }
+      }
+    },
+    "Q14": {
+      "split": "reserved",
+      "pool_labels": {
+        "direct": 0,
+        "contextual": 3,
+        "judged": 35
+      },
+      "systems": {
+        "europe_pmc_keyword": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 0,
+          "relevant_total": 0,
+          "precision_at_5": 0.0,
+          "pooled_recall_at_5": 0.0,
+          "ndcg_at_5": 0.0,
+          "precision_at_12": 0.0,
+          "pooled_recall_at_12": 0.0,
+          "ndcg_at_12": 0.0
+        },
+        "bm25": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 3,
+          "relevant_total": 3,
+          "precision_at_5": 0.6,
+          "pooled_recall_at_5": 1.0,
+          "ndcg_at_5": 1.0,
+          "precision_at_12": 0.25,
+          "pooled_recall_at_12": 1.0,
+          "ndcg_at_12": 1.0
+        },
+        "embeddinggemma_question": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 3,
+          "relevant_total": 3,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.3333,
+          "ndcg_at_5": 0.2021,
+          "precision_at_12": 0.25,
+          "pooled_recall_at_12": 1.0,
+          "ndcg_at_12": 0.4811
+        },
+        "perturbevidence_full": {
+          "returned": 12,
+          "first_direct_rank": null,
+          "direct_at_12": 0,
+          "contextual_at_12": 1,
+          "relevant_total": 1,
+          "precision_at_5": 0.2,
+          "pooled_recall_at_5": 0.3333,
+          "ndcg_at_5": 0.2021,
+          "precision_at_12": 0.0833,
+          "pooled_recall_at_12": 0.3333,
+          "ndcg_at_12": 0.2021
+        }
+      }
+    }
+  },
+  "by_system": {
+    "europe_pmc_keyword": {
+      "all": {
+        "questions": 14,
+        "mean_precision_at_5": 0.4571,
+        "mean_precision_at_12": 0.375,
+        "mean_pooled_recall_at_5": 0.2037,
+        "mean_pooled_recall_at_12": 0.3766,
+        "mean_ndcg_at_5": 0.4606,
+        "mean_ndcg_at_12": 0.4534,
+        "questions_with_a_direct_paper_in_top_12": 4,
+        "median_first_direct_rank": 3
+      },
+      "development": {
+        "questions": 8,
+        "mean_precision_at_5": 0.475,
+        "mean_precision_at_12": 0.3542,
+        "mean_pooled_recall_at_5": 0.2358,
+        "mean_pooled_recall_at_12": 0.3987,
+        "mean_ndcg_at_5": 0.514,
+        "mean_ndcg_at_12": 0.4879,
+        "questions_with_a_direct_paper_in_top_12": 3,
+        "median_first_direct_rank": 1
+      },
+      "reserved": {
+        "questions": 6,
+        "mean_precision_at_5": 0.4333,
+        "mean_precision_at_12": 0.4028,
+        "mean_pooled_recall_at_5": 0.1609,
+        "mean_pooled_recall_at_12": 0.3472,
+        "mean_ndcg_at_5": 0.3895,
+        "mean_ndcg_at_12": 0.4075,
+        "questions_with_a_direct_paper_in_top_12": 1,
+        "median_first_direct_rank": 3
+      }
+    },
+    "bm25": {
+      "all": {
+        "questions": 14,
+        "mean_precision_at_5": 0.4571,
+        "mean_precision_at_12": 0.375,
+        "mean_pooled_recall_at_5": 0.2848,
+        "mean_pooled_recall_at_12": 0.5079,
+        "mean_ndcg_at_5": 0.5211,
+        "mean_ndcg_at_12": 0.5503,
+        "questions_with_a_direct_paper_in_top_12": 5,
+        "median_first_direct_rank": 2
+      },
+      "development": {
+        "questions": 8,
+        "mean_precision_at_5": 0.4,
+        "mean_precision_at_12": 0.3646,
+        "mean_pooled_recall_at_5": 0.2006,
+        "mean_pooled_recall_at_12": 0.466,
+        "mean_ndcg_at_5": 0.4623,
+        "mean_ndcg_at_12": 0.5042,
+        "questions_with_a_direct_paper_in_top_12": 4,
+        "median_first_direct_rank": 3
+      },
+      "reserved": {
+        "questions": 6,
+        "mean_precision_at_5": 0.5333,
+        "mean_precision_at_12": 0.3889,
+        "mean_pooled_recall_at_5": 0.397,
+        "mean_pooled_recall_at_12": 0.5636,
+        "mean_ndcg_at_5": 0.5993,
+        "mean_ndcg_at_12": 0.6117,
+        "questions_with_a_direct_paper_in_top_12": 1,
+        "median_first_direct_rank": 2
+      }
+    },
+    "embeddinggemma_question": {
+      "all": {
+        "questions": 14,
+        "mean_precision_at_5": 0.5143,
+        "mean_precision_at_12": 0.4583,
+        "mean_pooled_recall_at_5": 0.3297,
+        "mean_pooled_recall_at_12": 0.6201,
+        "mean_ndcg_at_5": 0.5379,
+        "mean_ndcg_at_12": 0.6143,
+        "questions_with_a_direct_paper_in_top_12": 6,
+        "median_first_direct_rank": 3
+      },
+      "development": {
+        "questions": 8,
+        "mean_precision_at_5": 0.475,
+        "mean_precision_at_12": 0.4271,
+        "mean_pooled_recall_at_5": 0.3175,
+        "mean_pooled_recall_at_12": 0.5696,
+        "mean_ndcg_at_5": 0.5165,
+        "mean_ndcg_at_12": 0.5709,
+        "questions_with_a_direct_paper_in_top_12": 4,
+        "median_first_direct_rank": 3
+      },
+      "reserved": {
+        "questions": 6,
+        "mean_precision_at_5": 0.5667,
+        "mean_precision_at_12": 0.5,
+        "mean_pooled_recall_at_5": 0.3461,
+        "mean_pooled_recall_at_12": 0.6875,
+        "mean_ndcg_at_5": 0.5664,
+        "mean_ndcg_at_12": 0.6722,
+        "questions_with_a_direct_paper_in_top_12": 2,
+        "median_first_direct_rank": 6
+      }
+    },
+    "perturbevidence_full": {
+      "all": {
+        "questions": 14,
+        "mean_precision_at_5": 0.3429,
+        "mean_precision_at_12": 0.2798,
+        "mean_pooled_recall_at_5": 0.1621,
+        "mean_pooled_recall_at_12": 0.3571,
+        "mean_ndcg_at_5": 0.3354,
+        "mean_ndcg_at_12": 0.3627,
+        "questions_with_a_direct_paper_in_top_12": 6,
+        "median_first_direct_rank": 9
+      },
+      "development": {
+        "questions": 8,
+        "mean_precision_at_5": 0.325,
+        "mean_precision_at_12": 0.2708,
+        "mean_pooled_recall_at_5": 0.1057,
+        "mean_pooled_recall_at_12": 0.3237,
+        "mean_ndcg_at_5": 0.3077,
+        "mean_ndcg_at_12": 0.3264,
+        "questions_with_a_direct_paper_in_top_12": 4,
+        "median_first_direct_rank": 11
+      },
+      "reserved": {
+        "questions": 6,
+        "mean_precision_at_5": 0.3667,
+        "mean_precision_at_12": 0.2917,
+        "mean_pooled_recall_at_5": 0.2373,
+        "mean_pooled_recall_at_12": 0.4016,
+        "mean_ndcg_at_5": 0.3724,
+        "mean_ndcg_at_12": 0.4111,
+        "questions_with_a_direct_paper_in_top_12": 2,
+        "median_first_direct_rank": 4
+      }
+    }
+  },
+  "candidate_set_asymmetry": "BM25, embeddinggemma_question and perturbevidence_full each rank the whole 424-paper pool. europe_pmc_keyword covers only the papers its own keyword query returned for that question (25 at most), which it had no opportunity to expand, so its recall is bounded by that subset and its row is not like-for-like.",
+  "split_status": "The reserved questions have now been examined and reported. These 14 questions are no longer an untouched test set and must not be reused to judge future retrieval optimization.",
+  "judged_per_question": {
+    "Q01": 32,
+    "Q02": 30,
+    "Q03": 35,
+    "Q04": 40,
+    "Q05": 34,
+    "Q06": 31,
+    "Q07": 38,
+    "Q08": 39,
+    "Q09": 32,
+    "Q10": 34,
+    "Q11": 30,
+    "Q12": 37,
+    "Q13": 37,
+    "Q14": 35
+  }
+}

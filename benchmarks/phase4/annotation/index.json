@@ -1,0 +1,364 @@
+{
+  "schema": "perturbevidence.phase4-annotation/1",
+  "seed": 20261216,
+  "contains_no_provisional_labels": true,
+  "contains_no_ranking_positions": true,
+  "row_order": "seeded shuffle within each question, so order carries no ranking signal",
+  "abstract_text": "not committed; each row carries a Europe PMC link so the annotator reads the paper at the source",
+  "files": {
+    "relevance_full.tsv": {
+      "rows": 484,
+      "what": "every judged question-paper pair"
+    },
+    "relevance_pilot.tsv": {
+      "rows": 110,
+      "what": "stratified first pass",
+      "strata": {
+        "all Q01 candidates": 32,
+        "candidates the strategies disagree about": 78
+      }
+    },
+    "claims_pilot.tsv": {
+      "rows": 13,
+      "what": "the nine recorded-report claims"
+    }
+  },
+  "pilot_row_reasons": {
+    "R0001": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0002": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0003": [
+      "Q01: the shipped report's central claim",
+      "strategies disagree on this candidate"
+    ],
+    "R0004": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0005": [
+      "Q01: the shipped report's central claim",
+      "strategies disagree on this candidate"
+    ],
+    "R0006": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0007": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0008": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0009": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0010": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0011": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0012": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0013": [
+      "Q01: the shipped report's central claim",
+      "strategies disagree on this candidate"
+    ],
+    "R0014": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0015": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0016": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0017": [
+      "Q01: the shipped report's central claim",
+      "strategies disagree on this candidate"
+    ],
+    "R0018": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0019": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0020": [
+      "Q01: the shipped report's central claim",
+      "strategies disagree on this candidate"
+    ],
+    "R0021": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0022": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0023": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0024": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0025": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0026": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0027": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0028": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0029": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0030": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0031": [
+      "Q01: the shipped report's central claim"
+    ],
+    "R0032": [
+      "Q01: the shipped report's central claim",
+      "strategies disagree on this candidate"
+    ],
+    "R0035": [
+      "strategies disagree on this candidate"
+    ],
+    "R0040": [
+      "strategies disagree on this candidate"
+    ],
+    "R0050": [
+      "strategies disagree on this candidate"
+    ],
+    "R0052": [
+      "strategies disagree on this candidate"
+    ],
+    "R0053": [
+      "strategies disagree on this candidate"
+    ],
+    "R0061": [
+      "strategies disagree on this candidate"
+    ],
+    "R0065": [
+      "strategies disagree on this candidate"
+    ],
+    "R0066": [
+      "strategies disagree on this candidate"
+    ],
+    "R0085": [
+      "strategies disagree on this candidate"
+    ],
+    "R0088": [
+      "strategies disagree on this candidate"
+    ],
+    "R0089": [
+      "strategies disagree on this candidate"
+    ],
+    "R0092": [
+      "strategies disagree on this candidate"
+    ],
+    "R0105": [
+      "strategies disagree on this candidate"
+    ],
+    "R0108": [
+      "strategies disagree on this candidate"
+    ],
+    "R0114": [
+      "strategies disagree on this candidate"
+    ],
+    "R0118": [
+      "strategies disagree on this candidate"
+    ],
+    "R0122": [
+      "strategies disagree on this candidate"
+    ],
+    "R0136": [
+      "strategies disagree on this candidate"
+    ],
+    "R0142": [
+      "strategies disagree on this candidate"
+    ],
+    "R0145": [
+      "strategies disagree on this candidate"
+    ],
+    "R0164": [
+      "strategies disagree on this candidate"
+    ],
+    "R0167": [
+      "strategies disagree on this candidate"
+    ],
+    "R0170": [
+      "strategies disagree on this candidate"
+    ],
+    "R0171": [
+      "strategies disagree on this candidate"
+    ],
+    "R0174": [
+      "strategies disagree on this candidate"
+    ],
+    "R0175": [
+      "strategies disagree on this candidate"
+    ],
+    "R0191": [
+      "strategies disagree on this candidate"
+    ],
+    "R0194": [
+      "strategies disagree on this candidate"
+    ],
+    "R0195": [
+      "strategies disagree on this candidate"
+    ],
+    "R0196": [
+      "strategies disagree on this candidate"
+    ],
+    "R0207": [
+      "strategies disagree on this candidate"
+    ],
+    "R0225": [
+      "strategies disagree on this candidate"
+    ],
+    "R0226": [
+      "strategies disagree on this candidate"
+    ],
+    "R0238": [
+      "strategies disagree on this candidate"
+    ],
+    "R0239": [
+      "strategies disagree on this candidate"
+    ],
+    "R0240": [
+      "strategies disagree on this candidate"
+    ],
+    "R0260": [
+      "strategies disagree on this candidate"
+    ],
+    "R0262": [
+      "strategies disagree on this candidate"
+    ],
+    "R0264": [
+      "strategies disagree on this candidate"
+    ],
+    "R0272": [
+      "strategies disagree on this candidate"
+    ],
+    "R0273": [
+      "strategies disagree on this candidate"
+    ],
+    "R0276": [
+      "strategies disagree on this candidate"
+    ],
+    "R0283": [
+      "strategies disagree on this candidate"
+    ],
+    "R0284": [
+      "strategies disagree on this candidate"
+    ],
+    "R0290": [
+      "strategies disagree on this candidate"
+    ],
+    "R0293": [
+      "strategies disagree on this candidate"
+    ],
+    "R0304": [
+      "strategies disagree on this candidate"
+    ],
+    "R0306": [
+      "strategies disagree on this candidate"
+    ],
+    "R0315": [
+      "strategies disagree on this candidate"
+    ],
+    "R0320": [
+      "strategies disagree on this candidate"
+    ],
+    "R0323": [
+      "strategies disagree on this candidate"
+    ],
+    "R0329": [
+      "strategies disagree on this candidate"
+    ],
+    "R0342": [
+      "strategies disagree on this candidate"
+    ],
+    "R0343": [
+      "strategies disagree on this candidate"
+    ],
+    "R0346": [
+      "strategies disagree on this candidate"
+    ],
+    "R0353": [
+      "strategies disagree on this candidate"
+    ],
+    "R0360": [
+      "strategies disagree on this candidate"
+    ],
+    "R0369": [
+      "strategies disagree on this candidate"
+    ],
+    "R0371": [
+      "strategies disagree on this candidate"
+    ],
+    "R0375": [
+      "strategies disagree on this candidate"
+    ],
+    "R0378": [
+      "strategies disagree on this candidate"
+    ],
+    "R0390": [
+      "strategies disagree on this candidate"
+    ],
+    "R0392": [
+      "strategies disagree on this candidate"
+    ],
+    "R0401": [
+      "strategies disagree on this candidate"
+    ],
+    "R0406": [
+      "strategies disagree on this candidate"
+    ],
+    "R0409": [
+      "strategies disagree on this candidate"
+    ],
+    "R0416": [
+      "strategies disagree on this candidate"
+    ],
+    "R0424": [
+      "strategies disagree on this candidate"
+    ],
+    "R0426": [
+      "strategies disagree on this candidate"
+    ],
+    "R0429": [
+      "strategies disagree on this candidate"
+    ],
+    "R0439": [
+      "strategies disagree on this candidate"
+    ],
+    "R0449": [
+      "strategies disagree on this candidate"
+    ],
+    "R0451": [
+      "strategies disagree on this candidate"
+    ],
+    "R0462": [
+      "strategies disagree on this candidate"
+    ],
+    "R0472": [
+      "strategies disagree on this candidate"
+    ],
+    "R0473": [
+      "strategies disagree on this candidate"
+    ],
+    "R0480": [
+      "strategies disagree on this candidate"
+    ],
+    "R0481": [
+      "strategies disagree on this candidate"
+    ]
+  }
+}

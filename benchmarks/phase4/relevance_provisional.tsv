@@ -1,0 +1,485 @@
+question_id	paper_key	provisional_label	fact_tags
+Q01	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q01	MED:39206622	contextual	erythroid k562 lof_other myc
+Q01	MED:39571652	contextual	erythroid k562
+Q01	MED:39948336	contextual	crispri_sc human_other myc myc_lof
+Q01	MED:40100582	contextual	erythroid lof_other
+Q01	MED:40154489	irrelevant	human_other lof_other myc
+Q01	MED:40200166	contextual	erythroid globin k562
+Q01	MED:40650116	contextual	erythroid review
+Q01	MED:40697400	contextual	erythroid k562
+Q01	MED:40856920	contextual	erythroid lof_other
+Q01	MED:41168352	contextual	erythroid
+Q01	MED:41331317	contextual	erythroid globin
+Q01	MED:41439991	contextual	erythroid review
+Q01	MED:41824385	contextual	erythroid
+Q01	MED:41826830	irrelevant	crispri_sc k562
+Q01	MED:41860998	irrelevant	leuk
+Q01	MED:42129196	contextual	erythroid globin myc
+Q01	MED:42263739	contextual	erythroid globin
+Q01	MED:42409830	contextual	erythroid gata_klf
+Q01	MED:42446929	contextual	erythroid
+Q01	MED:42462791	contextual	globin review
+Q01	MED:42601820	irrelevant	human_other myc_mention
+Q01	MED:42691027	contextual	erythroid
+Q01	MED:42743920	irrelevant	leuk
+Q01	MED:42780569	irrelevant	human_other myc_mention
+Q01	MED:42816612	contextual	erythroid globin
+Q01	MED:42929828	irrelevant	leuk review
+Q01	MED:42964616	irrelevant	leuk review
+Q01	MED:42982038	contextual	human_other myc myc_lof
+Q01	MED:43006783	contextual	erythroid
+Q01	MED:43048853	irrelevant	leuk
+Q01	PPR:PPR1338192	contextual	erythroid
+Q02	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q02	MED:36339620	direct	leuk myc myc_lof ribo
+Q02	MED:36762427	irrelevant	review ribo
+Q02	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q02	MED:40154489	irrelevant	human_other lof_other myc
+Q02	MED:41191529	contextual	leuk ribo
+Q02	MED:41610859	irrelevant	nucleolus review ribo
+Q02	MED:41614906	contextual	leuk myc_mention ribo
+Q02	MED:41777667	contextual	myc nucleolus review ribo
+Q02	MED:41826830	irrelevant	crispri_sc k562
+Q02	MED:41827688	contextual	human_other myc nucleolus ribo
+Q02	MED:41854887	contextual	leuk lof_other ribo
+Q02	MED:42088572	contextual	leuk ribo
+Q02	MED:42131930	irrelevant	human_other myc_mention review
+Q02	MED:42218538	direct	leuk lof_other myc ribo
+Q02	MED:42404217	contextual	leuk review ribo
+Q02	MED:42650789	irrelevant	nucleolus review ribo
+Q02	MED:42662527	contextual	leuk review ribo
+Q02	MED:42680676	irrelevant	leuk review
+Q02	MED:42717539	irrelevant	nonhuman ribo
+Q02	MED:42780569	irrelevant	human_other myc_mention
+Q02	MED:42869724	contextual	leuk review ribo
+Q02	MED:42902386	contextual	leuk myc_mention review ribo
+Q02	MED:42958372	contextual	leuk myc_mention ribo
+Q02	MED:42982038	irrelevant	human_other myc myc_lof
+Q02	MED:43013179	irrelevant	leuk review
+Q02	MED:43053181	irrelevant	leuk
+Q02	MED:43117821	contextual	leuk pol1 ribo
+Q02	PPR:PPR1296398	irrelevant	human_other myc_mention
+Q02	PPR:PPR1369683	irrelevant	human_other myc pol3 trna
+Q03	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q03	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q03	MED:40100582	irrelevant	erythroid lof_other
+Q03	MED:40154489	irrelevant	human_other lof_other myc
+Q03	MED:40650116	irrelevant	erythroid review
+Q03	MED:41331317	irrelevant	erythroid globin
+Q03	MED:41414671	irrelevant	human_other nucleolus ribo
+Q03	MED:41614906	irrelevant	leuk myc_mention ribo
+Q03	MED:41826830	irrelevant	crispri_sc k562
+Q03	MED:41827688	contextual	human_other myc nucleolus ribo
+Q03	MED:41860998	irrelevant	leuk
+Q03	MED:41970279	irrelevant	human_other myc
+Q03	MED:42062634	irrelevant	dctpp1 human_other myc
+Q03	MED:42082455	irrelevant	human_other nucleolus ribo
+Q03	MED:42154234	irrelevant	nonhuman ribo
+Q03	MED:42233780	irrelevant	mycn review
+Q03	MED:42564710	irrelevant	nonhuman
+Q03	MED:42614357	irrelevant	human_other myc review
+Q03	MED:42650789	irrelevant	nucleolus review ribo
+Q03	MED:42754320	irrelevant	erythroid review
+Q03	MED:42780569	irrelevant	human_other myc_mention
+Q03	MED:42814835	irrelevant	human_other lof_other myc
+Q03	MED:42816485	contextual	human_other nucleolus pol1 ribo
+Q03	MED:42844465	contextual	human_other trna
+Q03	MED:42924439	irrelevant	human_other myc
+Q03	MED:42982038	irrelevant	human_other myc myc_lof
+Q03	MED:43010010	irrelevant	myc_mention review
+Q03	MED:43048439	irrelevant	human_other
+Q03	MED:43082737	irrelevant	human_other
+Q03	MED:43117821	contextual	leuk pol1 ribo
+Q03	MED:43135363	irrelevant	review
+Q03	MED:43141088	irrelevant	human_other
+Q03	MED:43173824	irrelevant	review
+Q03	PPR:PPR1369683	direct	human_other myc pol3 trna
+Q03	PPR:PPR1387780	irrelevant	nonhuman
+Q04	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q04	MED:39083211	irrelevant	eryth_line
+Q04	MED:39206622	contextual	erythroid k562 lof_other myc
+Q04	MED:39791711	irrelevant	eryth_line
+Q04	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q04	MED:40100582	irrelevant	erythroid lof_other
+Q04	MED:40154489	irrelevant	human_other lof_other myc
+Q04	MED:40200166	contextual	erythroid globin k562
+Q04	MED:40381820	irrelevant	eryth_line
+Q04	MED:40822462	irrelevant	human_other
+Q04	MED:40856920	irrelevant	erythroid lof_other
+Q04	MED:40899647	irrelevant	erythroid nonhuman ribo
+Q04	MED:41168352	irrelevant	erythroid
+Q04	MED:41316485	irrelevant	erythroid review
+Q04	MED:41331317	irrelevant	erythroid globin
+Q04	MED:41439991	irrelevant	erythroid review
+Q04	MED:41614906	irrelevant	leuk myc_mention ribo
+Q04	MED:41824385	irrelevant	erythroid
+Q04	MED:41826830	irrelevant	crispri_sc k562
+Q04	MED:41827688	irrelevant	human_other myc nucleolus ribo
+Q04	MED:41854887	irrelevant	leuk lof_other ribo
+Q04	MED:41896383	irrelevant	eryth_line
+Q04	MED:41907628	irrelevant	leuk
+Q04	MED:41970279	irrelevant	human_other myc
+Q04	MED:42062634	irrelevant	dctpp1 human_other myc
+Q04	MED:42129196	contextual	erythroid globin myc
+Q04	MED:42331751	irrelevant	erythroid gata_klf
+Q04	MED:42446929	irrelevant	erythroid
+Q04	MED:42462791	irrelevant	globin review
+Q04	MED:42472629	irrelevant	erythroid nonhuman
+Q04	MED:42601820	irrelevant	human_other myc_mention
+Q04	MED:42754320	irrelevant	erythroid review
+Q04	MED:42780569	irrelevant	human_other myc_mention
+Q04	MED:42782284	irrelevant	gata_klf leuk
+Q04	MED:42814835	irrelevant	human_other lof_other myc
+Q04	MED:42982038	irrelevant	human_other myc myc_lof
+Q04	MED:43080681	irrelevant	erythroid
+Q04	MED:43173892	irrelevant	human_other
+Q04	PPR:PPR1338192	irrelevant	erythroid
+Q04	PPR:PPR1369683	irrelevant	human_other myc pol3 trna
+Q05	MED:34372874	contextual	human_other lof_other vim wdr43
+Q05	MED:34596127	irrelevant	human_other
+Q05	MED:38110868	irrelevant	human_other
+Q05	MED:39093744	contextual	human_other ribo wdr43
+Q05	MED:39205555	contextual	nucleolus review
+Q05	MED:39836310	contextual	human_other nucleolus
+Q05	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q05	MED:40100582	irrelevant	erythroid lof_other
+Q05	MED:40154489	irrelevant	human_other lof_other myc
+Q05	MED:41375049	contextual	nucleolus review
+Q05	MED:41610859	contextual	nucleolus review ribo
+Q05	MED:41615750	contextual	nucleolus
+Q05	MED:41627637	irrelevant	human_other
+Q05	MED:41777667	contextual	myc nucleolus review ribo
+Q05	MED:41826830	irrelevant	crispri_sc k562
+Q05	MED:41827688	contextual	human_other myc nucleolus ribo
+Q05	MED:41970279	irrelevant	human_other myc
+Q05	MED:42062634	irrelevant	dctpp1 human_other myc
+Q05	MED:42082455	contextual	human_other nucleolus ribo
+Q05	MED:42131930	irrelevant	human_other myc_mention review
+Q05	MED:42139339	contextual	nucleolus ribo
+Q05	MED:42150138	irrelevant	nonhuman ribo
+Q05	MED:42233780	irrelevant	mycn review
+Q05	MED:42365376	contextual	human_other review wdr43
+Q05	MED:42780569	irrelevant	human_other myc_mention
+Q05	MED:42816485	contextual	human_other nucleolus pol1 ribo
+Q05	MED:42924439	irrelevant	human_other myc
+Q05	MED:42958372	irrelevant	leuk myc_mention ribo
+Q05	MED:42982038	irrelevant	human_other myc myc_lof
+Q05	MED:43173911	irrelevant	human_other
+Q05	PPR:PPR1296398	irrelevant	human_other myc_mention
+Q05	PPR:PPR1309017	irrelevant	mycn
+Q05	PPR:PPR1338192	irrelevant	erythroid
+Q05	PPR:PPR1369683	irrelevant	human_other myc pol3 trna
+Q06	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q06	MED:39206622	irrelevant	erythroid k562 lof_other myc
+Q06	MED:39948336	direct	crispri_sc human_other myc myc_lof
+Q06	MED:40100582	irrelevant	erythroid lof_other
+Q06	MED:40154489	irrelevant	human_other lof_other myc
+Q06	MED:40952596	contextual	crispri_sc
+Q06	MED:41506267	irrelevant	human_other
+Q06	MED:41826830	direct	crispri_sc k562
+Q06	MED:41827688	irrelevant	human_other myc nucleolus ribo
+Q06	MED:41860998	irrelevant	leuk
+Q06	MED:41970279	irrelevant	human_other myc
+Q06	MED:42062634	irrelevant	dctpp1 human_other myc
+Q06	MED:42074203	contextual	crispri_sc myc_mention review
+Q06	MED:42155443	contextual	crispri_sc
+Q06	MED:42203769	irrelevant	human_other
+Q06	MED:42350754	irrelevant	human_other
+Q06	MED:42691027	irrelevant	erythroid
+Q06	MED:42699306	contextual	crispri_sc human_other
+Q06	MED:42780569	irrelevant	human_other myc_mention
+Q06	MED:42803869	irrelevant	leuk myc_mention
+Q06	MED:42915689	irrelevant	human_other
+Q06	MED:42924439	irrelevant	human_other myc
+Q06	MED:42982038	contextual	human_other myc myc_lof
+Q06	MED:42991659	irrelevant	leuk
+Q06	MED:43040035	contextual	crispri_sc
+Q06	MED:43081392	contextual	crispri_sc
+Q06	PPR:PPR1224432	contextual	crispri_sc leuk
+Q06	PPR:PPR1249037	contextual	crispri_sc
+Q06	PPR:PPR1306931	contextual	crispri_sc
+Q06	PPR:PPR1338192	irrelevant	erythroid
+Q06	PPR:PPR1346426	irrelevant	nonhuman
+Q07	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q07	MED:39206622	contextual	erythroid k562 lof_other myc
+Q07	MED:39948336	contextual	crispri_sc human_other myc myc_lof
+Q07	MED:40154489	irrelevant	human_other lof_other myc
+Q07	MED:41191529	irrelevant	leuk ribo
+Q07	MED:41353321	irrelevant	leuk
+Q07	MED:41614906	contextual	leuk myc_mention ribo
+Q07	MED:41826830	irrelevant	crispri_sc k562
+Q07	MED:41827688	irrelevant	human_other myc nucleolus ribo
+Q07	MED:41860998	irrelevant	leuk
+Q07	MED:41970279	irrelevant	human_other myc
+Q07	MED:42026063	irrelevant	gata_klf leuk
+Q07	MED:42310709	irrelevant	leuk
+Q07	MED:42380666	irrelevant	crispri_sc leuk
+Q07	MED:42509253	irrelevant	leuk
+Q07	MED:42586446	irrelevant	k562
+Q07	MED:42589252	irrelevant	leuk
+Q07	MED:42601820	irrelevant	human_other myc_mention
+Q07	MED:42626068	irrelevant	leuk review
+Q07	MED:42646313	irrelevant	leuk
+Q07	MED:42658887	irrelevant	crispri_sc human_other
+Q07	MED:42699306	irrelevant	crispri_sc human_other
+Q07	MED:42738835	irrelevant	human_other
+Q07	MED:42743920	irrelevant	leuk
+Q07	MED:42780569	irrelevant	human_other myc_mention
+Q07	MED:42803869	contextual	leuk myc_mention
+Q07	MED:42806053	irrelevant	leuk review
+Q07	MED:42929869	irrelevant	leuk
+Q07	MED:42936416	irrelevant	human_other myc_mention
+Q07	MED:42982038	irrelevant	human_other myc myc_lof
+Q07	MED:43040035	irrelevant	crispri_sc
+Q07	MED:43053181	irrelevant	leuk
+Q07	MED:43094978	irrelevant	human_other
+Q07	MED:43117821	irrelevant	leuk pol1 ribo
+Q07	MED:43168719	irrelevant	human_other
+Q07	MED:43169686	irrelevant	human_other myc_mention
+Q07	MED:43173880	irrelevant	human_other
+Q07	MED:43176246	irrelevant	human_other
+Q08	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q08	MED:37894821	irrelevant	erythroid review
+Q08	MED:38876253	irrelevant	erythroid gata_klf review
+Q08	MED:39083211	irrelevant	eryth_line
+Q08	MED:39206622	direct	erythroid k562 lof_other myc
+Q08	MED:39571652	contextual	erythroid k562
+Q08	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q08	MED:40100582	irrelevant	erythroid lof_other
+Q08	MED:40154489	irrelevant	human_other lof_other myc
+Q08	MED:41353321	irrelevant	leuk
+Q08	MED:41826830	irrelevant	crispri_sc k562
+Q08	MED:41827688	irrelevant	human_other myc nucleolus ribo
+Q08	MED:41970279	irrelevant	human_other myc
+Q08	MED:42062634	irrelevant	dctpp1 human_other myc
+Q08	MED:42213647	irrelevant	leuk
+Q08	MED:42366592	irrelevant	human_other
+Q08	MED:42520198	irrelevant	human_other
+Q08	MED:42586446	irrelevant	k562
+Q08	MED:42614357	irrelevant	human_other myc review
+Q08	MED:42625328	irrelevant	human_other
+Q08	MED:42651769	irrelevant	dctpp1 human_other review
+Q08	MED:42658887	irrelevant	crispri_sc human_other
+Q08	MED:42691027	irrelevant	erythroid
+Q08	MED:42699306	irrelevant	crispri_sc human_other
+Q08	MED:42780569	irrelevant	human_other myc_mention
+Q08	MED:42842680	irrelevant	human_other
+Q08	MED:42844241	irrelevant	human_other
+Q08	MED:42898650	irrelevant	nonhuman
+Q08	MED:42929869	irrelevant	leuk
+Q08	MED:42959341	irrelevant	review
+Q08	MED:42982038	irrelevant	human_other myc myc_lof
+Q08	MED:43006783	irrelevant	erythroid
+Q08	MED:43048853	irrelevant	leuk
+Q08	MED:43054823	irrelevant	review
+Q08	MED:43079209	irrelevant	human_other
+Q08	MED:43107246	irrelevant	leuk review
+Q08	MED:43173880	irrelevant	human_other
+Q08	PPR:PPR1309017	irrelevant	mycn
+Q08	PPR:PPR1369683	irrelevant	human_other myc pol3 trna
+Q09	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q09	MED:39206622	contextual	erythroid k562 lof_other myc
+Q09	MED:39571652	contextual	erythroid k562
+Q09	MED:39948336	contextual	crispri_sc human_other myc myc_lof
+Q09	MED:40100582	contextual	erythroid lof_other
+Q09	MED:40154489	irrelevant	human_other lof_other myc
+Q09	MED:40200166	contextual	erythroid globin k562
+Q09	MED:40332185	contextual	globin review
+Q09	MED:40697400	contextual	erythroid k562
+Q09	MED:41307130	contextual	erythroid globin
+Q09	MED:41331317	contextual	erythroid globin
+Q09	MED:41353321	irrelevant	leuk
+Q09	MED:41439991	contextual	erythroid review
+Q09	MED:41824385	contextual	erythroid
+Q09	MED:41826830	irrelevant	crispri_sc k562
+Q09	MED:41827688	irrelevant	human_other myc nucleolus ribo
+Q09	MED:41860998	irrelevant	leuk
+Q09	MED:42129196	contextual	erythroid globin myc
+Q09	MED:42247584	irrelevant	review
+Q09	MED:42446929	contextual	erythroid
+Q09	MED:42457959	irrelevant	crispri_sc human_other
+Q09	MED:42462791	contextual	globin review
+Q09	MED:42625328	irrelevant	human_other
+Q09	MED:42691027	contextual	erythroid
+Q09	MED:42780569	irrelevant	human_other myc_mention
+Q09	MED:42915689	irrelevant	human_other
+Q09	MED:42964616	irrelevant	leuk review
+Q09	MED:42982038	contextual	human_other myc myc_lof
+Q09	MED:43006783	contextual	erythroid
+Q09	MED:43093663	contextual	myc myc_lof review ribo
+Q09	MED:43173892	irrelevant	human_other
+Q09	PPR:PPR1346426	irrelevant	nonhuman
+Q10	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q10	MED:34596127	irrelevant	human_other
+Q10	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q10	MED:40100582	irrelevant	erythroid lof_other
+Q10	MED:40154489	irrelevant	human_other lof_other myc
+Q10	MED:40362410	contextual	nucleolus review ribo
+Q10	MED:41136609	contextual	ribo
+Q10	MED:41361183	contextual	human_other ribo
+Q10	MED:41391488	irrelevant	nonhuman ribo
+Q10	MED:41414671	contextual	human_other nucleolus ribo
+Q10	MED:41614906	contextual	leuk myc_mention ribo
+Q10	MED:41615750	contextual	nucleolus
+Q10	MED:41777667	direct	myc nucleolus review ribo
+Q10	MED:41826830	irrelevant	crispri_sc k562
+Q10	MED:41827688	direct	human_other myc nucleolus ribo
+Q10	MED:41970279	irrelevant	human_other myc
+Q10	MED:42082455	contextual	human_other nucleolus ribo
+Q10	MED:42139339	contextual	nucleolus ribo
+Q10	MED:42150138	irrelevant	nonhuman ribo
+Q10	MED:42154234	irrelevant	nonhuman ribo
+Q10	MED:42274633	contextual	human_other review ribo
+Q10	MED:42404217	contextual	leuk review ribo
+Q10	MED:42640367	contextual	nucleolus review
+Q10	MED:42640899	irrelevant	nonhuman nucleolus ribo
+Q10	MED:42650789	contextual	nucleolus review ribo
+Q10	MED:42717539	irrelevant	nonhuman ribo
+Q10	MED:42780569	irrelevant	human_other myc_mention
+Q10	MED:42816485	contextual	human_other nucleolus pol1 ribo
+Q10	MED:42902386	contextual	leuk myc_mention review ribo
+Q10	MED:42924439	irrelevant	human_other myc
+Q10	MED:42947632	irrelevant	nonhuman ribo
+Q10	MED:42982038	irrelevant	human_other myc myc_lof
+Q10	PPR:PPR1296398	irrelevant	human_other myc_mention
+Q10	PPR:PPR1369683	irrelevant	human_other myc pol3 trna
+Q11	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q11	MED:38290102	irrelevant	erythroid
+Q11	MED:38876253	contextual	erythroid gata_klf review
+Q11	MED:39206622	contextual	erythroid k562 lof_other myc
+Q11	MED:39571652	irrelevant	erythroid k562
+Q11	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q11	MED:40154489	irrelevant	human_other lof_other myc
+Q11	MED:40424086	irrelevant	erythroid
+Q11	MED:40650116	irrelevant	erythroid review
+Q11	MED:41316485	irrelevant	erythroid review
+Q11	MED:41331317	irrelevant	erythroid globin
+Q11	MED:41439991	irrelevant	erythroid review
+Q11	MED:41650821	irrelevant	erythroid globin
+Q11	MED:41693617	contextual	erythroid gata_klf
+Q11	MED:41777667	irrelevant	myc nucleolus review ribo
+Q11	MED:41826830	irrelevant	crispri_sc k562
+Q11	MED:41897470	irrelevant	globin review
+Q11	MED:41970279	irrelevant	human_other myc
+Q11	MED:42129196	contextual	erythroid globin myc
+Q11	MED:42331751	contextual	erythroid gata_klf
+Q11	MED:42409830	contextual	erythroid gata_klf
+Q11	MED:42446929	irrelevant	erythroid
+Q11	MED:42462791	irrelevant	globin review
+Q11	MED:42691027	irrelevant	erythroid
+Q11	MED:42754320	irrelevant	erythroid review
+Q11	MED:42780569	irrelevant	human_other myc_mention
+Q11	MED:42920830	irrelevant	leuk review
+Q11	MED:42982038	irrelevant	human_other myc myc_lof
+Q11	MED:43006783	irrelevant	erythroid
+Q11	MED:43173459	irrelevant	review
+Q12	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q12	MED:39206622	irrelevant	erythroid k562 lof_other myc
+Q12	MED:39948336	direct	crispri_sc human_other myc myc_lof
+Q12	MED:40100582	irrelevant	erythroid lof_other
+Q12	MED:40154489	irrelevant	human_other lof_other myc
+Q12	MED:40588529	contextual	crispri_sc review
+Q12	MED:41422267	contextual	crispri_sc human_other
+Q12	MED:41506267	irrelevant	human_other
+Q12	MED:41614906	irrelevant	leuk myc_mention ribo
+Q12	MED:41728950	contextual	crispri_sc
+Q12	MED:41826830	direct	crispri_sc k562
+Q12	MED:41827688	irrelevant	human_other myc nucleolus ribo
+Q12	MED:41970279	irrelevant	human_other myc
+Q12	MED:42062634	irrelevant	dctpp1 human_other myc
+Q12	MED:42139339	irrelevant	nucleolus ribo
+Q12	MED:42230636	contextual	crispri_sc
+Q12	MED:42233780	irrelevant	mycn review
+Q12	MED:42494498	contextual	crispri_sc review
+Q12	MED:42589661	irrelevant	human_other myc_mention
+Q12	MED:42625328	irrelevant	human_other
+Q12	MED:42647169	contextual	crispri_sc nonhuman
+Q12	MED:42664972	contextual	crispri_sc
+Q12	MED:42712921	contextual	crispri_sc review
+Q12	MED:42780569	irrelevant	human_other myc_mention
+Q12	MED:42803869	irrelevant	leuk myc_mention
+Q12	MED:42924439	irrelevant	human_other myc
+Q12	MED:42982038	contextual	human_other myc myc_lof
+Q12	MED:43011665	irrelevant	review
+Q12	MED:43011687	irrelevant	human_other review
+Q12	MED:43032635	contextual	crispri_sc
+Q12	MED:43107774	contextual	crispri_sc review
+Q12	MED:43141624	contextual	crispri_sc review
+Q12	MED:43151518	contextual	crispri_sc review
+Q12	PPR:PPR1249037	contextual	crispri_sc
+Q12	PPR:PPR1306931	contextual	crispri_sc
+Q12	PPR:PPR1369683	irrelevant	human_other myc pol3 trna
+Q12	PPR:PPR1372075	contextual	crispri_sc
+Q13	MED:34372874	irrelevant	human_other lof_other vim wdr43
+Q13	MED:36359860	contextual	review slc25a37
+Q13	MED:38437058	contextual	human_other slc25a37
+Q13	MED:38876253	irrelevant	erythroid gata_klf review
+Q13	MED:39206622	contextual	erythroid k562 lof_other myc
+Q13	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q13	MED:40154489	irrelevant	human_other lof_other myc
+Q13	MED:40371475	irrelevant	globin nucleolus
+Q13	MED:40680731	irrelevant	erythroid gata_klf
+Q13	MED:40856920	irrelevant	erythroid lof_other
+Q13	MED:41168352	irrelevant	erythroid
+Q13	MED:41331317	irrelevant	erythroid globin
+Q13	MED:41514651	irrelevant	gata_klf review
+Q13	MED:41528117	irrelevant	globin
+Q13	MED:41697720	irrelevant	human_other
+Q13	MED:41777667	irrelevant	myc nucleolus review ribo
+Q13	MED:41824385	irrelevant	erythroid
+Q13	MED:41826830	irrelevant	crispri_sc k562
+Q13	MED:41827688	irrelevant	human_other myc nucleolus ribo
+Q13	MED:42129196	contextual	erythroid globin myc
+Q13	MED:42214887	irrelevant	nonhuman
+Q13	MED:42220416	irrelevant	human_other
+Q13	MED:42331751	irrelevant	erythroid gata_klf
+Q13	MED:42364156	irrelevant	nonhuman review
+Q13	MED:42409830	irrelevant	erythroid gata_klf
+Q13	MED:42511079	irrelevant	nonhuman
+Q13	MED:42691027	irrelevant	erythroid
+Q13	MED:42751195	irrelevant	erythroid review
+Q13	MED:42780569	irrelevant	human_other myc_mention
+Q13	MED:42967865	irrelevant	nonhuman review
+Q13	MED:42982038	irrelevant	human_other myc myc_lof
+Q13	MED:42992176	irrelevant	nonhuman review
+Q13	MED:43080681	irrelevant	erythroid
+Q13	MED:43132767	irrelevant	globin
+Q13	MED:43151424	irrelevant	nonhuman
+Q13	PPR:PPR1338192	irrelevant	erythroid
+Q13	PPR:PPR1369683	irrelevant	human_other myc pol3 trna
+Q14	MED:34372874	contextual	human_other lof_other vim wdr43
+Q14	MED:39083211	irrelevant	eryth_line
+Q14	MED:39206622	contextual	erythroid k562 lof_other myc
+Q14	MED:39342179	irrelevant	leuk
+Q14	MED:39948336	irrelevant	crispri_sc human_other myc myc_lof
+Q14	MED:40100582	irrelevant	erythroid lof_other
+Q14	MED:40154489	irrelevant	human_other lof_other myc
+Q14	MED:40584407	irrelevant	human_other review
+Q14	MED:40734908	irrelevant	review
+Q14	MED:41065956	irrelevant	leuk
+Q14	MED:41353321	irrelevant	leuk
+Q14	MED:41444987	irrelevant	human_other review
+Q14	MED:41614906	irrelevant	leuk myc_mention ribo
+Q14	MED:41826830	irrelevant	crispri_sc k562
+Q14	MED:41827688	irrelevant	human_other myc nucleolus ribo
+Q14	MED:41860998	irrelevant	leuk
+Q14	MED:41970279	irrelevant	human_other myc
+Q14	MED:41995082	irrelevant	nonhuman
+Q14	MED:42062634	irrelevant	dctpp1 human_other myc
+Q14	MED:42277819	irrelevant	leuk myc
+Q14	MED:42282851	irrelevant	human_other
+Q14	MED:42310709	irrelevant	leuk
+Q14	MED:42469834	contextual	nonhuman vim
+Q14	MED:42512278	irrelevant	review
+Q14	MED:42614357	irrelevant	human_other myc review
+Q14	MED:42780569	irrelevant	human_other myc_mention
+Q14	MED:42803869	irrelevant	leuk myc_mention
+Q14	MED:42806053	irrelevant	leuk review
+Q14	MED:42915689	irrelevant	human_other
+Q14	MED:42929828	irrelevant	leuk review
+Q14	MED:42982038	irrelevant	human_other myc myc_lof
+Q14	MED:43013179	irrelevant	leuk review
+Q14	MED:43040035	irrelevant	crispri_sc
+Q14	MED:43173880	irrelevant	human_other
+Q14	PPR:PPR1369683	irrelevant	human_other myc pol3 trna

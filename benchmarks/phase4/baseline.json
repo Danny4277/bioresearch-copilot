@@ -1,0 +1,69 @@
+{
+  "schema": "perturbevidence.phase4-baseline/1",
+  "purpose": "The frozen configuration every Phase 4 measurement refers to. Phase 4 evaluates this system as released; it does not change it.",
+  "released": {
+    "commit": "fdddd70617f4e68d48b3cb037efe771ceaca0c11",
+    "release": "v0.1.4",
+    "branch": "phase4-scientific-evaluation",
+    "head": "fdddd70617f4e68d48b3cb037efe771ceaca0c11"
+  },
+  "prediction": {
+    "model_id": "google/cellgemma-e4b",
+    "revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+    "production_reference": "benchmarks/gpu_reference/greedy",
+    "production_entries": 25,
+    "phase3_full_length": "benchmarks/phase3/long8192_mps",
+    "phase3_entries": 512,
+    "phase3_distinct_genes": 507,
+    "note": "The application interprets the 25-entry reference only. The Phase 3 prediction is a research record and is evaluated separately."
+  },
+  "prompt": {
+    "version": "research-report-v2",
+    "template_sha256": "7eb77e883156601d9856cc216ad3b8ba69c2f593d6cfb9b1aca79744099d5856",
+    "system_prompt_sha256": "35bf2cdcca26fae455135d343a0fbce1dd305cf88d9834a470eb797e0c619962",
+    "decoded_values_in_prompt": false
+  },
+  "retrieval": {
+    "k": 12,
+    "max_results_per_query": 25,
+    "genes_per_group": 8,
+    "min_evidence": 3,
+    "max_abstract_chars": 3000,
+    "per_text_default": 8,
+    "build_retrieval_plan_sha256": "14e866273e89b40a1daf7e3a1e4f7425b7aafa85f945c501c75ef0524b16910d",
+    "retrieve_evidence_sha256": "45d4ae841cc1a99e341bba7df22c10c37d8c3507ecfcefd71d606ce59169343a"
+  },
+  "embedding": {
+    "model_id": "google/embeddinggemma-300m",
+    "offline_substitute": "HashingEmbedder (tests and offline fixtures only)"
+  },
+  "validation": {
+    "min_excerpt_chars": 20,
+    "validate_report_sha256": "fb45e8653fe32317f6a088436499209f087479b185ec543daad0e4c0d9c8a36c"
+  },
+  "generation": {
+    "temperature": null,
+    "max_output_tokens": 8192,
+    "max_attempts": 2
+  },
+  "files_sha256": {
+    "benchmarks/decoder_investigation/k562_myc_cell0.json": "6faef748a7268ee263b46e75ea81f681c7e54eb8ddfa511e8564c6b9d9665a38",
+    "benchmarks/gpu_reference/genes.npy": "c88e64954b4c7a82a9beeee6576b67faea20527f51928c10b73e11af7667bebc",
+    "benchmarks/gpu_reference/greedy/control_expr.npy": "1667a8801e6dd948c551db8dc1db90673db8016486c32d1323367d615a66c24f",
+    "benchmarks/gpu_reference/greedy/drug_response.txt": "c0b23322db86afaee0d519c9deb8779884ed9305d3a137572a0cff85c8a4c509",
+    "benchmarks/gpu_reference/greedy/generated_text.txt": "ef75a81203743c2e5580e0448aa709601d494874f12e638ffd4d838c419df57f",
+    "benchmarks/gpu_reference/greedy/predicted_expr.npy": "dce6a51fb64a9cffb986ef6429c9df38f32967bfb7e55c7dec47529dc5b54b46",
+    "benchmarks/gpu_reference/greedy/predicted_lfc.npy": "bc690ec11c222a0d5063844d6ebf604b46c11eb9be23387027434017ca559af5",
+    "benchmarks/gpu_reference/greedy/run_info.json": "83ef6e650a7de334a4251d4200c9f62dd4c95ae1355b003fb1263b98a298a7a0",
+    "benchmarks/gpu_reference/k562_baseline.npy": "09eb477644e895b2c2fcdd29cd045aa1e83f0eb8d25dfd3d765166f3bfc8576e",
+    "benchmarks/gpu_reference/provenance.json": "5e361182f34ef8a192388ff9dc9d14536e75dc1eea94f9b26e534816b4f2eff3",
+    "benchmarks/phase3/long8192_mps/decoder_analysis.json": "a8a297aa899e02318ba65fb401a46e8913efafaeb69a7f620bc223c25deae1f3",
+    "benchmarks/phase3/long8192_mps/decoder_occurrences.csv": "471a4f2d915bacc5a9de5ac230b81cec67c564cf73fabbc0075a06df7c13111c",
+    "benchmarks/phase3/long8192_mps/generated_text.txt": "218b2784837060ae6962b9eb3abcdf249cbd22534ff860e936a2f132a51b1c17",
+    "benchmarks/phase3/long8192_mps/run.json": "74b3101724aca4f27a9a2506345ba6eb8f8824c13a42ab4f1f1c5f0fbcc146f6",
+    "benchmarks/phase3/long8192_mps/token_ids.json": "73fcaccc219261b43a0d6f2e509dca1fede545f0b309b1c8f35aa5e3878e31d3"
+  },
+  "historical_reports": {
+    "app/examples/myc_k562_step3_report.json": "92385dafdd333a635ff6379ed66d8e477e9308c5606e53f51d6a294004d675e4"
+  }
+}

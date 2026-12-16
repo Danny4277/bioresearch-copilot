@@ -1,0 +1,268 @@
+{
+  "PRESERVED_FAILED_RUN": "The first dry run, kept as the record of a defect. Every report has status 'llm_error': MockLLMProvider() was constructed with no configured responses, so each call raised LLMError, and the production pipeline caught it and returned a failed report. Retrieval ran before generation, so the frozen-ranking check still passed, and the request counter still incremented, because a failed call does reach the provider. Nothing about generation or structured-output validation was exercised. It was reported at the time as four completed reports; that was wrong. Superseded by pilot_dry_run.json.",
+  "schema": "perturbevidence.phase4c-pilot/1",
+  "mode": "mock-dry-run",
+  "started_utc": "2026-12-16T05:42:34+00:00",
+  "authorization": {
+    "max_reports": 4,
+    "max_generation_requests": 8,
+    "counted_at": "the provider boundary (generate_json), not inferred from reports",
+    "sdk_retries": "pinned off in production via HttpRetryOptions(attempts=1)",
+    "provider_retry_loop": "max_retries=0 for this run, so no untracked request can occur"
+  },
+  "reproducibility": {
+    "commit": "fdddd70617f4e68d48b3cb037efe771ceaca0c11",
+    "head": null,
+    "prompt_version": "research-report-v2",
+    "prompt_template_sha256": "7eb77e883156601d9856cc216ad3b8ba69c2f593d6cfb9b1aca79744099d5856",
+    "system_prompt_sha256": "35bf2cdcca26fae455135d343a0fbce1dd305cf88d9834a470eb797e0c619962",
+    "requested_model": "mock-model",
+    "embedder": "google/embeddinggemma-300m",
+    "corpus_manifest_sha256": "30b6ff16449c2109d1e98dd8262a318265f9a90ed75df380e2314b6d2384e228",
+    "pool_size": 424,
+    "prediction": {
+      "model_id": "google/cellgemma-e4b",
+      "revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
+      "production_reference": "benchmarks/gpu_reference/greedy",
+      "production_entries": 25,
+      "phase3_full_length": "benchmarks/phase3/long8192_mps",
+      "phase3_entries": 512,
+      "phase3_distinct_genes": 507,
+      "note": "The application interprets the 25-entry reference only. The Phase 3 prediction is a research record and is evaluated separately."
+    },
+    "settings": {
+      "k": 12,
+      "fetch": false,
+      "max_abstract_chars": 3000,
+      "max_output_tokens": 8192,
+      "temperature": null,
+      "max_attempts": 2
+    }
+  },
+  "reports": [
+    {
+      "question_id": "Q06",
+      "question": "What transcriptional changes have been measured by CRISPRi knockdown of MYC in K562 cells?",
+      "evidence_keys": [
+        "MED:41826830",
+        "MED:42982038",
+        "MED:40154489",
+        "MED:39948336",
+        "MED:34372874",
+        "MED:41827688",
+        "MED:42780569",
+        "MED:41970279",
+        "MED:40100582",
+        "PPR:PPR1306931",
+        "MED:42062634",
+        "MED:43040035"
+      ],
+      "matches_frozen_ranking": true,
+      "status": "llm_error",
+      "evidence_sufficiency": "insufficient",
+      "generation": {
+        "requested_model": "mock-model",
+        "returned_model_version": null,
+        "prompt_version": "research-report-v2",
+        "attempts": 1,
+        "usage": {},
+        "latency_seconds": null
+      },
+      "validation": {
+        "issues": [],
+        "items_checked": 0,
+        "items_dropped": 0,
+        "excerpts_checked": 0,
+        "excerpts_verified": 0,
+        "relationship_counts": {
+          "supports": 0,
+          "contradicts": 0,
+          "contextual": 0,
+          "inconclusive": 0
+        }
+      },
+      "counts": {
+        "published_evidence": 0,
+        "interpretations": 0,
+        "hypotheses": 0,
+        "limitations": 1
+      }
+    },
+    {
+      "question_id": "Q10",
+      "question": "Which nucleolar and rRNA processing genes are MYC transcriptional targets?",
+      "evidence_keys": [
+        "MED:42982038",
+        "MED:41826830",
+        "MED:40154489",
+        "MED:41777667",
+        "MED:34372874",
+        "PPR:PPR1369683",
+        "MED:41827688",
+        "MED:39948336",
+        "MED:42780569",
+        "MED:41414671",
+        "MED:41970279",
+        "MED:40100582"
+      ],
+      "matches_frozen_ranking": true,
+      "status": "llm_error",
+      "evidence_sufficiency": "insufficient",
+      "generation": {
+        "requested_model": "mock-model",
+        "returned_model_version": null,
+        "prompt_version": "research-report-v2",
+        "attempts": 1,
+        "usage": {},
+        "latency_seconds": null
+      },
+      "validation": {
+        "issues": [],
+        "items_checked": 0,
+        "items_dropped": 0,
+        "excerpts_checked": 0,
+        "excerpts_verified": 0,
+        "relationship_counts": {
+          "supports": 0,
+          "contradicts": 0,
+          "contextual": 0,
+          "inconclusive": 0
+        }
+      },
+      "counts": {
+        "published_evidence": 0,
+        "interpretations": 0,
+        "hypotheses": 0,
+        "limitations": 1
+      }
+    },
+    {
+      "question_id": "Q14",
+      "question": "Has MYC knockdown been shown to change VIM (vimentin) expression in K562 cells?",
+      "evidence_keys": [
+        "MED:42982038",
+        "MED:41826830",
+        "MED:40154489",
+        "MED:34372874",
+        "MED:41827688",
+        "MED:39948336",
+        "MED:42780569",
+        "MED:41970279",
+        "MED:40100582",
+        "MED:42062634",
+        "PPR:PPR1369683",
+        "MED:41614906"
+      ],
+      "matches_frozen_ranking": true,
+      "status": "llm_error",
+      "evidence_sufficiency": "insufficient",
+      "generation": {
+        "requested_model": "mock-model",
+        "returned_model_version": null,
+        "prompt_version": "research-report-v2",
+        "attempts": 1,
+        "usage": {},
+        "latency_seconds": null
+      },
+      "validation": {
+        "issues": [],
+        "items_checked": 0,
+        "items_dropped": 0,
+        "excerpts_checked": 0,
+        "excerpts_verified": 0,
+        "relationship_counts": {
+          "supports": 0,
+          "contradicts": 0,
+          "contextual": 0,
+          "inconclusive": 0
+        }
+      },
+      "counts": {
+        "published_evidence": 0,
+        "interpretations": 0,
+        "hypotheses": 0,
+        "limitations": 1
+      }
+    },
+    {
+      "question_id": "Q01",
+      "question": "Does MYC knockdown in K562 cells promote erythroid differentiation?",
+      "evidence_keys": [
+        "MED:39206622",
+        "MED:42982038",
+        "MED:39571652",
+        "MED:42691027",
+        "MED:40100582",
+        "MED:41826830",
+        "MED:43006783",
+        "MED:40154489",
+        "MED:40697400",
+        "MED:34372874",
+        "MED:39948336",
+        "MED:42780569"
+      ],
+      "matches_frozen_ranking": true,
+      "status": "llm_error",
+      "evidence_sufficiency": "insufficient",
+      "generation": {
+        "requested_model": "mock-model",
+        "returned_model_version": null,
+        "prompt_version": "research-report-v2",
+        "attempts": 1,
+        "usage": {},
+        "latency_seconds": null
+      },
+      "validation": {
+        "issues": [],
+        "items_checked": 0,
+        "items_dropped": 0,
+        "excerpts_checked": 0,
+        "excerpts_verified": 0,
+        "relationship_counts": {
+          "supports": 0,
+          "contradicts": 0,
+          "contextual": 0,
+          "inconclusive": 0
+        }
+      },
+      "counts": {
+        "published_evidence": 0,
+        "interpretations": 0,
+        "hypotheses": 0,
+        "limitations": 1
+      }
+    }
+  ],
+  "stopped_early": null,
+  "finished_utc": "2026-12-16T05:42:35+00:00",
+  "requests_made": {
+    "generation": 4,
+    "model_discovery": 0,
+    "total_to_the_provider": 4,
+    "cap": 8,
+    "within_cap": true
+  },
+  "request_log": [
+    {
+      "request": 1,
+      "outcome": "error: LLMError",
+      "seconds": 0.0
+    },
+    {
+      "request": 2,
+      "outcome": "error: LLMError",
+      "seconds": 0.0
+    },
+    {
+      "request": 3,
+      "outcome": "error: LLMError",
+      "seconds": 0.0
+    },
+    {
+      "request": 4,
+      "outcome": "error: LLMError",
+      "seconds": 0.0
+    }
+  ],
+  "token_usage_total": {}
+}

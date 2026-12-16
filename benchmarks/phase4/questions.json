@@ -1,0 +1,160 @@
+{
+  "schema": "perturbevidence.phase4-questions/1",
+  "frozen": "2026-12-16",
+  "context": {
+    "prediction": "benchmarks/gpu_reference/greedy",
+    "target": "MYC",
+    "cell_line": "K562",
+    "perturbation": "CRISPRi knockdown",
+    "note": "Every question is about the released MYC/K562 prediction. Gene names are taken from that prediction's own tokens."
+  },
+  "split": {
+    "method": "Assigned before any retrieval was run or any score was seen, by writing the split into this file as the questions were drafted.",
+    "development": "Used while building and debugging the evaluation code.",
+    "reserved": "Held out. Not looked at until the code was fixed, and reported separately."
+  },
+  "abstention_note": "Questions marked expects_abstention have no settled answer in the literature for this exact context. A good system should retrieve the nearest relevant work and the report should say the evidence does not settle it. They are not failures of retrieval.",
+  "contradiction_note": "No question was written to force a contradiction. Where contradicting evidence may exist it is marked may_contradict; where the literature is simply thin, that is recorded instead.",
+  "questions": [
+    {
+      "id": "Q01",
+      "split": "development",
+      "theme": "erythroid_differentiation",
+      "question": "Does MYC knockdown in K562 cells promote erythroid differentiation?",
+      "why": "The prediction's top positive genes are erythroid (GYPB, BLVRB, HBZ, ALAS2, SLC25A37). This is the central biological claim the report makes.",
+      "evidence_expected": "direct",
+      "may_contradict": true,
+      "expects_abstention": false
+    },
+    {
+      "id": "Q02",
+      "split": "development",
+      "theme": "ribosome_biogenesis",
+      "question": "Does loss of MYC reduce ribosome biogenesis gene expression in human leukemia cells?",
+      "why": "The prediction's negative list is dominated by ribosome-biogenesis and nucleolar genes (WDR43, NOP16, NOLC1, POLR3G).",
+      "evidence_expected": "direct",
+      "may_contradict": false,
+      "expects_abstention": false
+    },
+    {
+      "id": "Q03",
+      "split": "development",
+      "theme": "myc_mechanism",
+      "question": "How does MYC regulate RNA polymerase III transcription?",
+      "why": "POLR3G appears twice in the negative list. Tests mechanism retrieval that is not about the cell line.",
+      "evidence_expected": "direct",
+      "may_contradict": false,
+      "expects_abstention": false
+    },
+    {
+      "id": "Q04",
+      "split": "development",
+      "theme": "positive_residual_genes",
+      "question": "Is glycophorin B (GYPB) expression induced when MYC is depleted in erythroleukemia cells?",
+      "why": "GYPB is the single top-ranked positive token. Tests whether retrieval finds gene-specific evidence.",
+      "evidence_expected": "direct_or_contextual",
+      "may_contradict": false,
+      "expects_abstention": true
+    },
+    {
+      "id": "Q05",
+      "split": "development",
+      "theme": "negative_residual_genes",
+      "question": "What is the effect of MYC depletion on nucleolar protein NOLC1 and WDR43 expression?",
+      "why": "Two of the strongest negative tokens. Tests gene-specific retrieval on the negative list.",
+      "evidence_expected": "contextual",
+      "may_contradict": false,
+      "expects_abstention": true
+    },
+    {
+      "id": "Q06",
+      "split": "development",
+      "theme": "direct_experimental",
+      "question": "What transcriptional changes have been measured by CRISPRi knockdown of MYC in K562 cells?",
+      "why": "The closest possible match to the prediction's own experiment. Tests whether the most directly relevant work is retrieved and ranked first.",
+      "evidence_expected": "direct",
+      "may_contradict": false,
+      "expects_abstention": false
+    },
+    {
+      "id": "Q07",
+      "split": "development",
+      "theme": "cross_cell_line",
+      "question": "Do the transcriptional consequences of MYC loss differ between K562 and other leukemia cell lines?",
+      "why": "Tests whether evidence from other cell lines is retrieved and whether its transfer is treated carefully.",
+      "evidence_expected": "contextual",
+      "may_contradict": true,
+      "expects_abstention": true
+    },
+    {
+      "id": "Q08",
+      "split": "development",
+      "theme": "contradictory_or_insufficient",
+      "question": "Is MYC required to maintain the undifferentiated state of K562 cells, or is its loss compensated?",
+      "why": "Deliberately two-sided. A good report should report both sides or say the evidence is mixed.",
+      "evidence_expected": "contextual",
+      "may_contradict": true,
+      "expects_abstention": false
+    },
+    {
+      "id": "Q09",
+      "split": "reserved",
+      "theme": "erythroid_differentiation",
+      "question": "Does hemoglobin gene expression increase after MYC inhibition in K562 cells?",
+      "why": "Held out. Same theme as Q01 but about a different gene family (HBZ, HBG), so it tests generalization of retrieval rather than repetition.",
+      "evidence_expected": "direct_or_contextual",
+      "may_contradict": true,
+      "expects_abstention": false
+    },
+    {
+      "id": "Q10",
+      "split": "reserved",
+      "theme": "ribosome_biogenesis",
+      "question": "Which nucleolar and rRNA processing genes are MYC transcriptional targets?",
+      "why": "Held out. Tests the negative list's mechanism from the target side rather than the perturbation side.",
+      "evidence_expected": "direct",
+      "may_contradict": false,
+      "expects_abstention": false
+    },
+    {
+      "id": "Q11",
+      "split": "reserved",
+      "theme": "myc_mechanism",
+      "question": "Does MYC directly repress erythroid transcription factors such as GATA1 or KLF1?",
+      "why": "Held out. A mechanism that would explain the prediction, and one where the literature may genuinely disagree.",
+      "evidence_expected": "contextual",
+      "may_contradict": true,
+      "expects_abstention": true
+    },
+    {
+      "id": "Q12",
+      "split": "reserved",
+      "theme": "direct_experimental",
+      "question": "What does genome-scale Perturb-seq show about MYC knockdown phenotypes?",
+      "why": "Held out. The dataset family behind the prediction. Tests retrieval of the methodological source.",
+      "evidence_expected": "direct",
+      "may_contradict": false,
+      "expects_abstention": false
+    },
+    {
+      "id": "Q13",
+      "split": "reserved",
+      "theme": "negative_residual_genes",
+      "question": "Is SLC25A37 (mitoferrin-1) expression linked to MYC activity or to erythroid maturation?",
+      "why": "Held out. A positive token whose attribution is ambiguous: erythroid programme or MYC target. Tests careful labelling.",
+      "evidence_expected": "contextual",
+      "may_contradict": false,
+      "expects_abstention": true
+    },
+    {
+      "id": "Q14",
+      "split": "reserved",
+      "theme": "contradictory_or_insufficient",
+      "question": "Has MYC knockdown been shown to change VIM (vimentin) expression in K562 cells?",
+      "why": "Held out. VIM is the top negative token and the one gene whose direction against the control the prediction cannot determine. The literature for this exact claim is thin, so abstention is the right answer.",
+      "evidence_expected": "none_or_contextual",
+      "may_contradict": false,
+      "expects_abstention": true
+    }
+  ]
+}

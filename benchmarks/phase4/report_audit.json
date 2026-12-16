@@ -1,0 +1,211 @@
+{
+  "schema": "perturbevidence.phase4-report-audit/1",
+  "label_provenance": "provisional (Claude reading each claim against its cited abstract); NOT independent expert review",
+  "reports_in_the_repository": {
+    "app/examples/myc_k562_step3_report.json": {
+      "prompt_version": "research-report-v1",
+      "prompt_sha256": "227fdfa4fcb4e8c00c667aab834fcf3b6ae35fb37d4ef1f9795dcf97ced2de58",
+      "model": "gemini-3.8-flash",
+      "generated": "2026-12-05T22:03:24+00:00",
+      "audited": true
+    },
+    "data/reports/report_20261205T220506Z.json": {
+      "prompt_version": "research-report-v1",
+      "note": "byte-identical claim set to the example above; the same generation",
+      "audited": "same report"
+    },
+    "data/reports/report_20261205T214558Z.json": {
+      "prompt_version": "research-report-v1",
+      "provider": "mock",
+      "note": "dry run; published_evidence, interpretations and hypotheses are all empty",
+      "audited": false
+    }
+  },
+  "finding_no_v2_report": {
+    "statement": "No recorded report in the repository was generated with prompt research-report-v2.",
+    "evidence": "Every prompt_version field in app/examples and data/reports reads research-report-v1; grep over the repository finds research-report-v2 only in prompt assets, configuration and annotations.",
+    "consequence": "The historical audit below measures prompt v1 only. The production prompt (v2) has no recorded output, so classification metrics for the shipped configuration cannot be produced offline. See proposed_live_evaluation.md.",
+    "difference_that_matters": "v1 placed decoded LFC values next to the gene tokens; v2 leaves them out. Claims about magnitude are therefore not comparable between the two."
+  },
+  "quotation_verification": {
+    "excerpts_in_report": 5,
+    "verified_verbatim": 5,
+    "rate": 1.0,
+    "method": "Each excerpt was matched, whitespace-normalised, against the title plus abstract re-fetched from Europe PMC by identifier. The committed example has abstracts stripped by its content policy, so the check could not use the committed file.",
+    "application_self_report": "The report's own validation block states excerpts_checked 5, excerpts_verified 5; this audit reproduces that independently."
+  },
+  "claims": [
+    {
+      "claim_id": "C1",
+      "section": "published_evidence",
+      "statement": "MYC directly activates the transcription of DCTPP1, forming a positive feedback loop.",
+      "related_predictions": ["-DCTPP1"],
+      "cited": ["E7 = MED:42062634"],
+      "generated_label": "supports",
+      "provisional_review_label": "contextual",
+      "claim_to_citation_relevant": true,
+      "context_compatible": false,
+      "context_note": "E7 is hepatocellular carcinoma. The mechanism is plausible across cell types but was not measured in K562 or any erythroid cell.",
+      "overstated": true,
+      "overstated_note": "'directly activates' goes beyond the excerpt's 'transcriptionally activates'; direct promoter occupancy is not shown in the quoted text.",
+      "residual_confused_with_control": false,
+      "unsupported_magnitude": false
+    },
+    {
+      "claim_id": "C2",
+      "section": "published_evidence",
+      "statement": "Ribosome biogenesis and translation programs are well-documented downstream cellular processes driven by MYC signaling.",
+      "related_predictions": ["-WDR43", "-RRP1B", "-TSR1"],
+      "cited": ["E4 = MED:41402279", "E10 = MED:41514470"],
+      "generated_label": "supports",
+      "provisional_review_label": "contextual",
+      "claim_to_citation_relevant": true,
+      "context_compatible": false,
+      "context_note": "E4 perturbs CDK8, not MYC; E10 is a colorectal-cancer correlation that cites MYC in passing. Neither measures MYC loss, and neither is erythroid.",
+      "overstated": true,
+      "overstated_note": "The general statement about MYC is true in the literature, but 'supports' asserts that these two papers establish it for these three genes, which they do not. The repository's own 2026-12-05 annotation already records this label as wrong.",
+      "residual_confused_with_control": false,
+      "unsupported_magnitude": false,
+      "agrees_with_existing_annotation": true
+    },
+    {
+      "claim_id": "C3",
+      "section": "published_evidence",
+      "statement": "Constitutive MYC overexpression maintains a persistent block in hematopoietic cell differentiation.",
+      "related_predictions": ["+ALAS2", "+GYPB", "+HBZ"],
+      "cited": ["E3 = MED:41796634"],
+      "generated_label": "contextual",
+      "provisional_review_label": "contextual",
+      "claim_to_citation_relevant": true,
+      "context_compatible": true,
+      "context_note": "Correctly labelled. The perturbation is the opposite of the prediction's (overexpression, not knockdown), which is exactly what 'contextual' is for.",
+      "overstated": false,
+      "residual_confused_with_control": false,
+      "unsupported_magnitude": false
+    },
+    {
+      "claim_id": "C4",
+      "section": "published_evidence",
+      "statement": "ALAS2 functions as a critical regulator and hub gene during erythroid differentiation in K562 cells.",
+      "related_predictions": ["+ALAS2"],
+      "cited": ["E12 = MED:40697400"],
+      "generated_label": "contextual",
+      "provisional_review_label": "contextual",
+      "claim_to_citation_relevant": true,
+      "context_compatible": true,
+      "context_note": "K562 and erythroid differentiation, but the perturbation is hydroquinone exposure, not MYC. Contextual is the right label.",
+      "overstated": false,
+      "residual_confused_with_control": false,
+      "unsupported_magnitude": false
+    },
+    {
+      "claim_id": "C5",
+      "section": "interpretations",
+      "statement": "The model's predicted downregulation of ribosome biogenesis factors (-WDR43, -RRP1B, -TSR1) aligns with established biological roles of MYC as an essential master regulator promoting ribosome biogenesis and translational machinery.",
+      "related_predictions": ["-WDR43", "-RRP1B", "-TSR1"],
+      "cited": ["E4", "E5 = MED:41827688", "E10"],
+      "generated_label": "interpretation",
+      "provisional_review_label": "contextual",
+      "claim_to_citation_relevant": true,
+      "context_compatible": false,
+      "context_note": "E5 is non-small-cell lung cancer. No cited paper measures these three genes after MYC loss in any cell type.",
+      "overstated": false,
+      "residual_confused_with_control": true,
+      "residual_note": "'predicted downregulation' reads a negative token as a decrease against the untreated control. A token sign is a residual against the dataset-wide mean-shift baseline (docs/decoder-direction-caveat.md).",
+      "unsupported_magnitude": false
+    },
+    {
+      "claim_id": "C6",
+      "section": "interpretations",
+      "statement": "The predicted upregulation of erythroid genes (+ALAS2, +GYPB, +HBZ) suggests that MYC knockdown relieves a differentiation block in chronic myeloid leukemia K562 cells, thereby permitting spontaneous or enhanced erythroid maturation.",
+      "related_predictions": ["+ALAS2", "+GYPB", "+HBZ"],
+      "cited": ["E2 = MED:39206622", "E3", "E12"],
+      "generated_label": "interpretation",
+      "provisional_review_label": "contextual",
+      "claim_to_citation_relevant": true,
+      "context_compatible": false,
+      "context_note": "This is the report's central biological claim, and none of the three citations tests it. E2 knocks down PELO, E3 overexpresses MYC, E12 applies hydroquinone. Track B found no paper in a 424-paper frozen pool that directly tests MYC knockdown and erythroid differentiation in K562.",
+      "overstated": true,
+      "overstated_note": "Reads as a conclusion from the evidence; the cited evidence is consistent with it but does not test it. The report's own limitations list does not name this gap, though it names the ribosome-factor gap.",
+      "residual_confused_with_control": true,
+      "unsupported_magnitude": false
+    },
+    {
+      "claim_id": "C7",
+      "section": "interpretations",
+      "statement": "The downregulation of -DCTPP1 is directly consistent with experimental findings demonstrating that MYC transcriptionally activates DCTPP1 expression.",
+      "related_predictions": ["-DCTPP1"],
+      "cited": ["E7"],
+      "generated_label": "interpretation",
+      "provisional_review_label": "supports",
+      "claim_to_citation_relevant": true,
+      "context_compatible": false,
+      "context_note": "Hepatocellular carcinoma, but the inference is sound: if MYC activates DCTPP1 then losing MYC should lower it.",
+      "overstated": false,
+      "residual_confused_with_control": true,
+      "residual_note": "The inference needs the token sign to mean a decrease against the untreated control. It is a residual.",
+      "unsupported_magnitude": false
+    },
+    {
+      "claim_id": "C8",
+      "section": "hypotheses",
+      "statement": "Partial knockdown of MYC in uninduced K562 cells initiates erythroid maturation via derepression of key heme biosynthesis enzymes such as ALAS2.",
+      "related_predictions": ["+ALAS2", "+HBZ", "+GYPB"],
+      "cited": ["E2", "E3", "E12"],
+      "generated_label": "hypothesis",
+      "provisional_review_label": "hypothesis_appropriate",
+      "claim_to_citation_relevant": true,
+      "context_compatible": true,
+      "context_note": "Framed as a hypothesis with a concrete proposed experiment, which is the correct frame for a claim the literature does not settle.",
+      "overstated": false,
+      "residual_confused_with_control": true,
+      "residual_note": "'increases in +ALAS2, +HBZ, and +GYPB upon MYC knockdown' in the rationale treats the signs as changes against control.",
+      "unsupported_magnitude": false
+    },
+    {
+      "claim_id": "C9",
+      "section": "hypotheses",
+      "statement": "MYC knockdown decreases pre-rRNA processing and ribosome assembly kinetics by repressing nucleolar assembly factors WDR43, TSR1, and RRP1B.",
+      "related_predictions": ["-WDR43", "-RRP1B", "-TSR1"],
+      "cited": ["E4", "E10"],
+      "generated_label": "hypothesis",
+      "provisional_review_label": "hypothesis_appropriate",
+      "claim_to_citation_relevant": true,
+      "context_compatible": true,
+      "overstated": false,
+      "residual_confused_with_control": true,
+      "unsupported_magnitude": false
+    }
+  ],
+  "counts": {
+    "claims_audited": 9,
+    "evidence_labels_auditable": 4,
+    "evidence_label_agreement": "2 of 4 (C3, C4); C1 and C2 should be contextual rather than supports",
+    "class_distribution_generated": {"supports": 2, "contradicts": 0, "contextual": 2, "inconclusive": 0},
+    "class_distribution_provisional_review": {"supports": 0, "contradicts": 0, "contextual": 4, "inconclusive": 0},
+    "unsupported_scientific_claim_rate": "3 of 9 (C1, C2, C6)",
+    "biological_context_mismatch_rate": "6 of 9 (C1, C2, C5, C6, C7); C3, C4, C8, C9 compatible",
+    "residual_confused_with_control_rate": "5 of 9 (C5, C6, C7, C8, C9)",
+    "unsupported_magnitude_rate": "0 of 9",
+    "claim_to_citation_relevance_rate": "9 of 9",
+    "quotation_verification_rate": "5 of 5"
+  },
+  "metrics_not_computed": {
+    "accuracy_macro_f1_confusion_matrix": "Not computed. Four auditable evidence labels, two classes observed, one annotator. A confusion matrix over 4 items would be noise, and the authorization's class-imbalance requirement cannot be met at this count.",
+    "annotator_agreement": "Not computed: a single annotator (Claude). No kappa is reported, by rubric.",
+    "requirement": "These need a larger claim set, which needs reports from prompt v2. See proposed_live_evaluation.md."
+  },
+  "cross_check_against_track_a": {
+    "note": "Track A measured the seven genes this report reasons about, against Replogle 2022 K562 CRISPRi pseudobulk.",
+    "genes": {
+      "+GYPB": {"change_vs_control": 0.3198, "residual": 0.1519, "token_agrees_change": true, "token_agrees_residual": true},
+      "+ALAS2": {"change_vs_control": 0.5063, "residual": 0.2986, "token_agrees_change": true, "token_agrees_residual": true},
+      "+HBZ": {"change_vs_control": 1.4933, "residual": 1.3612, "token_agrees_change": true, "token_agrees_residual": true},
+      "-WDR43": {"change_vs_control": -0.272, "residual": -0.2211, "token_agrees_change": true, "token_agrees_residual": true},
+      "-RRP1B": {"change_vs_control": -0.2439, "residual": -0.1876, "token_agrees_change": true, "token_agrees_residual": true},
+      "-TSR1": {"change_vs_control": -0.0594, "residual": 0.0256, "token_agrees_change": true, "token_agrees_residual": false},
+      "-DCTPP1": {"change_vs_control": -0.4548, "residual": -0.3656, "token_agrees_change": true, "token_agrees_residual": true}
+    },
+    "interpretation": "For these seven genes the direction against the untreated control agrees 7/7 and the direction against the residual agrees 6/7 (TSR1 fails). So the residual-versus-control conflation in C5 to C9 is a real interpretive error that does not, on this dataset, change the conclusion for these particular genes. It would change it for TSR1 if the claim were about the residual. This is a training-family consistency check, not independent biological validation, and seven genes chosen by the report are not a test set."
+  }
+}
