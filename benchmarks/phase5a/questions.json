@@ -1,0 +1,231 @@
+{
+  "schema": "perturbevidence.phase5a-questions/1",
+  "frozen_utc": "2026-12-16",
+  "count": 22,
+  "why_new_questions_were_needed": "The Phase 4 set of 14, both splits, has been examined in full. It can still serve as a sanity check that an implementation reproduces known numbers, but it cannot test a retrieval change: tuning against examined questions and then reporting the result would be a demonstration, not a measurement.",
+  "not_paraphrases": "Each question below was checked against all 14 Phase 4 questions. Where a topic overlaps (ribosome biogenesis, erythroid differentiation, a named gene), the question asks something materially different: a different mechanism, a different direction of effect, a different evidence type, or a different cell-context requirement. The overlap_note field records the relationship for every such case.",
+  "split_rule": "Assigned before any ranking was computed, by category so that each split spans the same evidence types: within each category the questions are ordered as written and alternate development, development, reserved. 14 development, 8 reserved.",
+  "reserved_discipline": "The reserved split is not examined during ablation or tuning. It is read once, after the candidate configuration is locked, and is spent at that point.",
+  "questions": [
+    {
+      "id": "P01",
+      "question": "Does MYC bind the promoter of the ribosomal protein gene RPL22 in human cells?",
+      "category": "specific_gene_mechanism",
+      "split": "development",
+      "rationale": "A promoter-occupancy question with a specific gene. Tests whether the ranker can find ChIP-type evidence for a named target rather than general MYC-and-ribosomes commentary.",
+      "biological_context": "MYC occupancy at a ribosomal protein gene; not restricted to K562.",
+      "expected_evidence_type": "direct if an occupancy study names RPL22; contextual if only ribosomal protein genes as a class",
+      "overlap_note": "Distinct from Q05, which asked about expression changes in NOLC1 and WDR43 after depletion. This asks about physical promoter binding, not expression."
+    },
+    {
+      "id": "P02",
+      "question": "Is TSR1 required for 40S ribosomal subunit maturation, independently of MYC?",
+      "category": "specific_gene_mechanism",
+      "split": "development",
+      "rationale": "Deliberately asks about a predicted gene's own function with MYC excluded. A ranker that cannot drop the perturbation context will fail this.",
+      "biological_context": "TSR1 function in pre-40S maturation; MYC-independent.",
+      "expected_evidence_type": "direct if a TSR1 maturation study is retrieved",
+      "overlap_note": "TSR1 appears in the prediction but in no Phase 4 question. The MYC-independent framing is new to this set."
+    },
+    {
+      "id": "P03",
+      "question": "What is known about MRPL15 and mitochondrial ribosome assembly in erythroid cells?",
+      "category": "specific_gene_mechanism",
+      "split": "reserved",
+      "rationale": "A mitochondrial ribosome gene conflated with cytoplasmic ribosome biogenesis in the v1 and v2 reports. Tests whether retrieval distinguishes the two compartments.",
+      "biological_context": "Mitochondrial ribosome assembly, erythroid context.",
+      "expected_evidence_type": "contextual at best; the specific combination may be absent",
+      "overlap_note": "No Phase 4 question addressed the mitochondrial ribosome."
+    },
+    {
+      "id": "P04",
+      "question": "Does DCTPP1 influence nucleotide pool homeostasis in haematopoietic cells?",
+      "category": "specific_gene_mechanism",
+      "split": "development",
+      "rationale": "The DCTPP1 evidence found in Phase 4 came from hepatocellular carcinoma. This asks the haematopoietic question directly, so a cell-context mismatch becomes visible as a retrieval result rather than a labelling error.",
+      "biological_context": "dCTP pyrophosphatase activity, haematopoietic lineage.",
+      "expected_evidence_type": "likely contextual only; a known cell-context gap",
+      "overlap_note": "No Phase 4 question mentioned DCTPP1; it appeared only in the generated reports."
+    },
+    {
+      "id": "P05",
+      "question": "Is RRP1B a nucleolar protein with a role in rRNA processing rather than metastasis suppression?",
+      "category": "specific_gene_mechanism",
+      "split": "development",
+      "rationale": "RRP1B has two largely separate literatures. Tests whether the ranker retrieves the one the question asks for instead of the better-cited one.",
+      "biological_context": "Nucleolar rRNA processing versus metastasis-suppressor literature.",
+      "expected_evidence_type": "direct for either role; the test is which is surfaced",
+      "overlap_note": "RRP1B is in the prediction but in no Phase 4 question."
+    },
+    {
+      "id": "P06",
+      "question": "Which E-box variants does MYC occupy at nucleolar gene promoters?",
+      "category": "specific_gene_mechanism",
+      "split": "reserved",
+      "rationale": "A sequence-level mechanism question. Tests retrieval of molecular detail rather than pathway-level summary.",
+      "biological_context": "E-box sequence preference at nucleolar targets.",
+      "expected_evidence_type": "direct if a motif study is retrieved",
+      "overlap_note": "Q03 asked how MYC regulates Pol III transcription. This asks about DNA sequence preference at a different target class."
+    },
+    {
+      "id": "P07",
+      "question": "What degree of MYC protein depletion is achieved by CRISPRi in human cell lines, and over what time course?",
+      "category": "myc_loss_of_function",
+      "split": "development",
+      "rationale": "A methods question about the perturbation itself. Knockdown efficiency and timing determine what a transcriptional readout can mean, and no Phase 4 question asked it.",
+      "biological_context": "CRISPRi knockdown efficiency and kinetics.",
+      "expected_evidence_type": "direct if a study reports knockdown efficiency",
+      "overlap_note": "Q06 asked what transcriptional changes were measured. This asks about the perturbation's own magnitude and timing."
+    },
+    {
+      "id": "P08",
+      "question": "Do MYC degron systems and CRISPRi knockdown produce concordant transcriptional responses?",
+      "category": "myc_loss_of_function",
+      "split": "development",
+      "rationale": "Compares perturbation modalities. A result holding in one system and not the other bears directly on how far the prediction generalises.",
+      "biological_context": "Acute protein degradation versus transcriptional repression.",
+      "expected_evidence_type": "direct if a comparison exists; otherwise contextual from either modality alone",
+      "overlap_note": "New. Phase 4 contained no question about perturbation modality."
+    },
+    {
+      "id": "P09",
+      "question": "Does acute MYC loss cause a general reduction in transcriptional output rather than gene-specific changes?",
+      "category": "myc_loss_of_function",
+      "split": "reserved",
+      "rationale": "The amplifier hypothesis. If it holds, a per-gene direction prediction means something different from what the system assumes, so this is scientifically load-bearing.",
+      "biological_context": "Global amplification versus specific regulation.",
+      "expected_evidence_type": "direct; this is a well-studied controversy",
+      "overlap_note": "New. Phase 4 asked about specific genes, never about global output."
+    },
+    {
+      "id": "P10",
+      "question": "Which MYC target genes recover expression despite continued MYC suppression?",
+      "category": "myc_loss_of_function",
+      "split": "development",
+      "rationale": "Adaptation and compensation. Relevant because the prediction describes a single timepoint and compensation would make its signs time-dependent.",
+      "biological_context": "Transcriptional adaptation under sustained MYC loss.",
+      "expected_evidence_type": "direct if an adaptation study is retrieved",
+      "overlap_note": "Q08 asked whether MYC loss is compensated in K562 at the level of differentiation state. This asks which individual target genes recover."
+    },
+    {
+      "id": "P11",
+      "question": "What is the karyotype and BCR-ABL status of K562, and how might it affect MYC dependency?",
+      "category": "k562_context",
+      "split": "development",
+      "rationale": "Foundational cell-line characterisation. BCR-ABL drives MYC, so the line's genetics condition every result, and this probes whether basic characterisation is reachable.",
+      "biological_context": "K562 as a CML-derived BCR-ABL positive line.",
+      "expected_evidence_type": "direct; foundational literature",
+      "overlap_note": "New. No Phase 4 question addressed the cell line's own characterisation."
+    },
+    {
+      "id": "P12",
+      "question": "Is K562 an appropriate model for normal erythropoiesis?",
+      "category": "k562_context",
+      "split": "reserved",
+      "rationale": "A model-validity question. It bears on every claim transferring a K562 result to erythroid biology, and invites contradictory evidence.",
+      "biological_context": "K562 as an erythroid model; its limitations.",
+      "expected_evidence_type": "direct, and likely contradictory across sources",
+      "overlap_note": "Q07 compared K562 with other leukemia lines for MYC responses. This asks about its validity as an erythropoiesis model."
+    },
+    {
+      "id": "P13",
+      "question": "How does imatinib treatment of K562 cells alter MYC expression and differentiation?",
+      "category": "k562_context",
+      "split": "development",
+      "rationale": "An orthogonal perturbation that lowers MYC indirectly. Contextually relevant without being MYC loss of function, so it separates direct from contextual cleanly.",
+      "biological_context": "BCR-ABL inhibition, downstream MYC reduction.",
+      "expected_evidence_type": "contextual for the prediction, direct for the question",
+      "overlap_note": "New. The Phase 4 coverage probes found STI571 papers, but no Phase 4 question asked about them."
+    },
+    {
+      "id": "P14",
+      "question": "Which transcription factors drive hemin-induced erythroid differentiation of K562 cells?",
+      "category": "erythroid_differentiation",
+      "split": "development",
+      "rationale": "Establishes the differentiation programme independently of MYC, giving a baseline against which a MYC-dependent claim can be judged.",
+      "biological_context": "Hemin induction; GATA1, KLF1, NFE2.",
+      "expected_evidence_type": "direct; a well-studied system",
+      "overlap_note": "Q11 asked whether MYC represses GATA1 or KLF1. This asks what drives the programme, with no MYC involvement."
+    },
+    {
+      "id": "P15",
+      "question": "Does ALAS2 expression depend on erythroid maturation stage rather than on MYC activity?",
+      "category": "erythroid_differentiation",
+      "split": "development",
+      "rationale": "Poses the alternative explanation explicitly. The v2 report labelled an ALAS2 hub paper contextual; this asks whether the maturation account is better supported.",
+      "biological_context": "ALAS2 regulation across erythroid maturation.",
+      "expected_evidence_type": "direct for maturation dependence",
+      "overlap_note": "Q13 asked about SLC25A37 and MYC versus maturation. Same logical shape, different gene and a heme-synthesis rather than iron-import mechanism; recorded here as the closest overlap in the set."
+    },
+    {
+      "id": "P16",
+      "question": "Is globin switching in K562 cells affected by MYC levels?",
+      "category": "erythroid_differentiation",
+      "split": "reserved",
+      "rationale": "K562 expresses embryonic and fetal globins. Globin switching is a distinct question from globin induction and was not asked in Phase 4.",
+      "biological_context": "Embryonic/fetal globin expression, switching.",
+      "expected_evidence_type": "possibly insufficient; a plausible gap",
+      "overlap_note": "Q09 asked whether hemoglobin gene expression increases after MYC inhibition. This asks about switching between globin genes, not overall induction."
+    },
+    {
+      "id": "P17",
+      "question": "Does rRNA synthesis rate decline before or after ribosomal protein gene transcription when MYC is lost?",
+      "category": "ribosome_biogenesis",
+      "split": "development",
+      "rationale": "An ordering question. It cannot be answered by the general MYC-drives-ribosome-biogenesis literature, so it separates precise retrieval from topical retrieval.",
+      "biological_context": "Temporal ordering of rRNA synthesis and RP gene transcription.",
+      "expected_evidence_type": "direct only from a kinetic study; otherwise insufficient",
+      "overlap_note": "Q02 asked whether MYC loss reduces ribosome biogenesis gene expression. This asks about the temporal order of two components."
+    },
+    {
+      "id": "P18",
+      "question": "Can reduced ribosome biogenesis trigger a p53 response in TP53-null cells such as K562?",
+      "category": "ribosome_biogenesis",
+      "split": "development",
+      "rationale": "K562 is TP53-null, so the usual nucleolar stress route is unavailable. Tests retrieval of a mechanism conditioned on the cell line's genotype.",
+      "biological_context": "Nucleolar stress, ribosomal protein-MDM2-p53 axis, TP53-null background.",
+      "expected_evidence_type": "direct for the axis; the TP53-null case may be contextual only",
+      "overlap_note": "New. No Phase 4 question touched p53 or nucleolar stress."
+    },
+    {
+      "id": "P19",
+      "question": "Which rRNA processing steps are most sensitive to reduced MYC activity?",
+      "category": "ribosome_biogenesis",
+      "split": "reserved",
+      "rationale": "Asks for step-level resolution within rRNA processing, where the retrieved literature in Phase 4 offered only pathway-level statements.",
+      "biological_context": "Pre-rRNA processing steps and their MYC sensitivity.",
+      "expected_evidence_type": "direct only from a processing study",
+      "overlap_note": "Q10 asked which nucleolar and rRNA processing genes are MYC targets. This asks which processing steps are sensitive, not which genes are targets."
+    },
+    {
+      "id": "P20",
+      "question": "Has any study reported that MYC knockdown decreases rather than increases erythroid marker expression in K562?",
+      "category": "contradictory_evidence",
+      "split": "development",
+      "rationale": "Explicitly seeks evidence against the system's central claim. Retrieval that only confirms is a measurable failure, and nothing in Phase 4 tested for it.",
+      "biological_context": "Contradictory findings on MYC and erythroid markers.",
+      "expected_evidence_type": "contradictory if it exists; insufficient otherwise",
+      "overlap_note": "Q01 asked whether MYC knockdown promotes erythroid differentiation. This asks specifically for evidence of the opposite direction."
+    },
+    {
+      "id": "P21",
+      "question": "What was the first reported evidence that MYC regulates cell growth through ribosome biogenesis?",
+      "category": "foundational_literature",
+      "split": "reserved",
+      "rationale": "Directly tests the recency skew measured in Phase 4, where 318 of 424 pooled papers were from 2026. A correct answer requires older literature.",
+      "biological_context": "Foundational MYC and growth-control literature, largely pre-2010.",
+      "expected_evidence_type": "direct, and necessarily older",
+      "overlap_note": "New. No Phase 4 question required older literature; the date coverage was only probed separately."
+    },
+    {
+      "id": "P22",
+      "question": "What is the measured half-life of MYC protein in K562 cells specifically?",
+      "category": "insufficient_evidence",
+      "split": "reserved",
+      "rationale": "A precise quantitative question that may well have no K562-specific answer in the pool. Correct behaviour is to report insufficiency, not to substitute a figure from another cell line.",
+      "biological_context": "MYC protein stability, K562-specific.",
+      "expected_evidence_type": "expected insufficient; other cell lines would be contextual only",
+      "overlap_note": "New. Phase 4's insufficiency questions concerned transcriptional effects, not protein stability."
+    }
+  ]
+}
