@@ -25,7 +25,7 @@ from pathlib import Path
 
 SITE_URL = "https://danny4277.github.io/perturbevidence/"
 REPO_URL = "https://github.com/Danny4277/perturbevidence"
-RELEASE_URL = f"{REPO_URL}/releases/tag/v0.1.3"
+RELEASE_URL = f"{REPO_URL}/releases/tag/v0.1.4"
 INSTALL_URL = f"{REPO_URL}/blob/main/docs/install.md"
 WORDS_PER_MINUTE = 220
 
@@ -365,7 +365,7 @@ def _foot(prefix: str) -> str:
     return f"""
 <footer class="site-footer">
   <div class="wrap">
-    <p><strong>PerturbEvidence</strong> · v0.1.3 · formerly BioResearch Copilot ·
+    <p><strong>PerturbEvidence</strong> · v0.1.4 · formerly BioResearch Copilot ·
       <a href="{REPO_URL}/blob/main/LICENSE">Apache-2.0</a> ·
       <a href="{prefix}">Project page</a> · <a href="{REPO_URL}">GitHub</a></p>
     <p>Articles are technical research write-ups by the project's author, not peer-reviewed
@@ -385,7 +385,7 @@ def _links() -> str:
         <li><a href="../../">Project page</a></li>
         <li><a href="{REPO_URL}">GitHub repository</a></li>
         <li><a href="{INSTALL_URL}">Installation guide</a></li>
-        <li><a href="{RELEASE_URL}">Release v0.1.3</a></li>
+        <li><a href="{RELEASE_URL}">Release v0.1.4</a></li>
       </ul>"""
 
 

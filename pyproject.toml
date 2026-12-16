@@ -1,6 +1,6 @@
 [project]
 name = "perturbevidence"
-version = "0.1.3"
+version = "0.1.4"
 description = "Literature-grounded interpretation of single-cell perturbation predictions (formerly BioResearch Copilot)"
 readme = "README.md"
 license = "Apache-2.0"

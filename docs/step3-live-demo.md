@@ -22,6 +22,11 @@ literature index stay local in git-ignored `data/`.
 > [decoder-direction-caveat.md](decoder-direction-caveat.md). The text above is kept as
 > written at the time.
 
+> **Update (2026-12-15, v0.1.4).** An experimental full-length prediction for the same
+> cell supports the truncated-list explanation for the top of the list; the decoder is
+> still not validated. See
+> [decoder-direction-caveat.md](decoder-direction-caveat.md).
+
 ## Command
 
 ```bash

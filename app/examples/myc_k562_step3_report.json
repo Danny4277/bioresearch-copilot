@@ -18,6 +18,11 @@
       "date": "2026-12-14",
       "text": "Added 2026-12-14 (v0.1.3): the decoder's sign disagreement is now most likely explained by decoding a truncated 25-gene list, far shorter than the average list lengths in the decoder's stored training statistics, rather than by a direction-encoding issue; this is unconfirmed. Decoded values remain experimental. The report itself is unchanged.",
       "reference": "docs/decoder-direction-caveat.md"
+    },
+    {
+      "date": "2026-12-15",
+      "text": "Added 2026-12-15 (v0.1.4): an experimental full-length prediction for the same cell (512 signed entries ending at EOS, generated locally) supports the truncated-list explanation for the top of the list: decoded inside it, the top 25 entries agree in sign with their tokens. The decoder is still not validated: agreement falls to zero in the bottom quarter of each list, and no decoded value has been compared with measured expression. The report itself is unchanged.",
+      "reference": "docs/decoder-direction-caveat.md"
     }
   ],
   "report": {

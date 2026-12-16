@@ -268,7 +268,10 @@ def test_the_recorded_findings_match_the_documentation():
         "does not\n   separate the effect of total length",
         "expected to begin with the same 25 tokens",
         "deteriorates toward the bottom",
-        "unconfirmed",
+        "unconfirmed",  # kept in the dated history
+        "supports truncation as the explanation",
+        "**not** validated",
+        "507",
     ):
         assert phrase in caveat, phrase
     # Means and SDs do not give a training range or frequency; nothing may claim either.
@@ -279,6 +282,8 @@ def test_the_recorded_findings_match_the_documentation():
         "docs/tutorial.md",
         "docs/articles/01-beyond-cellgemma.md",
         "docs/release/v0.1.3-release-notes.md",
+        "docs/release/v0.1.4-release-notes.md",
+        "docs/phase3/findings.md",
         "app/content.py",
         "site/index.html",
         "src/pipelines/perturbation.py",

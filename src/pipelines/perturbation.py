@@ -85,11 +85,13 @@ DECODER_CAVEAT = (
     "residual has the opposite sign to its token; when both list-length inputs are raised "
     "together to synthetic lengths of 200 genes or more, the same 25 genes decode with "
     "their tokens' signs, though agreement deteriorates toward the bottom of such long "
-    "synthetic lists. The likeliest explanation is the short list, not a direction-encoding "
-    "error; this is unconfirmed until a full-length prediction is decoded, and matching "
-    "signs would not make the decoded magnitudes reliable. Decoded LFC values (change vs "
-    "the untreated control) also include the dataset-wide mean shift. Reports use the "
-    "signed tokens and their order only; decoded values were not given to the LLM."
+    "synthetic lists. A separate, experimental full-length prediction for the same cell "
+    "(512 entries, ending at EOS) supports the short list as the explanation: decoded "
+    "inside it, the top 25 entries agree with their tokens, but agreement falls to zero in "
+    "the bottom quarter of each list. The decoder is not validated, and matching signs "
+    "would not make the decoded magnitudes reliable. Decoded LFC values (change vs the "
+    "untreated control) also include the dataset-wide mean shift. Reports use the signed "
+    "tokens and their order only; decoded values were not given to the LLM."
 )
 
 

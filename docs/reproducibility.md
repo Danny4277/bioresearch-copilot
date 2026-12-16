@@ -157,3 +157,22 @@ Do not regenerate or edit them: the whole provenance chain is anchored to those 
 
 `scripts/check_decoder_signs.py` reproduces the notebook's k562 decoder on CPU and prints
 the sign comparison described in [decoder-direction-caveat.md](decoder-direction-caveat.md).
+
+### Experimental full-length generation (v0.1.4)
+
+The Phase 3 runs in `benchmarks/phase3/` are research records, kept apart from the
+reference above and never used by the app. Each run directory has a manifest with the
+prompt checksum, raw token IDs, termination reason, environment, dtype and checksums. The
+decoder analysis can be recomputed offline from the committed token IDs and the cached,
+checksum-verified decoder:
+
+```bash
+HF_HUB_OFFLINE=1 python scripts/phase3_decoder_analysis.py prefixes --run long8192_mps
+python scripts/phase3_decoder_analysis.py compare
+```
+
+Regenerating a prediction needs the model weights (about 16 GB, free and ungated) and a
+GPU or Apple-silicon machine with enough memory; see
+[benchmarks/phase3/README.md](../benchmarks/phase3/README.md). Results from other
+hardware or software are not expected to match the committed runs token for token; see
+[docs/phase3/findings.md](phase3/findings.md).
