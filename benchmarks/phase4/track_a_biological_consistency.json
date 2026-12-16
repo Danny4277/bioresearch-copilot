@@ -1,0 +1,466 @@
+{
+  "schema": "perturbevidence.phase4-track-a/1",
+  "status": "TRAINING-FAMILY CONSISTENCY CHECK, NOT INDEPENDENT VALIDATION. This dataset family is named on the CellGemma model card as fine-tuning data; whether this MYC perturbation was held out for the released checkpoint is unknown.",
+  "dataset": {
+    "doi": "10.25452/figshare.plus.20029387",
+    "figshare_file_id": 35780870,
+    "file_name": "K562_essential_normalized_bulk_01.h5ad",
+    "md5": "30496767641cd2e660ee6ecb5baee132",
+    "licence": "CC BY 4.0",
+    "citation": "Replogle JM, Saunders RA, Pogson AN, et al. Mapping information-rich genotype-phenotype landscapes with genome-scale Perturb-seq. Cell 185(14):2559-2575 (2022).",
+    "values": "gemgroup Z-normalized pseudo-bulk (figshare record description)",
+    "local_sha256": "c1ca6456c9c9f1aa2b02c496eb64d1dc3e6a852edbd744d682b8d2c95fd36829",
+    "local_md5": "30496767641cd2e660ee6ecb5baee132",
+    "md5_matches_figshare": true,
+    "committed": false
+  },
+  "measured": {
+    "row": "5374_MYC_P1P2_ENSG00000136997",
+    "myc_meta": {
+      "fold_expr": 0.7794205219668807,
+      "control_expr": 3.162822757641988,
+      "num_cells_filtered": 74.0,
+      "energy_test_p_value": 9.999000099990004e-05,
+      "num_cells_unfiltered": 74.0
+    },
+    "n_rows": 2285,
+    "n_non_targeting_rows": 109,
+    "n_core_control_rows": 97,
+    "n_targeting_rows": 2176,
+    "control_centring_max_abs": 0.01953338272869587
+  },
+  "data_preparation": {
+    "value_meaning": "gemgroup Z-normalized pseudo-bulk (figshare record description)",
+    "control_aggregation": "Per-gene mean over the 97 core_control pseudobulk rows. These are perturbation-level pseudobulk rows, not individual cells; the file records no cell count for them.",
+    "non_targeting_rows_total": 109,
+    "core_control_rows": 97,
+    "perturbation_efficiency": {
+      "fold_expr": 0.7794,
+      "reading": "MYC transcript at about 78% of control: a partial knockdown. The prompt states only 'knockdown', with no efficiency, so prediction and measurement are not matched on dose."
+    },
+    "cells_behind_the_myc_row": 74.0,
+    "replicates": "One pseudobulk row per perturbation: no independent biological replicates of the MYC knockdown are present in this file.",
+    "expression_scale": "z-units against batch controls, averaged over cells. Not an expression level, and not on CellGemma's log1p-normalized scale.",
+    "gene_mapping": {
+      "measured_genes": 8563,
+      "measured_unique_symbols": 8559,
+      "duplicate_symbols_dropped": [
+        "HSPA14",
+        "TBCE"
+      ],
+      "cellgemma_genes": 18238,
+      "shared_symbols": 7629,
+      "measured_not_in_cellgemma": 930,
+      "identifier_basis": "HGNC-style symbol (uppercase)",
+      "ensembl_available": {
+        "measured": true,
+        "cellgemma": false
+      },
+      "limitation": "CellGemma's committed gene axis has symbols only, so the join is by symbol and inherits symbol-version drift (for example AARS vs AARS1). Measured Ensembl IDs are recorded but cannot be matched against the prediction."
+    }
+  },
+  "quantities": {
+    "change_vs_control": "MYC row minus the core-control mean",
+    "mean_shift": "mean over the 2,176 targeting rows, control-centred: this dataset's own average perturbation response",
+    "residual": "change_vs_control minus mean_shift: what a CellGemma token predicts"
+  },
+  "predictions": {
+    "production_reference_25": {
+      "name": "production_reference_25",
+      "entries": 25,
+      "measurable": 25,
+      "coverage": 1.0,
+      "not_measured": [],
+      "n_up": 13,
+      "n_down": 12,
+      "token_vs_measured_residual": {
+        "all": {
+          "agree": 17,
+          "of": 25,
+          "share": 0.68,
+          "measured_zero_excluded": 0
+        },
+        "up_list": {
+          "agree": 11,
+          "of": 13,
+          "share": 0.8462,
+          "measured_zero_excluded": 0
+        },
+        "down_list": {
+          "agree": 6,
+          "of": 12,
+          "share": 0.5,
+          "measured_zero_excluded": 0
+        },
+        "note": "The quantity a token describes: deviation from this dataset's own average perturbation response."
+      },
+      "token_vs_measured_change_vs_control": {
+        "all": {
+          "agree": 20,
+          "of": 25,
+          "share": 0.8,
+          "measured_zero_excluded": 0
+        },
+        "note": "Reported for completeness. A token is a residual, so agreement here is not the token's own claim."
+      },
+      "rank_agreement": {
+        "statistic": "signed reciprocal within-direction generation rank",
+        "spearman_vs_measured_residual": 0.6454,
+        "spearman_vs_measured_change": 0.6985,
+        "genes": 25
+      },
+      "precision_recall_at_k": {
+        "up_vs_measured_most_increased": {
+          "10": {
+            "predicted_considered": 10,
+            "hits": 2,
+            "precision_at_k": 0.2,
+            "recall_at_k": 0.2
+          },
+          "25": {
+            "predicted_considered": 13,
+            "hits": 3,
+            "precision_at_k": 0.2308,
+            "recall_at_k": 0.12
+          },
+          "50": {
+            "predicted_considered": 13,
+            "hits": 4,
+            "precision_at_k": 0.3077,
+            "recall_at_k": 0.08
+          },
+          "100": {
+            "predicted_considered": 13,
+            "hits": 5,
+            "precision_at_k": 0.3846,
+            "recall_at_k": 0.05
+          }
+        },
+        "down_vs_measured_most_decreased": {
+          "10": {
+            "predicted_considered": 10,
+            "hits": 0,
+            "precision_at_k": 0.0,
+            "recall_at_k": 0.0
+          },
+          "25": {
+            "predicted_considered": 12,
+            "hits": 1,
+            "precision_at_k": 0.0833,
+            "recall_at_k": 0.04
+          },
+          "50": {
+            "predicted_considered": 12,
+            "hits": 1,
+            "precision_at_k": 0.0833,
+            "recall_at_k": 0.02
+          },
+          "100": {
+            "predicted_considered": 12,
+            "hits": 1,
+            "precision_at_k": 0.0833,
+            "recall_at_k": 0.01
+          }
+        }
+      },
+      "random_baseline_same_size_and_composition": {
+        "draws": 1000,
+        "seed": 20261216,
+        "mean_share": 0.5013,
+        "p05": 0.358,
+        "p95": 0.64,
+        "share_of_draws_at_or_above_prediction": 0.049
+      },
+      "measured_summary": {
+        "residual": {
+          "mean_abs": 0.2889,
+          "zero": 0
+        },
+        "mean_shift_at_these_genes": {
+          "mean_abs": 0.0995
+        }
+      },
+      "decoder_free_direction_vs_control": {
+        "determined_entries": 23,
+        "undetermined_entries": 2,
+        "measurable_determined": 23,
+        "agreement": {
+          "agree": 19,
+          "of": 23,
+          "share": 0.8261,
+          "measured_zero_excluded": 0
+        },
+        "note": "Token sign plus CellGemma's own mean shift, compared with the measured change against control. Undetermined entries are excluded, not guessed."
+      }
+    },
+    "phase3_full_length_507": {
+      "name": "phase3_full_length_507",
+      "entries": 507,
+      "measurable": 437,
+      "coverage": 0.8619,
+      "not_measured": [
+        "ABCC3",
+        "ABI3",
+        "ADISSP",
+        "AHSP",
+        "AICDA",
+        "AKR1E2",
+        "ATP8A2",
+        "BBLN",
+        "BICDL2",
+        "C17ORF99",
+        "CCER1",
+        "CCNG2",
+        "CD52",
+        "CGREF1",
+        "CSF3R",
+        "DENND2A",
+        "DGKG",
+        "DMTN",
+        "DNASE1L3",
+        "ENTPD8",
+        "ENTREP1",
+        "FAXDC2",
+        "FCGR3B",
+        "FOLR1",
+        "GK3",
+        "GSN",
+        "H1-2",
+        "H2BC11",
+        "H3-3A",
+        "IL17C",
+        "INSR",
+        "ITGAL",
+        "KSR2",
+        "LYZ",
+        "MFSD2B",
+        "MIX23",
+        "MSRB3",
+        "NHSL3",
+        "NOX5",
+        "NPIPB8",
+        "OR10D3",
+        "OR2AT4",
+        "PAGE2B",
+        "PDE9A",
+        "PHB1",
+        "PKHD1L1",
+        "PLAAT3",
+        "PLEKHG7",
+        "POLR1G",
+        "RFX6",
+        "RGPD6",
+        "RHCE",
+        "RIPOR2",
+        "SCN2B",
+        "SHC2",
+        "SIGLEC10",
+        "SLC25A2",
+        "SLC30A10",
+        "SLC4A1",
+        "TF",
+        "TMEM190",
+        "TSTD1",
+        "TTC39A",
+        "TTC6",
+        "TYROBP",
+        "UQCC4",
+        "WDR38",
+        "YARS1",
+        "YPEL1",
+        "ZNF556"
+      ],
+      "n_up": 191,
+      "n_down": 246,
+      "token_vs_measured_residual": {
+        "all": {
+          "agree": 325,
+          "of": 437,
+          "share": 0.7437,
+          "measured_zero_excluded": 0
+        },
+        "up_list": {
+          "agree": 134,
+          "of": 191,
+          "share": 0.7016,
+          "measured_zero_excluded": 0
+        },
+        "down_list": {
+          "agree": 191,
+          "of": 246,
+          "share": 0.7764,
+          "measured_zero_excluded": 0
+        },
+        "note": "The quantity a token describes: deviation from this dataset's own average perturbation response."
+      },
+      "token_vs_measured_change_vs_control": {
+        "all": {
+          "agree": 375,
+          "of": 437,
+          "share": 0.8581,
+          "measured_zero_excluded": 0
+        },
+        "note": "Reported for completeness. A token is a residual, so agreement here is not the token's own claim."
+      },
+      "rank_agreement": {
+        "statistic": "signed reciprocal within-direction generation rank",
+        "spearman_vs_measured_residual": 0.4835,
+        "spearman_vs_measured_change": 0.6652,
+        "genes": 437
+      },
+      "precision_recall_at_k": {
+        "up_vs_measured_most_increased": {
+          "10": {
+            "predicted_considered": 10,
+            "hits": 2,
+            "precision_at_k": 0.2,
+            "recall_at_k": 0.2
+          },
+          "25": {
+            "predicted_considered": 25,
+            "hits": 3,
+            "precision_at_k": 0.12,
+            "recall_at_k": 0.12
+          },
+          "50": {
+            "predicted_considered": 50,
+            "hits": 9,
+            "precision_at_k": 0.18,
+            "recall_at_k": 0.18
+          },
+          "100": {
+            "predicted_considered": 100,
+            "hits": 18,
+            "precision_at_k": 0.18,
+            "recall_at_k": 0.18
+          }
+        },
+        "down_vs_measured_most_decreased": {
+          "10": {
+            "predicted_considered": 10,
+            "hits": 0,
+            "precision_at_k": 0.0,
+            "recall_at_k": 0.0
+          },
+          "25": {
+            "predicted_considered": 25,
+            "hits": 1,
+            "precision_at_k": 0.04,
+            "recall_at_k": 0.04
+          },
+          "50": {
+            "predicted_considered": 50,
+            "hits": 3,
+            "precision_at_k": 0.06,
+            "recall_at_k": 0.06
+          },
+          "100": {
+            "predicted_considered": 100,
+            "hits": 10,
+            "precision_at_k": 0.1,
+            "recall_at_k": 0.1
+          }
+        }
+      },
+      "random_baseline_same_size_and_composition": {
+        "draws": 1000,
+        "seed": 20261216,
+        "mean_share": 0.5047,
+        "p05": 0.4668,
+        "p95": 0.5424,
+        "share_of_draws_at_or_above_prediction": 0.0
+      },
+      "measured_summary": {
+        "residual": {
+          "mean_abs": 0.1678,
+          "zero": 0
+        },
+        "mean_shift_at_these_genes": {
+          "mean_abs": 0.0787
+        }
+      },
+      "decoder_free_direction_vs_control": {
+        "determined_entries": 412,
+        "undetermined_entries": 31,
+        "measurable_determined": 412,
+        "agreement": {
+          "agree": 359,
+          "of": 412,
+          "share": 0.8714,
+          "measured_zero_excluded": 0
+        },
+        "note": "Token sign plus CellGemma's own mean shift, compared with the measured change against control. Undetermined entries are excluded, not guessed."
+      }
+    }
+  },
+  "baselines": {
+    "gene_set": "the 437 measurable genes of the full-length prediction",
+    "no_change": {
+      "definition": "predicts zero change for every gene",
+      "directional_agreement": null,
+      "why": "A constant zero prediction has no direction and no variation: directional agreement and correlation are undefined, not zero."
+    },
+    "cellgemma_mean_shift": {
+      "definition": "CellGemma's dataset-wide mean shift (baseline minus control) as a prediction of the direction against control",
+      "vs_measured_change_vs_control": {
+        "agree": 366,
+        "of": 437,
+        "share": 0.8375,
+        "measured_zero_excluded": 0
+      },
+      "vs_measured_residual": {
+        "agree": 314,
+        "of": 437,
+        "share": 0.7185,
+        "measured_zero_excluded": 0
+      },
+      "spearman_vs_measured_change": 0.749,
+      "note": "The comparator the model card itself uses. Against the residual it should do no better than chance by construction."
+    },
+    "measured_mean_shift_sanity_check": {
+      "definition": "this dataset's own average perturbation response versus CellGemma's shipped mean shift, on the same genes",
+      "spearman": 0.9752,
+      "note": "Tells us whether the two 'average response' baselines even describe the same thing. They are on different scales, so only rank is compared."
+    },
+    "prediction_versus_mean_shift_paired": {
+      "gene_set": "the same 437 measurable genes, scored against the measured residual",
+      "prediction_correct": 325,
+      "mean_shift_correct": 314,
+      "both_correct": 308,
+      "both_wrong": 106,
+      "prediction_only_correct": 17,
+      "mean_shift_only_correct": 6,
+      "entries_where_mean_shift_is_zero_no_baseline_direction": 7,
+      "entries_where_prediction_differs_from_mean_shift": 18,
+      "entries_where_prediction_repeats_mean_shift": 412,
+      "on_those_entries": {
+        "prediction_correct": 12,
+        "mean_shift_correct": 6,
+        "of": 18,
+        "exactly_one_must_be_correct": true,
+        "prediction_share": 0.6667
+      },
+      "reading": "Where the token sign simply repeats the mean shift, agreement with the measured residual says nothing about the model beyond the baseline. The entries where the two differ are the only place the prediction can add or lose accuracy, and both shares are reported there."
+    },
+    "prediction_versus_mean_shift_on_change_vs_control": {
+      "prediction_token_sign_correct": {
+        "agree": 375,
+        "of": 437,
+        "share": 0.8581,
+        "measured_zero_excluded": 0
+      },
+      "mean_shift_correct": {
+        "agree": 366,
+        "of": 437,
+        "share": 0.8375,
+        "measured_zero_excluded": 0
+      },
+      "note": "Against the untreated control rather than the residual."
+    }
+  },
+  "omitted_metrics": {
+    "pearson_mae_rmse": "Not computed between predictions and measurements. The measured values are z-units against this dataset's controls; CellGemma's decoded values are log1p-normalized expression from its own preprocessing. There is no verified transformation between the two, so a correlation of magnitudes, an MAE or an RMSE would not be measuring agreement.",
+    "signed_tokens_have_no_magnitude": "Tokens carry direction and order only. No magnitude was invented for them."
+  },
+  "statistical_note": "Genes are not independent: co-expression and pathway structure correlate them, so a gene-level bootstrap would understate uncertainty and is not reported as a biological confidence interval. The random-list baselines hold size and direction composition fixed and are a reference distribution for the same measurement, not a significance test. Everything here is one perturbation in one cell line from one dataset."
+}

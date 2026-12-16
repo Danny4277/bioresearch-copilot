@@ -1,0 +1,237 @@
+# Phase 4 Track B: facts extracted by reading each pooled paper's title and abstract.
+# Provisional, written by Claude; see benchmarks/phase4/annotation_rubric.md. Not expert
+# ground truth. Tags only, no publication text, so this file is safe to redistribute.
+#
+# myc            MYC/c-MYC is central to the paper's claim
+# myc_mention    MYC appears downstream or as an associated programme, not the subject
+# mycn           MYCN (a paralogue, not MYC)
+# myc_lof        the paper perturbs MYC itself by loss of function
+# lof_other      loss of function of another gene or of a MYC cofactor
+# k562           K562 cells used
+# eryth_line     another human erythroleukemia line
+# leuk           another human leukemia or lymphoma context
+# human_other    other human cells or tissue
+# nonhuman       model organism, plant, yeast or non-human cells
+# erythroid      erythroid differentiation or erythropoiesis
+# globin         globin or hemoglobin regulation
+# ribo           ribosome biogenesis
+# nucleolus      nucleolar biology
+# pol1 pol3 trna RNA polymerase I / III, tRNA
+# crispri_sc     CRISPRi, Perturb-seq or single-cell CRISPR screening
+# gata_klf       GATA1/GATA2/KLF1 erythroid transcription factors
+# wdr43 nolc1 slc25a37 vim dctpp1 gypb   the named gene is studied
+# review         review, perspective or protocol rather than a primary result
+key	tags
+MED:34372874	wdr43 vim human_other lof_other
+MED:34596127	human_other
+MED:36339620	myc myc_lof leuk ribo
+MED:36359860	slc25a37 review
+MED:36762427	ribo review
+MED:37894821	erythroid review
+MED:38110868	human_other
+MED:38290102	erythroid
+MED:38437058	slc25a37 human_other
+MED:38876253	gata_klf erythroid review
+MED:39083211	eryth_line
+MED:39093744	wdr43 ribo human_other
+MED:39205555	nucleolus review
+MED:39206622	myc lof_other k562 erythroid
+MED:39342179	leuk
+MED:39571652	k562 erythroid
+MED:39791711	eryth_line
+MED:39836310	nucleolus human_other
+MED:39948336	myc myc_lof crispri_sc human_other
+MED:40100582	erythroid lof_other
+MED:40154489	myc lof_other human_other
+MED:40200166	k562 globin erythroid
+MED:40332185	globin review
+MED:40362410	ribo nucleolus review
+MED:40371475	nucleolus globin
+MED:40381820	eryth_line
+MED:40424086	erythroid
+MED:40584407	review human_other
+MED:40588529	crispri_sc review
+MED:40650116	erythroid review
+MED:40680731	gata_klf erythroid
+MED:40697400	k562 erythroid
+MED:40734908	review
+MED:40822462	human_other
+MED:40856920	erythroid lof_other
+MED:40899647	erythroid ribo nonhuman
+MED:40952596	crispri_sc
+MED:41065956	leuk
+MED:41136609	ribo
+MED:41168352	erythroid
+MED:41191529	ribo leuk
+MED:41307130	globin erythroid
+MED:41316485	erythroid review
+MED:41331317	globin erythroid
+MED:41353321	leuk
+MED:41361183	ribo human_other
+MED:41375049	nucleolus review
+MED:41391488	ribo nonhuman
+MED:41414671	nucleolus ribo human_other
+MED:41422267	human_other crispri_sc
+MED:41439991	erythroid review
+MED:41444987	review human_other
+MED:41506267	human_other
+MED:41514651	gata_klf review
+MED:41528117	globin
+MED:41610859	ribo nucleolus review
+MED:41614906	myc_mention ribo leuk
+MED:41615750	nucleolus
+MED:41627637	human_other
+MED:41650821	globin erythroid
+MED:41693617	gata_klf erythroid
+MED:41697720	human_other
+MED:41728950	crispri_sc
+MED:41777667	myc nucleolus ribo review
+MED:41824385	erythroid
+MED:41826830	k562 crispri_sc
+MED:41827688	myc ribo nucleolus human_other
+MED:41854887	ribo leuk lof_other
+MED:41860998	leuk
+MED:41896383	eryth_line
+MED:41897470	globin review
+MED:41907628	leuk
+MED:41970279	myc human_other
+MED:41995082	nonhuman
+MED:42026063	leuk gata_klf
+MED:42062634	myc dctpp1 human_other
+MED:42074203	crispri_sc review myc_mention
+MED:42082455	ribo nucleolus human_other
+MED:42088572	leuk ribo
+MED:42129196	myc globin erythroid
+MED:42131930	review human_other myc_mention
+MED:42139339	ribo nucleolus
+MED:42150138	ribo nonhuman
+MED:42154234	ribo nonhuman
+MED:42155443	crispri_sc
+MED:42203769	human_other
+MED:42213647	leuk
+MED:42214887	nonhuman
+MED:42218538	myc lof_other leuk ribo
+MED:42220416	human_other
+MED:42230636	crispri_sc
+MED:42233780	mycn review
+MED:42247584	review
+MED:42263739	erythroid globin
+MED:42274633	ribo review human_other
+MED:42277819	myc leuk
+MED:42282851	human_other
+MED:42310709	leuk
+MED:42331751	erythroid gata_klf
+MED:42350754	human_other
+MED:42364156	review nonhuman
+MED:42365376	wdr43 review human_other
+MED:42366592	human_other
+MED:42380666	leuk crispri_sc
+MED:42404217	ribo leuk review
+MED:42409830	gata_klf erythroid
+MED:42446929	erythroid
+MED:42457959	human_other crispri_sc
+MED:42462791	globin review
+MED:42469834	vim nonhuman
+MED:42472629	erythroid nonhuman
+MED:42494498	crispri_sc review
+MED:42509253	leuk
+MED:42511079	nonhuman
+MED:42512278	review
+MED:42520198	human_other
+MED:42564710	nonhuman
+MED:42586446	k562
+MED:42589252	leuk
+MED:42589661	myc_mention human_other
+MED:42601820	myc_mention human_other
+MED:42614357	myc review human_other
+MED:42625328	human_other
+MED:42626068	leuk review
+MED:42640367	nucleolus review
+MED:42640899	ribo nucleolus nonhuman
+MED:42646313	leuk
+MED:42647169	crispri_sc nonhuman
+MED:42650789	ribo nucleolus review
+MED:42651769	dctpp1 review human_other
+MED:42658887	human_other crispri_sc
+MED:42662527	ribo review leuk
+MED:42664972	crispri_sc
+MED:42680676	leuk review
+MED:42691027	erythroid
+MED:42699306	human_other crispri_sc
+MED:42712921	crispri_sc review
+MED:42717539	ribo nonhuman
+MED:42738835	human_other
+MED:42743920	leuk
+MED:42751195	erythroid review
+MED:42754320	erythroid review
+MED:42780569	myc_mention human_other
+MED:42782284	gata_klf leuk
+MED:42803869	myc_mention leuk
+MED:42806053	leuk review
+MED:42814835	myc lof_other human_other
+MED:42816485	pol1 nucleolus ribo human_other
+MED:42816612	globin erythroid
+MED:42842680	human_other
+MED:42844241	human_other
+MED:42844465	trna human_other
+MED:42869724	ribo leuk review
+MED:42898650	nonhuman
+MED:42902386	myc_mention ribo leuk review
+MED:42915689	human_other
+MED:42920830	review leuk
+MED:42924439	myc human_other
+MED:42929828	review leuk
+MED:42929869	leuk
+MED:42936416	myc_mention human_other
+MED:42947632	ribo nonhuman
+MED:42958372	myc_mention ribo leuk
+MED:42959341	review
+MED:42964616	review leuk
+MED:42967865	review nonhuman
+MED:42982038	myc myc_lof human_other
+MED:42991659	leuk
+MED:42992176	review nonhuman
+MED:43006783	erythroid
+MED:43010010	myc_mention review
+MED:43011665	review
+MED:43011687	review human_other
+MED:43013179	review leuk
+MED:43032635	crispri_sc
+MED:43040035	crispri_sc
+MED:43048439	human_other
+MED:43048853	leuk
+MED:43053181	leuk
+MED:43054823	review
+MED:43079209	human_other
+MED:43080681	erythroid
+MED:43081392	crispri_sc
+MED:43082737	human_other
+MED:43093663	myc myc_lof review ribo
+MED:43094978	human_other
+MED:43107246	review leuk
+MED:43107774	crispri_sc review
+MED:43117821	pol1 ribo leuk
+MED:43132767	globin
+MED:43135363	review
+MED:43141088	human_other
+MED:43141624	crispri_sc review
+MED:43151424	nonhuman
+MED:43151518	crispri_sc review
+MED:43168719	human_other
+MED:43169686	myc_mention human_other
+MED:43173459	review
+MED:43173824	review
+MED:43173880	human_other
+MED:43173892	human_other
+MED:43173911	human_other
+MED:43176246	human_other
+PPR:PPR1224432	leuk crispri_sc
+PPR:PPR1249037	crispri_sc
+PPR:PPR1296398	myc_mention human_other
+PPR:PPR1306931	crispri_sc
+PPR:PPR1309017	mycn
+PPR:PPR1338192	erythroid
+PPR:PPR1346426	nonhuman
+PPR:PPR1369683	myc pol3 trna human_other
+PPR:PPR1372075	crispri_sc
+PPR:PPR1387780	nonhuman
