@@ -1,7 +1,7 @@
 {
   "schema": "perturbevidence.phase4c-pilot/1",
   "mode": "mock-dry-run",
-  "started_utc": "2026-12-16T16:27:33+00:00",
+  "started_utc": "2026-12-16T17:11:48+00:00",
   "authorization": {
     "max_reports": 4,
     "max_generation_requests": 8,
@@ -261,63 +261,127 @@
     "Q14": true,
     "Q01": true
   },
-  "finished_utc": "2026-12-16T16:27:34+00:00",
+  "finished_utc": "2026-12-16T17:11:49+00:00",
   "requests_made": {
     "generation": 4,
     "model_discovery": 0,
     "total_to_the_provider": 4,
     "cap": 8,
-    "within_cap": true
+    "within_cap": true,
+    "remaining": 4,
+    "unresolved_attempt_ids": []
+  },
+  "campaign": {
+    "campaign_id": "dry-run",
+    "cap": 8,
+    "spent": 4,
+    "remaining": 4,
+    "attempts_by_state": {
+      "ok": 4
+    },
+    "unresolved_attempt_ids": [],
+    "token_usage_total": {
+      "output_tokens": 5391,
+      "prompt_tokens": 20979
+    },
+    "counting_rule": "ok, error and unresolved all count against the cap. An attempt whose outcome is unknown is charged, because under-counting risks real spending."
   },
   "request_log": [
     {
-      "request": 1,
-      "outcome": "ok",
-      "finish_reason": "STOP",
-      "seconds": 0.0,
-      "returned_model": "mock-model",
-      "usage": {
-        "prompt_tokens": 4947,
-        "output_tokens": 1366
-      }
+      "attempt": 1,
+      "attempt_id": "unassigned-a1-01",
+      "campaign_id": "dry-run",
+      "event": "reserved",
+      "note": "",
+      "pid": 55416,
+      "question_id": "unassigned",
+      "utc": "2026-12-16T17:11:49+00:00"
     },
     {
-      "request": 2,
-      "outcome": "ok",
-      "finish_reason": "STOP",
-      "seconds": 0.0,
+      "attempt_id": "unassigned-a1-01",
+      "campaign_id": "dry-run",
+      "event": "ok",
+      "failure": null,
       "returned_model": "mock-model",
+      "seconds": 0.0,
       "usage": {
-        "prompt_tokens": 5294,
-        "output_tokens": 1323
-      }
+        "output_tokens": 1366,
+        "prompt_tokens": 4947
+      },
+      "utc": "2026-12-16T17:11:49+00:00"
     },
     {
-      "request": 3,
-      "outcome": "ok",
-      "finish_reason": "STOP",
-      "seconds": 0.0,
-      "returned_model": "mock-model",
-      "usage": {
-        "prompt_tokens": 5318,
-        "output_tokens": 1337
-      }
+      "attempt": 2,
+      "attempt_id": "unassigned-a2-02",
+      "campaign_id": "dry-run",
+      "event": "reserved",
+      "note": "",
+      "pid": 55416,
+      "question_id": "unassigned",
+      "utc": "2026-12-16T17:11:49+00:00"
     },
     {
-      "request": 4,
-      "outcome": "ok",
-      "finish_reason": "STOP",
-      "seconds": 0.0,
+      "attempt_id": "unassigned-a2-02",
+      "campaign_id": "dry-run",
+      "event": "ok",
+      "failure": null,
       "returned_model": "mock-model",
+      "seconds": 0.0,
       "usage": {
-        "prompt_tokens": 5420,
-        "output_tokens": 1365
-      }
+        "output_tokens": 1323,
+        "prompt_tokens": 5294
+      },
+      "utc": "2026-12-16T17:11:49+00:00"
+    },
+    {
+      "attempt": 3,
+      "attempt_id": "unassigned-a3-03",
+      "campaign_id": "dry-run",
+      "event": "reserved",
+      "note": "",
+      "pid": 55416,
+      "question_id": "unassigned",
+      "utc": "2026-12-16T17:11:49+00:00"
+    },
+    {
+      "attempt_id": "unassigned-a3-03",
+      "campaign_id": "dry-run",
+      "event": "ok",
+      "failure": null,
+      "returned_model": "mock-model",
+      "seconds": 0.0,
+      "usage": {
+        "output_tokens": 1337,
+        "prompt_tokens": 5318
+      },
+      "utc": "2026-12-16T17:11:49+00:00"
+    },
+    {
+      "attempt": 4,
+      "attempt_id": "unassigned-a4-04",
+      "campaign_id": "dry-run",
+      "event": "reserved",
+      "note": "",
+      "pid": 55416,
+      "question_id": "unassigned",
+      "utc": "2026-12-16T17:11:49+00:00"
+    },
+    {
+      "attempt_id": "unassigned-a4-04",
+      "campaign_id": "dry-run",
+      "event": "ok",
+      "failure": null,
+      "returned_model": "mock-model",
+      "seconds": 0.0,
+      "usage": {
+        "output_tokens": 1365,
+        "prompt_tokens": 5420
+      },
+      "utc": "2026-12-16T17:11:49+00:00"
     }
   ],
   "token_usage_total": {
-    "prompt_tokens": 20979,
-    "output_tokens": 5391
-  },
-  "output_name": "pilot_dry_run.json"
+    "output_tokens": 5391,
+    "prompt_tokens": 20979
+  }
 }

@@ -1,0 +1,13 @@
+{
+  "campaign_id": "dry-run",
+  "cap": 8,
+  "authorization": "mock dry run; no external request is possible",
+  "questions": [
+    "Q06",
+    "Q10",
+    "Q14",
+    "Q01"
+  ],
+  "created_utc": "2026-12-16T17:11:48+00:00",
+  "note": "The cap is cumulative across every process that touches this campaign. An attempt with an unknown outcome counts as spent."
+}

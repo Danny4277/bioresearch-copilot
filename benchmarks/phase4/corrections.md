@@ -191,3 +191,43 @@ records that the project owner states they checked free-tier eligibility, billin
 credential/project correspondence and remaining quota. It does not verify any of it — the
 billing configuration is in the owner's console and is not reachable from the script. The
 artifact says so in the field itself, not only in prose.
+
+## Phase 5A: the three deferred harness defects
+
+Fixed on `phase5a-retrieval-improvements` as a separate commit before any retrieval work.
+Phase 4's own artifacts are unchanged. **No live request is authorized even now.**
+
+**C15 (L1). `--allow-rerun` is removed, and its two false claims with it.** The flag's own
+message promised a "new timestamped run" and that "the request budget is per run and is NOT
+reset by a rerun". Both were untrue: nothing assigned a timestamped name, so a rerun
+overwrote `pilot_run.json`, and the counter lived in memory, so every process started at
+zero. Replaced by `scripts/phase4_campaign.py`: a campaign directory with an id, a
+cumulative cap enforced from a durable ledger, outputs under `runs/` that are timestamped
+and collision-checked, an exclusive lock so two processes cannot spend the same budget, and
+a refusal to create a campaign over an existing one. A live run now requires
+`--campaign <dir>`; there is no way to reset or extend a partially consumed campaign, and a
+further batch needs a new campaign with its own authorization.
+
+**The counting rule is conservative: `ok`, `error` and `unresolved` all count as spent.** An
+attempt whose outcome is unknown is charged, because under-counting risks real money while
+over-counting costs only a report. An unresolved attempt also blocks further provider calls
+until it is dealt with deliberately.
+
+**C16 (L2). Accounting moved to the provider-attempt boundary.** It was written once a
+question finished, so a crash between a question's two attempts lost everything spent on it.
+Each attempt is now reserved in the ledger *before* the provider is called and resolved
+after, with outcome, returned model identity, token usage (kept on failures too), timing and
+failure text. The ledger is append-only JSONL, each line flushed and `fsync`ed, and the
+state file is written through a temporary file and `os.replace`, so an interrupted write
+cannot corrupt it. A process killed between reserve and resolve leaves an identifiable
+`unresolved` attempt rather than a silent gap.
+
+**C17 (L3). Model identity is checked on each individual response, inside the wrapper.** It
+was checked after `run_research` returned — but the structured-output retry loop lives
+*inside* `run_research`, so by then a second request had already gone out. `LedgeredProvider`
+now raises on an absent or unexpected identity before the response can reach the retry loop.
+The test for this is the case the authorization names: a wrong model returning invalid JSON
+twice reaches the provider exactly **once**.
+
+Production behaviour is untouched: all three fixes live in the experimental wrapper, and
+`src/` is unchanged.
