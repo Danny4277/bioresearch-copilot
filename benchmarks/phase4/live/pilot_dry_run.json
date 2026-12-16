@@ -1,7 +1,7 @@
 {
   "schema": "perturbevidence.phase4c-pilot/1",
   "mode": "mock-dry-run",
-  "started_utc": "2026-12-16T17:11:48+00:00",
+  "started_utc": "2026-12-16T19:16:40+00:00",
   "authorization": {
     "max_reports": 4,
     "max_generation_requests": 8,
@@ -261,7 +261,7 @@
     "Q14": true,
     "Q01": true
   },
-  "finished_utc": "2026-12-16T17:11:49+00:00",
+  "finished_utc": "2026-12-16T19:16:41+00:00",
   "requests_made": {
     "generation": 4,
     "model_discovery": 0,
@@ -289,16 +289,16 @@
   "request_log": [
     {
       "attempt": 1,
-      "attempt_id": "unassigned-a1-01",
+      "attempt_id": "Q06-a1-01",
       "campaign_id": "dry-run",
       "event": "reserved",
       "note": "",
-      "pid": 55416,
-      "question_id": "unassigned",
-      "utc": "2026-12-16T17:11:49+00:00"
+      "pid": 62721,
+      "question_id": "Q06",
+      "utc": "2026-12-16T19:16:40+00:00"
     },
     {
-      "attempt_id": "unassigned-a1-01",
+      "attempt_id": "Q06-a1-01",
       "campaign_id": "dry-run",
       "event": "ok",
       "failure": null,
@@ -308,20 +308,20 @@
         "output_tokens": 1366,
         "prompt_tokens": 4947
       },
-      "utc": "2026-12-16T17:11:49+00:00"
+      "utc": "2026-12-16T19:16:40+00:00"
     },
     {
-      "attempt": 2,
-      "attempt_id": "unassigned-a2-02",
+      "attempt": 1,
+      "attempt_id": "Q10-a1-02",
       "campaign_id": "dry-run",
       "event": "reserved",
       "note": "",
-      "pid": 55416,
-      "question_id": "unassigned",
-      "utc": "2026-12-16T17:11:49+00:00"
+      "pid": 62721,
+      "question_id": "Q10",
+      "utc": "2026-12-16T19:16:40+00:00"
     },
     {
-      "attempt_id": "unassigned-a2-02",
+      "attempt_id": "Q10-a1-02",
       "campaign_id": "dry-run",
       "event": "ok",
       "failure": null,
@@ -331,20 +331,20 @@
         "output_tokens": 1323,
         "prompt_tokens": 5294
       },
-      "utc": "2026-12-16T17:11:49+00:00"
+      "utc": "2026-12-16T19:16:40+00:00"
     },
     {
-      "attempt": 3,
-      "attempt_id": "unassigned-a3-03",
+      "attempt": 1,
+      "attempt_id": "Q14-a1-03",
       "campaign_id": "dry-run",
       "event": "reserved",
       "note": "",
-      "pid": 55416,
-      "question_id": "unassigned",
-      "utc": "2026-12-16T17:11:49+00:00"
+      "pid": 62721,
+      "question_id": "Q14",
+      "utc": "2026-12-16T19:16:40+00:00"
     },
     {
-      "attempt_id": "unassigned-a3-03",
+      "attempt_id": "Q14-a1-03",
       "campaign_id": "dry-run",
       "event": "ok",
       "failure": null,
@@ -354,20 +354,20 @@
         "output_tokens": 1337,
         "prompt_tokens": 5318
       },
-      "utc": "2026-12-16T17:11:49+00:00"
+      "utc": "2026-12-16T19:16:40+00:00"
     },
     {
-      "attempt": 4,
-      "attempt_id": "unassigned-a4-04",
+      "attempt": 1,
+      "attempt_id": "Q01-a1-04",
       "campaign_id": "dry-run",
       "event": "reserved",
       "note": "",
-      "pid": 55416,
-      "question_id": "unassigned",
-      "utc": "2026-12-16T17:11:49+00:00"
+      "pid": 62721,
+      "question_id": "Q01",
+      "utc": "2026-12-16T19:16:41+00:00"
     },
     {
-      "attempt_id": "unassigned-a4-04",
+      "attempt_id": "Q01-a1-04",
       "campaign_id": "dry-run",
       "event": "ok",
       "failure": null,
@@ -377,11 +377,12 @@
         "output_tokens": 1365,
         "prompt_tokens": 5420
       },
-      "utc": "2026-12-16T17:11:49+00:00"
+      "utc": "2026-12-16T19:16:41+00:00"
     }
   ],
   "token_usage_total": {
     "output_tokens": 5391,
     "prompt_tokens": 20979
-  }
+  },
+  "output_path": "/Users/danielhernandez/bioresearch-copilot/benchmarks/phase4/live/dry_run_campaign/runs/pilot_run_20261216T191640Z.json"
 }

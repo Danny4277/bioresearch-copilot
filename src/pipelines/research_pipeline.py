@@ -20,6 +20,7 @@ from pydantic import ValidationError
 from src.models.embeddings import Embedder
 from src.models.llm import LLMError, LLMProvider, inline_json_schema
 from src.pipelines.evidence import (
+    DEFAULT_RANKING_STRATEGY,
     EventFn,
     SearchFn,
     _emitter,
@@ -95,7 +96,9 @@ class PipelineConfig:
     max_attempts: int = 2  # extra attempts only after invalid structured output
     #: Which ranking texts to build; see ``evidence.RANKING_STRATEGIES``. Recorded in the
     #: report's retrieval record so a report says which strategy produced its evidence.
-    ranking_strategy: str = "question_context"
+    #: The default is the released strategy; Phase 5A's alternative is selectable but
+    #: provisional, and its evaluation did not hold candidate sets equal.
+    ranking_strategy: str = DEFAULT_RANKING_STRATEGY
     #: Which kind of key wrote the report, recorded in its generation settings: "shared"
     #: (the hosted app's shared free-tier key), "personal" (a visitor's own key) or
     #: "local_environment" (the key in a local install's environment). Never the key.

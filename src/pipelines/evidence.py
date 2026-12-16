@@ -42,7 +42,11 @@ def _join(genes: list[str]) -> str:
 
 
 #: Which ranking texts ``build_retrieval_plan`` builds. Acquisition is unaffected.
-RANKING_STRATEGIES = ("question_context", "released_v0_1_4")
+RANKING_STRATEGIES = ("released_v0_1_4", "question_context")
+
+#: The production default. Unchanged by Phase 5A: see ``build_retrieval_plan`` for why the
+#: provisional result does not yet support moving it.
+DEFAULT_RANKING_STRATEGY = "released_v0_1_4"
 
 
 def build_retrieval_plan(
@@ -50,24 +54,30 @@ def build_retrieval_plan(
     predictions: ModelPredictions,
     context: ExperimentContext,
     genes_per_group: int = 8,
-    ranking_strategy: str = "question_context",
+    ranking_strategy: str = DEFAULT_RANKING_STRATEGY,
 ) -> RetrievalPlan:
     """Europe PMC queries and ranking texts for one question and prediction.
 
     ``ranking_strategy`` selects which ranking texts are built. The Europe PMC queries are
     the same either way: this changes ranking, not acquisition.
 
-    ``"question_context"`` (default) uses the question and one biological-context text.
-    ``"released_v0_1_4"`` additionally builds the per-gene neutral and contrary-probe texts.
+    ``"released_v0_1_4"`` (the default) builds the question, the biological-context text and
+    the per-gene neutral and contrary probes. ``"question_context"`` builds only the question
+    and the context text.
 
-    Phase 5A measured these against each other on 22 held-out questions over a frozen
-    424-paper corpus, and the gene-group texts cost relevance: nDCG@12 rose from 0.4287 to
-    0.5063 on the development split and from 0.4945 to 0.5608 on the reserved split when they
-    were removed, with directly relevant papers in the top 12 rising on both. See
-    ``benchmarks/phase5a/`` -- the judgments behind those numbers are AI-generated and
-    provisional, so this is a provisional improvement, not a validated one.
+    Phase 5A compared them on 22 new questions -- 14 development, 8 reserved -- over a frozen
+    424-paper corpus. Removing the gene-group texts raised nDCG@12 from 0.4287 to 0.5063 on
+    the development split and from 0.4945 to 0.5608 on the reserved split, with directly
+    relevant papers in the top 12 rising on both.
 
-    ``"released_v0_1_4"`` is kept so the released behaviour stays exactly reproducible.
+    That is an **end-to-end retrieval-strategy comparison over a shared source corpus, not a
+    ranking comparison over identical candidate sets**: ``per_text=8`` means each ranking text
+    contributes only its top 8 papers, so changing the ranking texts also changes the
+    candidate set, and the two effects are not separated here. The judgments behind the
+    numbers are AI-generated keyword and semantic proxies, which do not establish direct
+    experimental support. ``"question_context"`` is therefore offered as a selectable
+    experimental strategy and the released default is unchanged, pending a fresh evaluation
+    over equal candidate pools. See ``benchmarks/phase5a/``.
     """
     if ranking_strategy not in RANKING_STRATEGIES:
         raise ValueError(
@@ -190,7 +200,7 @@ def retrieve_evidence(
     max_results_per_query: int = 25,
     k: int = 12,
     per_text: int = 8,
-    ranking_strategy: str = "question_context",
+    ranking_strategy: str = DEFAULT_RANKING_STRATEGY,
     events: EventFn | None = None,
 ) -> RetrievalResult:
     """Rank the index against every ranking text and keep a diverse top ``k``.

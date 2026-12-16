@@ -50,6 +50,10 @@ MAX_REPORTS = 4
 MAX_GENERATION_REQUESTS = 8
 PILOT_QUESTIONS = ("Q06", "Q10", "Q14", "Q01")
 
+#: The ranking strategy that produced the frozen Phase 4 rankings. Pinned, never defaulted:
+#: Phase 5A added a second strategy, and a frozen artifact must not move when a default does.
+PHASE4_RANKING_STRATEGY = "released_v0_1_4"
+
 #: A status that must abort the batch rather than continue to the next question.
 FATAL_STATUSES = ("llm_error", "invalid_output")
 
@@ -200,7 +204,10 @@ def main(argv: list[str] | None = None) -> int:
     predictions, provenance = load_prediction()
     # Released settings. fetch=False is the only departure and is required by the
     # authorization: the frozen pool only, no new literature.
-    config = research_pipeline.PipelineConfig(fetch=False)
+    # The released strategy is pinned explicitly. Phase 5A changed which strategies exist,
+    # and the frozen Phase 4 rankings were produced by this one: leaving it to the default
+    # would let a later default change silently alter a frozen artifact.
+    config = research_pipeline.PipelineConfig(fetch=False, ranking_strategy=PHASE4_RANKING_STRATEGY)
 
     if research_pipeline.prompt_template_sha256() != baseline["prompt"]["template_sha256"]:
         raise SystemExit("prompt template hash differs from the frozen baseline; stopping")
@@ -218,18 +225,12 @@ def main(argv: list[str] | None = None) -> int:
                 "a live run needs --campaign <dir>: the budget is cumulative per campaign "
                 "and a new campaign needs its own explicit authorization"
             )
-        campaign = Campaign.open(args.campaign)
-        if campaign.unresolved():
-            raise SystemExit(
-                "refusing to run: the ledger has unresolved attempts ("
-                + ", ".join(a["attempt_id"] for a in campaign.unresolved())
-                + "). Each is already charged; resolve or accept them deliberately."
-            )
-        if campaign.remaining() <= 0:
-            raise SystemExit(
-                f"campaign {campaign.campaign_id} has spent {campaign.spent()} of "
-                f"{campaign.cap} requests. A further batch needs a new campaign."
-            )
+        campaign = Campaign.open(
+            args.campaign,
+            expected_mode="live",
+            expected_cap=MAX_GENERATION_REQUESTS,
+            expected_questions=list(PILOT_QUESTIONS),
+        )
         confirmation = load_owner_confirmation()
         sdk_check = verify_no_retry_support()
         if not sdk_check["supported"]:
@@ -246,7 +247,14 @@ def main(argv: list[str] | None = None) -> int:
         # run would, rather than a parallel path that proves nothing about it.
         campaign_root = args.campaign or (LIVE / "dry_run_campaign")
         if (campaign_root / "campaign.json").exists():
-            campaign = Campaign.open(campaign_root)
+            # expected_mode="mock" is what stops a dry run from consuming a live campaign's
+            # budget, which would leave a real authorized batch looking partly spent.
+            campaign = Campaign.open(
+                campaign_root,
+                expected_mode="mock",
+                expected_cap=MAX_GENERATION_REQUESTS,
+                expected_questions=list(PILOT_QUESTIONS),
+            )
         else:
             campaign = Campaign.create(
                 campaign_root,
@@ -254,7 +262,65 @@ def main(argv: list[str] | None = None) -> int:
                 cap=MAX_GENERATION_REQUESTS,
                 authorization="mock dry run; no external request is possible",
                 questions=list(PILOT_QUESTIONS),
+                mode="mock",
             )
+    # The exclusive lock is taken HERE, in the entry point, before a single request can be
+    # spent, and is held through execution and accounting alike. Taking it any later would
+    # leave a window in which two processes both read the same spent total and both passed
+    # the cap check.
+    with campaign:
+        return _execute(
+            args=args,
+            campaign=campaign,
+            inner=inner,
+            questions=questions,
+            rankings=rankings,
+            baseline=baseline,
+            papers=papers,
+            embedder=embedder,
+            store=store,
+            predictions=predictions,
+            provenance=provenance,
+            config=config,
+            confirmation=confirmation,
+            sdk_check=sdk_check,
+        )
+
+
+def _execute(
+    *,
+    args,
+    campaign: Campaign,
+    inner,
+    questions: dict,
+    rankings: dict,
+    baseline: dict,
+    papers: dict,
+    embedder,
+    store,
+    predictions,
+    provenance,
+    config,
+    confirmation,
+    sdk_check,
+) -> int:
+    """The pilot proper. Called only with the campaign lock held."""
+    campaign.require_lock("run the pilot")
+    # Both modes fail closed here, not just the live one: a dry run that quietly continued
+    # past an exhausted budget or an unresolved attempt would be exercising a different
+    # code path from the one it exists to rehearse.
+    if campaign.unresolved():
+        raise SystemExit(
+            "refusing to run: the ledger has unresolved attempts ("
+            + ", ".join(a["attempt_id"] for a in campaign.unresolved())
+            + "). Each is already charged; resolve or accept them deliberately."
+        )
+    if campaign.remaining() <= 0:
+        raise SystemExit(
+            f"campaign {campaign.campaign_id} has spent {campaign.spent()} of "
+            f"{campaign.cap} requests. A further batch needs a new campaign."
+        )
+
     provider = LedgeredProvider(inner, campaign, expected_model=inner.model_id)
 
     LIVE.mkdir(parents=True, exist_ok=True)
@@ -313,7 +379,11 @@ def main(argv: list[str] | None = None) -> int:
     for qid in PILOT_QUESTIONS:
         expected = rankings["rankings"][qid]["perturbevidence_full"]
         plan = research_pipeline.build_retrieval_plan(
-            questions[qid]["question"], predictions, MYC_K562_CONTEXT, config.genes_per_group
+            questions[qid]["question"],
+            predictions,
+            MYC_K562_CONTEXT,
+            config.genes_per_group,
+            ranking_strategy=config.ranking_strategy,
         )
         retrieval = research_pipeline.retrieve_evidence(
             plan,
@@ -322,6 +392,7 @@ def main(argv: list[str] | None = None) -> int:
             fetch=config.fetch,
             max_results_per_query=config.max_results_per_query,
             k=config.k,
+            ranking_strategy=config.ranking_strategy,
         )
         actual = [item.key for item in retrieval.evidence]
         preverified[qid] = actual == expected
@@ -340,6 +411,8 @@ def main(argv: list[str] | None = None) -> int:
         question = questions[qid]["question"]
         expected = rankings["rankings"][qid]["perturbevidence_full"]
         print(f"\n{qid}: {question}")
+        # Attribute every attempt this question causes, retries included, to this question.
+        provider.begin_question(qid)
         try:
             report = research_pipeline.run_research(
                 question,
@@ -388,7 +461,9 @@ def main(argv: list[str] | None = None) -> int:
             break
         if args.live:
             # Sanitized full report, under the repository's publication-content policy.
-            path = LIVE / f"report_{qid}.json"
+            # Inside the campaign, with a unique name: an earlier report for the same
+            # question must never be overwritten by a later run.
+            path = campaign.output_path(f"report_{qid}.json")
             body = json.loads(report.model_dump_json())
             for item in body.get("evidence", []):
                 item.pop("abstract", None)
@@ -495,16 +570,20 @@ def write_run(run: dict, provider: LedgeredProvider, live: bool) -> Path:
     # From the ledger, so tokens spent on a failed or interrupted attempt are included.
     run["token_usage_total"] = summary["token_usage_total"]
 
-    if live:
-        # Unique inside the campaign: a rerun can never overwrite a previous result.
-        if run.get("output_path"):
-            path = Path(run["output_path"])
-        else:
-            path = provider.campaign.output_path("pilot_run.json")
-            run["output_path"] = str(path)
+    # Unique inside the campaign, in BOTH modes: a rerun can never overwrite a previous
+    # result, and the dry run exercises the same path a live run takes rather than a
+    # parallel one that would prove nothing about it.
+    if run.get("output_path"):
+        path = Path(run["output_path"])
     else:
-        path = LIVE / "pilot_dry_run.json"
-    path.write_text(json.dumps(run, indent=2) + "\n", encoding="utf-8")
+        path = provider.campaign.output_path("pilot_run.json")
+        run["output_path"] = str(path)
+    body = json.dumps(run, indent=2) + "\n"
+    path.write_text(body, encoding="utf-8")
+    if not live:
+        # The canonical committed dry-run artifact, kept at its stable path so the
+        # repository's own tests and readers keep finding it.
+        (LIVE / "pilot_dry_run.json").write_text(body, encoding="utf-8")
     return path
 
 

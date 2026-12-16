@@ -198,12 +198,28 @@ def test_the_released_strategy_still_builds_its_six_ranking_texts():
     assert "increases" in labels["contrary:down"].text and "WDR43" in labels["contrary:down"].text
 
 
-def test_the_default_strategy_drops_the_gene_group_texts():
-    """Phase 5A's measured change: question plus context, no per-gene ranking texts."""
-    plan = build_retrieval_plan("q?", PREDICTIONS, MYC_K562_CONTEXT)
-    labels = [t.label for t in plan.ranking_texts]
-    assert labels == ["question", "context"]
-    # Acquisition is untouched: the same Europe PMC queries, gene groups included.
+def test_the_production_default_is_still_the_released_strategy():
+    """Phase 5A's result is provisional and did not hold candidate sets equal, so the
+    released strategy remains the default and the alternative is opt-in."""
+    from src.pipelines.evidence import DEFAULT_RANKING_STRATEGY
+    from src.pipelines.research_pipeline import PipelineConfig
+
+    assert DEFAULT_RANKING_STRATEGY == "released_v0_1_4"
+    assert PipelineConfig().ranking_strategy == "released_v0_1_4"
+    default = build_retrieval_plan("q?", PREDICTIONS, MYC_K562_CONTEXT)
+    pinned = build_retrieval_plan(
+        "q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy="released_v0_1_4"
+    )
+    assert [t.label for t in default.ranking_texts] == [t.label for t in pinned.ranking_texts]
+    assert [t.text for t in default.ranking_texts] == [t.text for t in pinned.ranking_texts]
+
+
+def test_the_experimental_strategy_drops_the_gene_group_texts_and_stays_selectable():
+    """question_context is available, and changes ranking only -- acquisition is untouched."""
+    plan = build_retrieval_plan(
+        "q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy="question_context"
+    )
+    assert [t.label for t in plan.ranking_texts] == ["question", "context"]
     released = build_retrieval_plan(
         "q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy="released_v0_1_4"
     )
@@ -219,7 +235,7 @@ def test_the_retrieval_record_says_which_strategy_ran():
     store, embedder = _store([])
     plan = build_retrieval_plan("q?", PREDICTIONS, MYC_K562_CONTEXT)
     result = retrieve_evidence(plan, store, embedder, fetch=False)
-    assert result.record.ranking_strategy == "question_context"
+    assert result.record.ranking_strategy == "released_v0_1_4"
 
 
 def test_retrieval_fetches_ranks_and_records():

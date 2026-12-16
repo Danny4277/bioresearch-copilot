@@ -37,3 +37,9 @@ chroma/
 
 # Project page build output (site/build.py)
 _site/
+
+# Per-run dry-run outputs. The campaign writes a uniquely named copy of every run so an
+# earlier result can never be overwritten; the canonical committed artifact stays at
+# benchmarks/phase4/live/pilot_dry_run.json. Committing each timestamped rehearsal would
+# add churn without adding information.
+benchmarks/phase4/live/dry_run_campaign/runs/

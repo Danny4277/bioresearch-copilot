@@ -41,14 +41,27 @@ CampaignLocked = campaign_mod.CampaignLocked
 from src.models.llm import LLMError, MockLLMProvider  # noqa: E402
 
 
-def new_campaign(tmp_path: Path, *, cap: int = 8) -> Campaign:
-    return Campaign.create(
+def new_campaign(tmp_path: Path, *, cap: int = 8, lock: bool = True) -> Campaign:
+    """A campaign holding its lock, which is how the entry point runs one: spending
+    without the lock is refused, so a helper that did not take it would test nothing."""
+    campaign = Campaign.create(
         tmp_path / "campaign-001",
         campaign_id="test-001",
         cap=cap,
         authorization="offline test",
-        questions=["Q06"],
+        questions=["Q06", "Q10", "Q14", "Q01"],
     )
+    if lock:
+        campaign.acquire_lock()
+    return campaign
+
+
+def reopen(tmp_path: Path, *, lock: bool = True) -> Campaign:
+    """Reopen the campaign as a restarted process would, taking the lock again."""
+    campaign = Campaign.open(tmp_path / "campaign-001")
+    if lock:
+        campaign.acquire_lock()
+    return campaign
 
 
 def response(model="gemini-3.8-flash", usage=None):
@@ -83,7 +96,8 @@ def test_the_cumulative_cap_is_enforced_across_restarts(tmp_path):
     for i in range(4):
         attempt = campaign.reserve(question_id="Q06", attempt=i + 1)
         campaign.resolve(attempt, outcome="ok", returned_model="gemini-3.8-flash")
-    reopened = Campaign.open(tmp_path / "campaign-001")
+    campaign.release_lock()
+    reopened = reopen(tmp_path)
     assert reopened.remaining() == 0
     with pytest.raises(BudgetExhausted) as excinfo:
         reopened.reserve(question_id="Q06", attempt=5)
@@ -159,6 +173,7 @@ def test_an_unresolved_attempt_blocks_further_provider_calls(tmp_path):
         Campaign.open(tmp_path / "campaign-001"),
         expected_model="mock-model",
     )
+    provider.begin_question("Q06")
     with pytest.raises(CampaignError) as excinfo:
         provider.generate_json(system="s", prompt="p", schema={})
     assert "unresolved" in str(excinfo.value)
@@ -179,6 +194,7 @@ def test_the_reservation_is_written_before_the_provider_is_called(tmp_path):
             return response(model="mock-model")
 
     provider = LedgeredProvider(Watcher(), campaign, expected_model="mock-model")
+    provider.begin_question("Q06")
     provider.generate_json(system="s", prompt="p", schema={})
     assert seen["spent_during_call"] == 1
 
@@ -190,6 +206,7 @@ def test_a_failed_request_is_charged_and_keeps_its_usage(tmp_path):
         campaign,
         expected_model="mock-model",
     )
+    provider.begin_question("Q06")
     with pytest.raises(LLMError):
         provider.generate_json(system="s", prompt="p", schema={})
     attempts = list(campaign.attempts().values())
@@ -222,7 +239,7 @@ def test_the_ledger_is_append_only_and_replayable(tmp_path):
 
 
 def test_two_processes_cannot_hold_the_same_campaign(tmp_path):
-    new_campaign(tmp_path)
+    new_campaign(tmp_path, lock=False)
     first = Campaign.open(tmp_path / "campaign-001")
     second = Campaign.open(tmp_path / "campaign-001")
     first.acquire_lock()
@@ -238,7 +255,7 @@ def test_two_processes_cannot_hold_the_same_campaign(tmp_path):
 
 
 def test_the_lock_is_released_on_the_context_manager_exit(tmp_path):
-    new_campaign(tmp_path)
+    new_campaign(tmp_path, lock=False)
     with Campaign.open(tmp_path / "campaign-001"):
         assert (tmp_path / "campaign-001" / "campaign.lock").exists()
     assert not (tmp_path / "campaign-001" / "campaign.lock").exists()
@@ -258,6 +275,7 @@ def test_an_unexpected_model_raises_before_a_retry_can_happen(tmp_path):
         responses=["not json at all", "not json either"], model_id="gemini-3.6-flash"
     )
     provider = LedgeredProvider(inner, campaign, expected_model="gemini-3.8-flash")
+    provider.begin_question("Q06")
     with pytest.raises(CampaignError) as excinfo:
         provider.generate_json(system="s", prompt="p", schema={})
     assert "gemini-3.6-flash" in str(excinfo.value)
@@ -277,6 +295,7 @@ def test_a_missing_model_identity_is_rejected(tmp_path):
             return response(model=None)
 
     provider = LedgeredProvider(NoIdentity(), campaign, expected_model="gemini-3.8-flash")
+    provider.begin_question("Q06")
     with pytest.raises(CampaignError) as excinfo:
         provider.generate_json(system="s", prompt="p", schema={})
     assert "no model identity" in str(excinfo.value)
@@ -296,6 +315,7 @@ def test_the_identity_check_happens_after_the_attempt_is_resolved(tmp_path):
             return response(model="gemini-3.6-flash")
 
     provider = LedgeredProvider(WrongModel(), campaign, expected_model="gemini-3.8-flash")
+    provider.begin_question("Q06")
     with pytest.raises(CampaignError):
         provider.generate_json(system="s", prompt="p", schema={})
     attempts = list(campaign.attempts().values())
@@ -315,6 +335,7 @@ def test_a_correct_identity_passes_through(tmp_path):
             return response(model="gemini-3.8-flash")
 
     provider = LedgeredProvider(RightModel(), campaign, expected_model="gemini-3.8-flash")
+    provider.begin_question("Q06")
     assert provider.generate_json(system="s", prompt="p", schema={}).model_version == (
         "gemini-3.8-flash"
     )

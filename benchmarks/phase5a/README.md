@@ -15,7 +15,8 @@ annotated. Blank blinded sheets are in `annotation/`.
 | `metrics_development.json`, `metrics_reserved.json` | Provisional judgments and metrics |
 | `grader_sensitivity.json` | Lexical versus semantic grader: the confound, measured |
 | `selected_strategy.json` | The locked selection, and why the hybrid was not implemented |
-| `acquisition.json`, `acquisition_cached.json` | Europe PMC experiment, 28 of 40 requests |
+| `acquisition.json` (18 requests), `acquisition_cached.json` (10) | Europe PMC experiment, 28 of 40 |
+| `request_accounting.json` | Request totals, failures, distinct papers, cached responses |
 | `coverage_limitations.json` | Questions with no directly relevant candidate in the pool |
 | `annotation/` | 776 blinded rows, 176-row pilot, no system names or ranks |
 
@@ -36,7 +37,10 @@ Nothing here makes a Gemini request.
 ## Status
 
 - Reserved split: **spent**, read once on 2026-12-16.
-- Implemented: `ranking_strategy="question_context"` as the default, with
-  `"released_v0_1_4"` preserved and test-locked.
+- Production default: **`released_v0_1_4`, unchanged.** Phase 5A compared complete retrieval
+  strategies over a shared source corpus, not ranking algorithms over identical candidate
+  sets, so the provisional result does not yet support moving the default.
+- `question_context` is implemented as a **selectable experimental strategy**.
 - Not implemented: `rrf_hybrid`, which tops the metric but fails the protocol's equal-pool
   precondition.
+- All judgments are AI-generated proxies and establish no direct experimental support.

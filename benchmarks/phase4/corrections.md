@@ -231,3 +231,45 @@ twice reaches the provider exactly **once**.
 
 Production behaviour is untouched: all three fixes live in the experimental wrapper, and
 `src/` is unchanged.
+
+## Phase 5A final integration: completing the safeguards (C18-C21)
+
+The L1-L3 fixes were real but incomplete: they were proven on the campaign helpers, not on
+the entry point that has to use them. Testing a helper does not establish that `main`
+acquires the lock, attributes attempts or validates the campaign. These four corrections
+close that gap, and `tests/test_phase4_pilot_integration.py` proves each by calling the real
+entry point with synthetic data and mocked providers.
+
+**C18 — the lock is now taken in the entry point, before any budget can be spent.**
+Previously `acquire_lock` existed and nothing called it, so two concurrent pilots could each
+read the same spent total and both pass the cap check. `main` now opens the campaign, takes
+the lock, and holds it through execution and accounting alike; `reserve` and `resolve` refuse
+to run without it, so the omission cannot recur silently.
+
+**C19 — every attempt is attributed to an authorized question.** `begin_question` existed and
+was never called, so attempts carried a placeholder question id. The pilot now calls it per
+question, retries included, and `reserve` rejects both an unattributed attempt and any
+question the campaign does not authorize.
+
+**C20 — mock and live campaigns can no longer be confused, and the ledger fails closed.**
+A campaign records its `mode`; a live run refuses a mock campaign and a dry run refuses a
+live one, so a rehearsal cannot make an authorized batch look partly spent. `open` validates
+the recorded id, cap, authorization and question list, and `check_ledger` refuses a missing,
+unreadable, duplicated or orphaned ledger rather than assuming nothing was spent. The budget
+and unresolved-attempt checks now apply in both modes, so the dry run rehearses the same path
+a live run would take. Failure text is sanitized before it is persisted, so a credential in a
+provider error cannot reach a committed ledger.
+
+**C21 — outputs are unique in both modes.** Per-question reports are written inside the
+campaign under a timestamped name, and the run record likewise, so a rerun can never
+overwrite an earlier result. The canonical `pilot_dry_run.json` is still written at its
+stable path for readers and tests.
+
+Separately, the Phase 4 pilot now **pins `released_v0_1_4` explicitly** in both its
+`PipelineConfig` and its pre-verification retrieval. Phase 5A added a second ranking
+strategy, and the frozen Phase 4 rankings were produced by the released one: inheriting a
+default would let a later default change silently alter a frozen artifact. Re-verified from
+the Phase 5A branch: four reports `complete`, all four matching the frozen rankings, 12/12
+excerpts verified each, 4 of 8 requests. The earlier dry-run artifacts are preserved.
+
+No live request was made for any of this.

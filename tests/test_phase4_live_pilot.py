@@ -44,11 +44,15 @@ def ledgered(inner, tmp_path, *, cap=8, expected_model=None):
         campaign_id="test",
         cap=cap,
         authorization="offline test",
-        questions=["Q06"],
+        questions=["Q06", "Q10", "Q14", "Q01"],
+        mode="mock",
     )
-    return campaign_mod.LedgeredProvider(
+    campaign.acquire_lock()
+    provider = campaign_mod.LedgeredProvider(
         inner, campaign, expected_model=expected_model or inner.model_id
     )
+    provider.begin_question("Q06")
+    return provider
 
 
 from src.models.llm import MockLLMProvider  # noqa: E402

@@ -1,0 +1,42 @@
+{
+  "schema": "perturbevidence.phase5a-request-accounting/1",
+  "authorized_cap": 40,
+  "total_requests_made": 28,
+  "files": {
+    "acquisition.json": {
+      "requests": 18,
+      "successful": 16,
+      "failed": 2,
+      "scope": "the four-arm experiment: existing plan queries, explicit sort, question-focused, date-windowed. Metadata only; abstracts were not cached on this pass.",
+      "distinct_papers": 335
+    },
+    "acquisition_cached.json": {
+      "requests": 10,
+      "successful": 10,
+      "failed": 0,
+      "scope": "arms C and D re-run ONLY to cache abstracts locally, so the retrieved papers could be graded for relevance. Same queries, same cap, counted as new requests because they were new requests.",
+      "distinct_papers": 243
+    }
+  },
+  "why_two_files": "The first pass stored metadata only, which left no abstracts to grade. Rather than assume relevance from titles, arms C and D were re-run with local abstract caching. Both passes are reported; neither is hidden inside the other, and the 28 is the sum of 18 and 10, not a separate count.",
+  "failed_requests": [
+    {
+      "label": "MYC AND K562 | sort=P_PDATE_D desc",
+      "error": "client does not support sort: search() got an unexpected keyword argument 'sort'"
+    },
+    {
+      "label": "MYC AND ribosome biogenesis AND growth | sort=P_PDATE_D desc",
+      "error": "client does not support sort: search() got an unexpected keyword argument 'sort'"
+    }
+  ],
+  "distinct_papers_across_both_files": 335,
+  "already_in_the_frozen_phase4_corpus": 101,
+  "new_to_the_frozen_corpus": 234,
+  "cached_abstract_responses": {
+    "count": 250,
+    "location": "local cache outside the repository",
+    "committed": "no -- only metadata, identifiers and checksums are committed"
+  },
+  "gemini_requests": 0,
+  "cost_usd": 0
+}

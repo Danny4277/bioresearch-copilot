@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -93,6 +94,7 @@ class Campaign:
     root: Path
     campaign_id: str
     cap: int
+    mode: str = "live"
     state: dict[str, Any] = field(default_factory=dict)
     _lock_fd: int | None = None
 
@@ -107,8 +109,15 @@ class Campaign:
         cap: int,
         authorization: str,
         questions: list[str],
+        mode: str = "live",
     ) -> Campaign:
-        """Start a new campaign. Refuses if one already exists at ``root``."""
+        """Start a new campaign. Refuses if one already exists at ``root``.
+
+        ``mode`` is recorded in the state file and is checked on open: a campaign created
+        for the mock provider must never be spent by a live run, because its ledger would
+        otherwise make a live budget look partly consumed by requests that never happened,
+        or worse, make a spent live budget look fresh.
+        """
         state_path = root / STATE_NAME
         if state_path.exists():
             existing = json.loads(state_path.read_text(encoding="utf-8"))
@@ -117,10 +126,23 @@ class Campaign:
                 "campaign needs its own directory and its own explicit authorization; this "
                 "module never resets or extends one."
             )
+        if not campaign_id or not campaign_id.strip():
+            raise CampaignError("a campaign needs a non-empty campaign_id")
+        if not isinstance(cap, int) or cap <= 0:
+            raise CampaignError(f"a campaign needs a positive integer cap, not {cap!r}")
+        if not authorization or not authorization.strip():
+            raise CampaignError(
+                "a campaign needs an explicit authorization string recording who approved it"
+            )
+        if not questions:
+            raise CampaignError("a campaign needs its authorized question list")
+        if mode not in ("live", "mock"):
+            raise CampaignError(f"mode must be 'live' or 'mock', not {mode!r}")
         root.mkdir(parents=True, exist_ok=True)
         state = {
             "campaign_id": campaign_id,
             "cap": cap,
+            "mode": mode,
             "authorization": authorization,
             "questions": questions,
             "created_utc": _utc(),
@@ -131,27 +153,118 @@ class Campaign:
         }
         _atomic_write(state_path, json.dumps(state, indent=2) + "\n")
         (root / LEDGER_NAME).touch()
-        return cls(root=root, campaign_id=campaign_id, cap=cap, state=state)
+        return cls(root=root, campaign_id=campaign_id, cap=cap, mode=mode, state=state)
 
     @classmethod
-    def open(cls, root: Path, *, expected_id: str | None = None) -> Campaign:
-        """Open an existing campaign, carrying its already-spent requests forward."""
+    def open(
+        cls,
+        root: Path,
+        *,
+        expected_id: str | None = None,
+        expected_mode: str | None = None,
+        expected_cap: int | None = None,
+        expected_questions: list[str] | None = None,
+    ) -> Campaign:
+        """Open an existing campaign, carrying its already-spent requests forward.
+
+        Every check here fails closed. A campaign whose state or ledger cannot be read, or
+        whose recorded identity does not match what the caller expects, stops the run: a
+        budget that cannot be read is not a budget, and continuing would risk spending
+        money against an unknown total.
+        """
         state_path = root / STATE_NAME
         if not state_path.exists():
             raise CampaignError(
                 f"no campaign at {root}: a live run needs one created under explicit authorization"
             )
-        state = json.loads(state_path.read_text(encoding="utf-8"))
+        try:
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise CampaignError(
+                f"campaign state at {state_path} is unreadable ({exc}); refusing to spend "
+                "against a budget that cannot be established"
+            ) from None
+        for key in ("campaign_id", "cap", "authorization", "questions"):
+            if key not in state:
+                raise CampaignError(
+                    f"campaign state at {state_path} has no {key!r}; refusing to run against "
+                    "an incomplete campaign record"
+                )
         if expected_id is not None and state["campaign_id"] != expected_id:
             raise CampaignError(
                 f"campaign id mismatch: {root} holds {state['campaign_id']!r}, not {expected_id!r}"
             )
-        return cls(
+        mode = state.get("mode", "live")
+        if expected_mode is not None and mode != expected_mode:
+            raise CampaignError(
+                f"campaign {state['campaign_id']!r} at {root} was created for {mode!r} mode, "
+                f"not {expected_mode!r}. A mock campaign's ledger must never be spent by a "
+                "live run, nor a live campaign's budget by a dry run."
+            )
+        if expected_cap is not None and int(state["cap"]) != expected_cap:
+            raise CampaignError(
+                f"campaign {state['campaign_id']!r} records a cap of {state['cap']}, but this "
+                f"run is authorized for {expected_cap}. Resolve the discrepancy deliberately."
+            )
+        if expected_questions is not None and list(state["questions"]) != list(expected_questions):
+            raise CampaignError(
+                f"campaign {state['campaign_id']!r} authorizes {state['questions']}, but this "
+                f"run would ask {list(expected_questions)}. A different question set needs its "
+                "own campaign and its own authorization."
+            )
+        campaign = cls(
             root=root,
             campaign_id=state["campaign_id"],
             cap=int(state["cap"]),
+            mode=mode,
             state=state,
         )
+        campaign.check_ledger()
+        return campaign
+
+    def check_ledger(self) -> None:
+        """Fail closed on a missing, unreadable or inconsistent ledger."""
+        path = self.ledger_path
+        if not path.exists():
+            raise CampaignError(
+                f"campaign {self.campaign_id} has no {LEDGER_NAME}. The ledger is the only "
+                "record of what has been spent; without it the remaining budget is unknown, "
+                "so this fails closed rather than assuming nothing was spent."
+            )
+        try:
+            events = self.events()
+        except (OSError, json.JSONDecodeError) as exc:
+            raise CampaignError(
+                f"campaign {self.campaign_id} has an unreadable ledger ({exc}); refusing to "
+                "spend against an unknown total"
+            ) from None
+        seen: set[str] = set()
+        for event in events:
+            if "event" not in event or "attempt_id" not in event:
+                raise CampaignError(
+                    f"campaign {self.campaign_id} has a malformed ledger entry: {event!r}"
+                )
+            if event.get("campaign_id") not in (None, self.campaign_id):
+                raise CampaignError(
+                    f"campaign {self.campaign_id} has a ledger entry belonging to "
+                    f"{event['campaign_id']!r}; the ledger has been mixed between campaigns"
+                )
+            if event["event"] == "reserved":
+                if event["attempt_id"] in seen:
+                    raise CampaignError(
+                        f"campaign {self.campaign_id} reserves {event['attempt_id']!r} twice"
+                    )
+                seen.add(event["attempt_id"])
+            elif event["attempt_id"] not in seen:
+                raise CampaignError(
+                    f"campaign {self.campaign_id} resolves {event['attempt_id']!r}, which was "
+                    "never reserved; the ledger is inconsistent"
+                )
+        if self.spent() > self.cap:
+            raise CampaignError(
+                f"campaign {self.campaign_id} has {self.spent()} charged attempts against a "
+                f"cap of {self.cap}; the cap has already been exceeded"
+            )
 
     # ---------------------------------------------------------------- locking
 
@@ -175,6 +288,21 @@ class Campaign:
         os.write(fd, f"pid={os.getpid()} since={_utc()}\n".encode())
         os.fsync(fd)
         self._lock_fd = fd
+
+    def holds_lock(self) -> bool:
+        return self._lock_fd is not None
+
+    def require_lock(self, action: str) -> None:
+        """Refuse to touch the budget without the exclusive lock."""
+        if not self.holds_lock():
+            raise CampaignError(
+                f"refusing to {action} for campaign {self.campaign_id} without holding the "
+                f"exclusive lock. Acquire it in the entry point and hold it for the whole "
+                f"run, so two processes cannot spend the same budget."
+            )
+
+    def authorized_questions(self) -> list[str]:
+        return list(self.state.get("questions", []))
 
     def release_lock(self) -> None:
         if self._lock_fd is not None:
@@ -241,7 +369,17 @@ class Campaign:
 
         Returns the attempt id. If the process dies now, the attempt stays unresolved and
         stays charged, which is the conservative reading.
+
+        The lock must be held: without it two processes could each read the same spent
+        total and both pass the cap check, which is exactly the budget the lock protects.
         """
+        self.require_lock("reserve a request")
+        if question_id not in self.authorized_questions():
+            raise CampaignError(
+                f"question {question_id!r} is not authorized by campaign {self.campaign_id}, "
+                f"which covers {self.authorized_questions()}. Asking anything else needs its "
+                "own campaign and its own authorization."
+            )
         spent = self.spent()
         if spent >= self.cap:
             raise BudgetExhausted(
@@ -276,6 +414,7 @@ class Campaign:
         failure: str | None = None,
     ) -> None:
         """Record what became of a reserved attempt. ``outcome`` is ``ok`` or ``error``."""
+        self.require_lock("resolve an attempt")
         if outcome not in ("ok", "error"):
             raise ValueError(f"outcome must be 'ok' or 'error', not {outcome!r}")
         _append_atomic(
@@ -337,6 +476,27 @@ class Campaign:
         }
 
 
+#: Anything that looks like a credential in a provider failure. A key reaching the ledger
+#: would be committed with it, so the message is redacted before it is ever persisted.
+_SECRET_RE = re.compile(
+    r"(AIza[0-9A-Za-z_\-]{10,}|sk-[0-9A-Za-z_\-]{10,}|ya29\.[0-9A-Za-z_\-]{10,}"
+    r"|Bearer\s+[0-9A-Za-z._\-]{10,}"
+    r"|(?i:api[_-]?key|access[_-]?token|authorization)[\"\'\s:=]+[0-9A-Za-z._\-]{8,})"
+)
+#: A long opaque run of characters is redacted too, since a key need not match a known shape.
+_OPAQUE_RE = re.compile(r"\b[0-9A-Za-z_\-]{32,}\b")
+
+
+def sanitize_failure(exc: BaseException, *, limit: int = 400) -> str:
+    """A failure description safe to persist: type, message, no credentials."""
+    text = f"{type(exc).__name__}: {exc}"
+    text = _SECRET_RE.sub("[redacted]", text)
+    text = _OPAQUE_RE.sub("[redacted]", text)
+    if len(text) > limit:
+        text = text[:limit] + "...[truncated]"
+    return text
+
+
 class LedgeredProvider:
     """Wraps a provider so every call is reserved, resolved and identity-checked.
 
@@ -351,7 +511,7 @@ class LedgeredProvider:
         self.campaign = campaign
         self.expected_model = expected_model
         self._clock = clock
-        self.question_id = "unassigned"
+        self.question_id: str | None = None
         self.attempt = 0
 
     @property
@@ -367,6 +527,12 @@ class LedgeredProvider:
         self.attempt = 0
 
     def generate_json(self, **kwargs):
+        if self.question_id is None:
+            raise CampaignError(
+                "refusing to call the provider before begin_question: every attempt must be "
+                "attributable to an authorized question, retries included, or the ledger "
+                "cannot say what a request was spent on."
+            )
         if self.campaign.unresolved():
             raise CampaignError(
                 "refusing to call the provider: the ledger has unresolved attempts "
@@ -383,7 +549,7 @@ class LedgeredProvider:
                 attempt_id,
                 outcome="error",
                 seconds=round(self._clock() - started, 3),
-                failure=f"{type(exc).__name__}: {exc}",
+                failure=sanitize_failure(exc),
             )
             raise
         returned = getattr(response, "model_version", None)

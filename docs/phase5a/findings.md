@@ -39,7 +39,7 @@ not by reading the code:
 
 A baseline you cannot reproduce is not a baseline, so this gate ran before any grading.
 
-## Ablations (development split, 14 questions)
+## Ablations (development split: 14 of the 22 questions; 8 were reserved)
 
 | Strategy | nDCG@12 | P@5 | P@12 | direct@12 | pool |
 |---|---|---|---|---|---|
@@ -193,3 +193,10 @@ aggregate; no statistical test was run, and the word "significant" is not used.
 - That `per_text=8` is the right number. It is the biggest effect found here and was **not**
   on the pre-registered candidate list, so it could not be selected. Testing it is the first
   thing a Phase 5B should do.
+- **Anything about ranking algorithms over identical candidate sets.** Every comparison here
+  is of complete strategies over a shared source corpus; the candidate sets differ. A
+  default change waits on an equal-pool evaluation with its own fresh questions, since the
+  Phase 5A reserved split is spent and must not be reused for further selection.
+- That the proxy judgments establish direct experimental support. They do not. Keyword and
+  semantic graders are development instruments, and they disagree enough to move BM25 three
+  ranks.
