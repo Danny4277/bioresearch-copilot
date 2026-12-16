@@ -1,0 +1,56 @@
+{
+  "production_agreement": {
+    "questions": 22,
+    "all_identical": true,
+    "mismatched": [],
+    "per_question": {
+      "P01": true,
+      "P02": true,
+      "P03": true,
+      "P04": true,
+      "P05": true,
+      "P06": true,
+      "P07": true,
+      "P08": true,
+      "P09": true,
+      "P10": true,
+      "P11": true,
+      "P12": true,
+      "P13": true,
+      "P14": true,
+      "P15": true,
+      "P16": true,
+      "P17": true,
+      "P18": true,
+      "P19": true,
+      "P20": true,
+      "P21": true,
+      "P22": true
+    },
+    "what_this_shows": "That phase5a_rankers reconstructs the released strategy exactly, so the ablations differ from the baseline only in the component each removes."
+  },
+  "phase4_reproduction": {
+    "questions": 14,
+    "all_reproduced": true,
+    "differing": [],
+    "per_question": {
+      "Q01": true,
+      "Q02": true,
+      "Q03": true,
+      "Q04": true,
+      "Q05": true,
+      "Q06": true,
+      "Q07": true,
+      "Q08": true,
+      "Q09": true,
+      "Q10": true,
+      "Q11": true,
+      "Q12": true,
+      "Q13": true,
+      "Q14": true
+    },
+    "note": "The Phase 4 questions are spent for selection. Reproducing their recorded rankings is the one use they still have."
+  },
+  "schema": "perturbevidence.phase5a-reproduction/1",
+  "embedder": "google/embeddinggemma-300m"
+}
