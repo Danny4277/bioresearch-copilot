@@ -394,11 +394,16 @@ def test_no_live_generation_ran_and_the_blocker_is_recorded():
     # live-mode name) and no per-question report. The mock dry run is allowed.
     names = sorted(p.name for p in (PHASE4 / "live").iterdir())
     assert names == [
+        "dry_run_campaign",
         "owner_confirmation.example.json",
         "pilot_dry_run.json",
         "pilot_dry_run_FAILED_20261216.json",
         "preflight.json",
     ]
+    # The dry-run campaign must never be mistaken for a live one.
+    state = read_json("live/dry_run_campaign/campaign.json")
+    assert state["campaign_id"] == "dry-run"
+    assert "no external request is possible" in state["authorization"]
     assert read_json("live/pilot_dry_run.json")["mode"] == "mock-dry-run"
     # The example confirmation must not itself confirm anything.
     example = read_json("live/owner_confirmation.example.json")
@@ -495,7 +500,9 @@ def test_the_pilot_harness_caps_are_what_was_authorized():
 
 
 def test_no_abstract_text_is_stored_under_live():
-    for path in (PHASE4 / "live").iterdir():
+    for path in (PHASE4 / "live").rglob("*"):
+        if not path.is_file():
+            continue
         text = path.read_text(encoding="utf-8")
         assert '"abstract"' not in text, f"{path.name} carries abstract text"
 

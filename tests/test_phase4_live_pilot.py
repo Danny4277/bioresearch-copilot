@@ -33,9 +33,29 @@ def _load(name: str):
 
 
 fixture = _load("phase4_mock_fixture")
+campaign_mod = _load("phase4_campaign")
 pilot = _load("phase4_live_pilot")
 
-from src.models.llm import LLMError, MockLLMProvider  # noqa: E402
+
+def ledgered(inner, tmp_path, *, cap=8, expected_model=None):
+    """A LedgeredProvider on a fresh campaign, as the harness builds one."""
+    campaign = campaign_mod.Campaign.create(
+        tmp_path / "campaign",
+        campaign_id="test",
+        cap=cap,
+        authorization="offline test",
+        questions=["Q06", "Q10", "Q14", "Q01"],
+        mode="mock",
+    )
+    campaign.acquire_lock()
+    provider = campaign_mod.LedgeredProvider(
+        inner, campaign, expected_model=expected_model or inner.model_id
+    )
+    provider.begin_question("Q06")
+    return provider
+
+
+from src.models.llm import MockLLMProvider  # noqa: E402
 from src.pipelines import research_pipeline  # noqa: E402
 from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
 from src.pipelines.schemas import (  # noqa: E402
@@ -158,9 +178,9 @@ def run_one(provider, *, question="Does MYC knockdown change ribosome biogenesis
 # --------------------------------------------------------------- the corrected dry run
 
 
-def test_a_configured_mock_produces_a_complete_validated_report():
+def test_a_configured_mock_produces_a_complete_validated_report(tmp_path):
     """The failure the first dry run hid: an unconfigured mock yields llm_error."""
-    provider = pilot.CountingProvider(MockLLMProvider(responder=fixture.mock_responder), 8)
+    provider = ledgered(MockLLMProvider(responder=fixture.mock_responder), tmp_path)
     report = run_one(provider)
     assert report.status == "complete"
     assert report.published_evidence, "no evidence survived validation"
@@ -168,28 +188,28 @@ def test_a_configured_mock_produces_a_complete_validated_report():
     assert report.validation.excerpts_checked > 0
     assert report.validation.excerpts_verified == report.validation.excerpts_checked
     assert report.validation.items_dropped == 0
-    assert provider.generation_requests == 1
+    assert provider.campaign.spent() == 1
 
 
-def test_an_unconfigured_mock_fails_the_way_the_first_dry_run_did():
+def test_an_unconfigured_mock_fails_the_way_the_first_dry_run_did(tmp_path):
     """Regression guard for the original defect: MockLLMProvider() with no responses."""
-    provider = pilot.CountingProvider(MockLLMProvider(), 8)
+    provider = ledgered(MockLLMProvider(), tmp_path)
     report = run_one(provider)
     assert report.status == "llm_error"
     assert report.published_evidence == []
     assert report.validation.excerpts_checked == 0
     # The request was still counted: a failed call reaches the provider.
-    assert provider.generation_requests >= 1
+    assert provider.campaign.spent() >= 1
 
 
-def test_the_fixture_quotes_verbatim_text_from_the_prompt():
+def test_the_fixture_quotes_verbatim_text_from_the_prompt(tmp_path):
     captured = {}
 
     def spy(system, prompt):
         captured["prompt"] = prompt
         return fixture.mock_responder(system, prompt)
 
-    report = run_one(pilot.CountingProvider(MockLLMProvider(responder=spy), 8))
+    report = run_one(ledgered(MockLLMProvider(responder=spy), tmp_path))
     prompt = captured["prompt"]
     quotes = [e.quote for item in report.published_evidence for e in item.excerpts]
     assert quotes
@@ -286,59 +306,28 @@ def test_a_good_report_does_not_stop_the_batch():
 # ------------------------------------------------------------------- request accounting
 
 
-def test_the_cap_is_enforced_before_the_call_not_after():
-    inner = MockLLMProvider(responder=fixture.mock_responder)
-    provider = pilot.CountingProvider(inner, 2)
-    kwargs = {"system": "s", "prompt": "p", "schema": {}}
-    provider.generate_json(**kwargs)
-    provider.generate_json(**kwargs)
-    with pytest.raises(pilot.RequestCap):
-        provider.generate_json(**kwargs)
-    # The refused call never reached the inner provider.
-    assert len(inner.calls) == 2
-    assert provider.generation_requests == 2
+# Request accounting now lives in the durable ledger and is tested in
+# tests/test_phase4_campaign.py: cumulative caps across restarts, interrupted attempts,
+# concurrency, and usage from failed requests.
 
 
-def test_a_failed_call_is_still_counted_and_logged():
-    inner = MockLLMProvider(responses=[LLMError("transient")])
-    provider = pilot.CountingProvider(inner, 8)
-    with pytest.raises(LLMError):
-        provider.generate_json(system="s", prompt="p", schema={})
-    assert provider.generation_requests == 1
-    assert provider.log[-1]["outcome"].startswith("error:")
+def test_write_run_reports_the_ledger_total(tmp_path):
+    provider = ledgered(MockLLMProvider(responder=fixture.mock_responder), tmp_path)
+    provider.campaign.resolve(
+        provider.campaign.reserve(question_id="Q06", attempt=1),
+        outcome="ok",
+        returned_model=provider.model_id,
+        usage={"prompt_tokens": 10},
+    )
+    import unittest.mock
 
-
-def test_partial_run_accounting_is_persisted(tmp_path, monkeypatch):
-    monkeypatch.setattr(pilot, "LIVE", tmp_path)
-    provider = pilot.CountingProvider(MockLLMProvider(responder=fixture.mock_responder), 8)
-    provider.generate_json(system="s", prompt="p", schema={})
-    run = {
-        "reports": [{**entry(), "generation": {"usage": {"prompt_tokens": 10}}}],
-        "stopped_early": "Q10: status llm_error",
-    }
-    path = pilot.write_run(run, provider, False)
-    assert path.exists()
-    saved = json.loads(path.read_text())
+    with unittest.mock.patch.object(pilot, "LIVE", tmp_path):
+        saved = json.loads(
+            pilot.write_run({"reports": [], "stopped_early": None}, provider, False).read_text()
+        )
     assert saved["requests_made"]["generation"] == 1
     assert saved["requests_made"]["within_cap"] is True
-    assert saved["stopped_early"] == "Q10: status llm_error"
-    # Written even though the batch stopped early.
-    assert saved["reports"]
-
-
-def test_usage_is_totalled_across_reports_including_a_failed_one(tmp_path, monkeypatch):
-    monkeypatch.setattr(pilot, "LIVE", tmp_path)
-    provider = pilot.CountingProvider(MockLLMProvider(responder=fixture.mock_responder), 8)
-    run = {
-        "reports": [
-            {"generation": {"usage": {"prompt_tokens": 100, "output_tokens": 40}}},
-            # A failed report that still cost tokens.
-            {"generation": {"usage": {"prompt_tokens": 90}}},
-        ],
-        "stopped_early": None,
-    }
-    saved = json.loads(pilot.write_run(run, provider, False).read_text())
-    assert saved["token_usage_total"] == {"prompt_tokens": 190, "output_tokens": 40}
+    assert saved["token_usage_total"] == {"prompt_tokens": 10}
 
 
 # ----------------------------------------------------------------------- preflight gate
@@ -416,12 +405,11 @@ def test_a_dry_run_artifact_does_not_block_a_live_run(tmp_path, monkeypatch):
     assert existing == []
 
 
-def test_write_run_keeps_the_name_it_was_given(tmp_path, monkeypatch):
-    monkeypatch.setattr(pilot, "LIVE", tmp_path)
-    provider = pilot.CountingProvider(MockLLMProvider(), 8)
-    run = {"reports": [], "stopped_early": None, "output_name": "pilot_run_20261216.json"}
-    path = pilot.write_run(run, provider, True)
-    assert path.name == "pilot_run_20261216.json"
+def test_a_live_output_path_is_unique_within_the_campaign(tmp_path):
+    provider = ledgered(MockLLMProvider(), tmp_path)
+    first = provider.campaign.output_path("pilot_run.json")
+    first.write_text("{}")
+    assert provider.campaign.output_path("pilot_run.json") != first
 
 
 def test_report_entry_keeps_usage_from_a_failed_generation():

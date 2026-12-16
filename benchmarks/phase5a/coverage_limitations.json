@@ -1,0 +1,12 @@
+{
+  "schema": "perturbevidence.phase5a-coverage/1",
+  "questions_with_no_directly_relevant_candidate_in_the_judged_pool": {
+    "P01": "no directly relevant paper exists in the judged pool for this question",
+    "P05": "no directly relevant paper exists in the judged pool for this question",
+    "P07": "no directly relevant paper exists in the judged pool for this question",
+    "P03": "no directly relevant paper exists in the judged pool for this question"
+  },
+  "count": 4,
+  "what_this_is_not": "These are coverage limitations of the frozen 424-paper corpus, NOT findings that the literature lacks an answer. The corpus came from 21 queries on one day under the configuration being examined.",
+  "evidence_that_it_is_a_corpus_limit": "The bounded acquisition experiment retrieved 234 papers absent from the frozen corpus in 18 requests, 97 of them from date-windowed queries alone, so the corpus is demonstrably not the reachable literature."
+}

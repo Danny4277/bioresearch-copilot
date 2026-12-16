@@ -708,6 +708,31 @@ def test_entries_from_the_previous_cache_version_are_not_served():
     cache = ReportCache(20, timedelta(hours=24))
     old = identity(cache_version="1")
     assert cache.put(old, report())
-    assert limits.CACHE_VERSION == "2"
+    assert limits.CACHE_VERSION == "3"
     assert cache.get(identity(cache_version=limits.CACHE_VERSION)) is None
     assert old.digest() != identity(cache_version=limits.CACHE_VERSION).digest()
+
+
+def test_the_two_ranking_strategies_do_not_share_a_cache_entry():
+    """Phase 5A: the same question under two strategies retrieves different evidence, so a
+    report cached under one must never be served for the other."""
+    from src.pipelines.research_pipeline import PipelineConfig
+
+    def identity_for(strategy: str):
+        return limits.cache_identity(
+            question=SUGGESTIONS[0][1],
+            settings=SHARED,
+            suggestions=SUGGESTIONS,
+            provenance=PROVENANCE,
+            prompt_version="v",
+            prompt_sha256="h",
+            pipeline_config=PipelineConfig(ranking_strategy=strategy),
+            embedding_model="e",
+            index_version="i",
+            gemini_model="g",
+        )
+
+    new = identity_for("question_context")
+    released = identity_for("released_v0_1_4")
+    assert new is not None and released is not None
+    assert new.digest() != released.digest()

@@ -1,0 +1,11 @@
+{
+  "schema": "perturbevidence.phase5a-annotation/1",
+  "blinding": "No system name, rank, score or provisional label appears in any sheet. Rows are shuffled with a fixed seed so neither position nor ordering leaks which strategy proposed a paper, and the sheets do not say how many strategies retrieved it.",
+  "sheets": {
+    "relevance_full.tsv": 776,
+    "relevance_pilot.tsv": 176
+  },
+  "questions_covered": 22,
+  "why_human_annotation_matters_here": "Phase 5A's own judgments are keyword rules, and the grader-sensitivity check showed they move BM25 three ranks relative to a semantic grader. Human labels are what would settle whether the lexical or the semantic grader is closer to the truth, and therefore whether the simpler question_only strategy should have been selected instead.",
+  "judgments_in_this_repo_are": "AI-generated and provisional. No human has annotated."
+}

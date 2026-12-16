@@ -1,0 +1,89 @@
+{
+  "schema": "perturbevidence.phase5a-grader-sensitivity/1",
+  "why": "The provisional judgments are keyword rules and BM25 ranks by keyword matching, so the grader rewards what one ranker optimises. This measures the size of that confound instead of arguing about it.",
+  "neither_grader_is_neutral": "The lexical grader favours BM25 and the hybrid. The semantic grader favours the embedding strategies, because it scores papers by the same similarity they rank on. A conclusion that survives both is defensible; one that flips is not a measurement.",
+  "label_shares_matched": {
+    "direct": 0.0847,
+    "contextual": 0.4395,
+    "irrelevant": 0.4758
+  },
+  "comparison": {
+    "bm25": {
+      "ndcg@12_lexical_grader": 0.7762,
+      "ndcg@12_semantic_grader": 0.6051,
+      "rank_lexical": 2,
+      "rank_semantic": 5,
+      "rank_moved_by": 3
+    },
+    "context_no_genes": {
+      "ndcg@12_lexical_grader": 0.5063,
+      "ndcg@12_semantic_grader": 0.6954,
+      "rank_lexical": 4,
+      "rank_semantic": 3,
+      "rank_moved_by": -1
+    },
+    "expansion_no_diversity": {
+      "ndcg@12_lexical_grader": 0.4287,
+      "ndcg@12_semantic_grader": 0.5867,
+      "rank_lexical": 7,
+      "rank_semantic": 7,
+      "rank_moved_by": 0
+    },
+    "no_context": {
+      "ndcg@12_lexical_grader": 0.4656,
+      "ndcg@12_semantic_grader": 0.5965,
+      "rank_lexical": 6,
+      "rank_semantic": 6,
+      "rank_moved_by": 0
+    },
+    "question_limited_diversity": {
+      "ndcg@12_lexical_grader": 0.5063,
+      "ndcg@12_semantic_grader": 0.6954,
+      "rank_lexical": 5,
+      "rank_semantic": 4,
+      "rank_moved_by": -1
+    },
+    "question_only": {
+      "ndcg@12_lexical_grader": 0.6166,
+      "ndcg@12_semantic_grader": 0.8423,
+      "rank_lexical": 3,
+      "rank_semantic": 2,
+      "rank_moved_by": -1
+    },
+    "released_full": {
+      "ndcg@12_lexical_grader": 0.4287,
+      "ndcg@12_semantic_grader": 0.5867,
+      "rank_lexical": 8,
+      "rank_semantic": 8,
+      "rank_moved_by": 0
+    },
+    "rrf_hybrid": {
+      "ndcg@12_lexical_grader": 0.7973,
+      "ndcg@12_semantic_grader": 0.8489,
+      "rank_lexical": 1,
+      "rank_semantic": 1,
+      "rank_moved_by": 0
+    }
+  },
+  "embedding_only_order": {
+    "under_lexical_grader": [
+      "question_only",
+      "context_no_genes",
+      "question_limited_diversity",
+      "no_context",
+      "expansion_no_diversity",
+      "released_full"
+    ],
+    "under_semantic_grader": [
+      "question_only",
+      "context_no_genes",
+      "question_limited_diversity",
+      "no_context",
+      "expansion_no_diversity",
+      "released_full"
+    ],
+    "order_is_stable": true,
+    "why_this_matters": "The embedding strategies are all graded the same way by either rule, so their relative order is the part of this evaluation that is not confounded by the choice of grader."
+  },
+  "conclusion": "The BM25 and hybrid advantage does NOT survive a change of grader and is therefore not established by this evaluation. The ordering among embedding strategies does survive, so the gene-group ablation is interpretable."
+}

@@ -1,0 +1,163 @@
+{
+  "schema": "perturbevidence.phase5a-selection/1",
+  "locked_utc": "2026-12-16",
+  "locked_before_reserved": "This file was written and committed before benchmarks/phase5a/metrics_reserved.json existed.",
+  "primary_metric": "nDCG@12 on the frozen graded relevance, development split, as pre-registered in protocol.md",
+  "development_ranking": {
+    "rrf_hybrid": 0.7973,
+    "bm25": 0.7762,
+    "question_only": 0.6166,
+    "context_no_genes": 0.5063,
+    "question_limited_diversity": 0.5063,
+    "no_context": 0.4656,
+    "expansion_no_diversity": 0.4287,
+    "released_full": 0.4287
+  },
+  "applying_the_pre_registered_rule": {
+    "best": "rrf_hybrid",
+    "best_score": 0.7973,
+    "within_0.02_of_best": [
+      "rrf_hybrid"
+    ],
+    "simplicity_tie_break": "Not triggered: only the best candidate falls within 0.02. bm25 at 0.7762 is 0.0211 below, just outside the band.",
+    "disqualification_check": {
+      "rule": "disqualified if direct@12 falls more than 10% below released_full",
+      "released_full_direct@12": 15,
+      "candidate_direct@12": 33,
+      "disqualified": false
+    },
+    "selected": "rrf_hybrid"
+  },
+  "why_this_selection_is_defensible_despite_the_grader_confound": "The lexical grader rewards term matching and BM25 ranks by term matching, so the cross-family comparison is confounded. BM25 itself moves from rank 2 to rank 5 when the grader changes, and its advantage is therefore NOT established. The selected candidate is different: it is rank 1 under BOTH graders (0.7973 lexical, 0.8489 semantic), so its top position does not depend on resolving the confound. That is the strongest evidence available here, and it is still provisional.",
+  "what_would_overturn_it": "Human annotation. Under the semantic grader the simplest candidate, question_only, scores 0.8423 against the selected 0.8489 -- a gap of 0.0066, well inside the 0.02 simplicity band. If human judgments resembled the semantic grader more than the lexical one, the pre-registered rule would select question_only instead, and question_only is markedly simpler. This is recorded now, before the reserved split is read, so that it cannot be presented later as a post-hoc preference.",
+  "confound_detail": {
+    "rrf_hybrid": {
+      "ndcg@12_lexical_grader": 0.7973,
+      "ndcg@12_semantic_grader": 0.8489,
+      "rank_lexical": 1,
+      "rank_semantic": 1,
+      "rank_moved_by": 0
+    },
+    "bm25": {
+      "ndcg@12_lexical_grader": 0.7762,
+      "ndcg@12_semantic_grader": 0.6051,
+      "rank_lexical": 2,
+      "rank_semantic": 5,
+      "rank_moved_by": 3
+    },
+    "question_only": {
+      "ndcg@12_lexical_grader": 0.6166,
+      "ndcg@12_semantic_grader": 0.8423,
+      "rank_lexical": 3,
+      "rank_semantic": 2,
+      "rank_moved_by": -1
+    },
+    "context_no_genes": {
+      "ndcg@12_lexical_grader": 0.5063,
+      "ndcg@12_semantic_grader": 0.6954,
+      "rank_lexical": 4,
+      "rank_semantic": 3,
+      "rank_moved_by": -1
+    },
+    "question_limited_diversity": {
+      "ndcg@12_lexical_grader": 0.5063,
+      "ndcg@12_semantic_grader": 0.6954,
+      "rank_lexical": 5,
+      "rank_semantic": 4,
+      "rank_moved_by": -1
+    },
+    "no_context": {
+      "ndcg@12_lexical_grader": 0.4656,
+      "ndcg@12_semantic_grader": 0.5965,
+      "rank_lexical": 6,
+      "rank_semantic": 6,
+      "rank_moved_by": 0
+    },
+    "expansion_no_diversity": {
+      "ndcg@12_lexical_grader": 0.4287,
+      "ndcg@12_semantic_grader": 0.5867,
+      "rank_lexical": 7,
+      "rank_semantic": 7,
+      "rank_moved_by": 0
+    },
+    "released_full": {
+      "ndcg@12_lexical_grader": 0.4287,
+      "ndcg@12_semantic_grader": 0.5867,
+      "rank_lexical": 8,
+      "rank_semantic": 8,
+      "rank_moved_by": 0
+    }
+  },
+  "judgments_are": "AI-generated and provisional. No human has annotated.",
+  "reserved_split_status": "SPENT \u2014 read once on 2026-12-16 after this file was committed. Not reusable.",
+  "reserved_results": {
+    "rrf_hybrid": {
+      "ndcg@12": 0.7983,
+      "precision@5": 0.9,
+      "precision@12": 0.8438,
+      "direct@12": 25
+    },
+    "bm25": {
+      "ndcg@12": 0.787,
+      "precision@5": 0.875,
+      "precision@12": 0.8438,
+      "direct@12": 24
+    },
+    "question_only": {
+      "ndcg@12": 0.6083,
+      "precision@5": 0.925,
+      "precision@12": 0.5833,
+      "direct@12": 15
+    },
+    "context_no_genes": {
+      "ndcg@12": 0.5608,
+      "precision@5": 0.675,
+      "precision@12": 0.7083,
+      "direct@12": 15
+    },
+    "question_limited_diversity": {
+      "ndcg@12": 0.5608,
+      "precision@5": 0.675,
+      "precision@12": 0.7083,
+      "direct@12": 15
+    },
+    "no_context": {
+      "ndcg@12": 0.5439,
+      "precision@5": 0.675,
+      "precision@12": 0.6875,
+      "direct@12": 10
+    },
+    "expansion_no_diversity": {
+      "ndcg@12": 0.4945,
+      "precision@5": 0.525,
+      "precision@12": 0.6667,
+      "direct@12": 9
+    },
+    "released_full": {
+      "ndcg@12": 0.4945,
+      "precision@5": 0.525,
+      "precision@12": 0.6667,
+      "direct@12": 9
+    }
+  },
+  "reserved_confirms_development": "The ordering is the same on both splits and rrf_hybrid wins both (reserved 0.7983 against released_full 0.4945).",
+  "but_the_protocol_disqualifies_the_cross_family_comparison": {
+    "what_the_protocol_required": "'Use identical candidate pools and preprocessing for like-for-like ranking comparisons.'",
+    "what_was_found_after_locking": "The pools are NOT identical, and not by a little. per_text=8 means each ranking text contributes only its top 8 papers, so an embedding strategy's candidate pool is a function of how many ranking texts it uses: released_full reaches 17-20 papers, context_no_genes 11-16, and question_only exactly 8. BM25 and the hybrid rank all 424. 65% of BM25's top-12 papers (109 of 168) are unreachable by ANY embedding strategy in this experiment.",
+    "consequence_for_rrf_hybrid": "rrf_hybrid was never eligible under the protocol's own precondition. Its advantage over the embedding strategies measures candidate-pool size at least as much as ranking quality, on top of the lexical-grader confound already recorded. It is NOT implemented, and no claim is made that it is better.",
+    "consequence_for_question_only": "Its k=12 numbers are not interpretable either: capped at 8 papers, it cannot fill 12 slots, so its precision@12 of 0.5060 partly measures four empty positions rather than four wrong ones.",
+    "this_is_not_a_changed_acceptance_criterion": "The criterion is unchanged. The protocol stated the equal-pool precondition before any result was seen; discovering that two candidates fail it is a validity finding, not a preference. Nothing was re-scored and no metric was redefined."
+  },
+  "final_integration_decision": {
+    "production_default": "released_v0_1_4 -- UNCHANGED",
+    "experimental_strategy": "question_context -- selectable, not default",
+    "why_the_default_did_not_move": "This evaluation compared complete retrieval strategies over a shared source corpus. It did not compare ranking algorithms over identical candidate sets, because per_text=8 ties candidate-pool size to the number of ranking texts: released_full reaches 17-20 papers, context_no_genes 11-16, question_only exactly 8, BM25 and the hybrid all 424. context_no_genes therefore has encouraging provisional end-to-end results whose cause is not isolated, and a default change waits on a fresh equal-pool evaluation.",
+    "judgments": "Keyword and semantic proxies generated by a language model. They support provisional development experiments and do NOT establish direct experimental support. The two graders disagree enough to move BM25 three ranks.",
+    "reserved_questions": "Spent. They must not be reused for further selection, including the equal-pool re-test; that needs its own fresh questions.",
+    "preserved": [
+      "strategy-aware cache identity (CACHE_VERSION 3), so a report cached under one strategy is never served for the other",
+      "backward-compatible provenance: RetrievalRecord.ranking_strategy is optional, so reports written before Phase 5A still load",
+      "released_v0_1_4 pinned explicitly in the Phase 4 pilot, so a later default change cannot move a frozen artifact"
+    ]
+  }
+}

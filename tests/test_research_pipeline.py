@@ -178,15 +178,64 @@ def test_provenance_and_context():
 # ----------------------------------------------------------------------------- retrieval
 
 
-def test_queries_do_not_encode_predicted_direction():
-    plan = build_retrieval_plan("q?", PREDICTIONS, MYC_K562_CONTEXT)
+@pytest.mark.parametrize("strategy", ["question_context", "released_v0_1_4"])
+def test_queries_do_not_encode_predicted_direction(strategy):
+    """True of both strategies: the Europe PMC queries are acquisition, not ranking."""
+    plan = build_retrieval_plan("q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy=strategy)
     joined = " ".join(plan.europe_pmc_queries).lower()
     assert "myc and k562" in joined and "gypb" in joined and "wdr43" in joined
     assert not re.search(r"\b(increase|decrease|upregulat|downregulat|induce)", joined)
+
+
+def test_the_released_strategy_still_builds_its_six_ranking_texts():
+    """``released_v0_1_4`` must stay byte-for-byte reproducible as the Phase 4 baseline."""
+    plan = build_retrieval_plan(
+        "q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy="released_v0_1_4"
+    )
     labels = {t.label: t for t in plan.ranking_texts}
     assert {"question", "context", "neutral:up", "neutral:down"} <= labels.keys()
     assert "decreases" in labels["contrary:up"].text and "GYPB" in labels["contrary:up"].text
     assert "increases" in labels["contrary:down"].text and "WDR43" in labels["contrary:down"].text
+
+
+def test_the_production_default_is_still_the_released_strategy():
+    """Phase 5A's result is provisional and did not hold candidate sets equal, so the
+    released strategy remains the default and the alternative is opt-in."""
+    from src.pipelines.evidence import DEFAULT_RANKING_STRATEGY
+    from src.pipelines.research_pipeline import PipelineConfig
+
+    assert DEFAULT_RANKING_STRATEGY == "released_v0_1_4"
+    assert PipelineConfig().ranking_strategy == "released_v0_1_4"
+    default = build_retrieval_plan("q?", PREDICTIONS, MYC_K562_CONTEXT)
+    pinned = build_retrieval_plan(
+        "q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy="released_v0_1_4"
+    )
+    assert [t.label for t in default.ranking_texts] == [t.label for t in pinned.ranking_texts]
+    assert [t.text for t in default.ranking_texts] == [t.text for t in pinned.ranking_texts]
+
+
+def test_the_experimental_strategy_drops_the_gene_group_texts_and_stays_selectable():
+    """question_context is available, and changes ranking only -- acquisition is untouched."""
+    plan = build_retrieval_plan(
+        "q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy="question_context"
+    )
+    assert [t.label for t in plan.ranking_texts] == ["question", "context"]
+    released = build_retrieval_plan(
+        "q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy="released_v0_1_4"
+    )
+    assert plan.europe_pmc_queries == released.europe_pmc_queries
+
+
+def test_an_unknown_ranking_strategy_is_rejected():
+    with pytest.raises(ValueError, match="unknown ranking_strategy"):
+        build_retrieval_plan("q?", PREDICTIONS, MYC_K562_CONTEXT, ranking_strategy="nope")
+
+
+def test_the_retrieval_record_says_which_strategy_ran():
+    store, embedder = _store([])
+    plan = build_retrieval_plan("q?", PREDICTIONS, MYC_K562_CONTEXT)
+    result = retrieve_evidence(plan, store, embedder, fetch=False)
+    assert result.record.ranking_strategy == "released_v0_1_4"
 
 
 def test_retrieval_fetches_ranks_and_records():

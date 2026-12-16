@@ -20,6 +20,7 @@ from pydantic import ValidationError
 from src.models.embeddings import Embedder
 from src.models.llm import LLMError, LLMProvider, inline_json_schema
 from src.pipelines.evidence import (
+    DEFAULT_RANKING_STRATEGY,
     EventFn,
     SearchFn,
     _emitter,
@@ -93,6 +94,11 @@ class PipelineConfig:
     temperature: float | None = None
     max_output_tokens: int | None = 8192
     max_attempts: int = 2  # extra attempts only after invalid structured output
+    #: Which ranking texts to build; see ``evidence.RANKING_STRATEGIES``. Recorded in the
+    #: report's retrieval record so a report says which strategy produced its evidence.
+    #: The default is the released strategy; Phase 5A's alternative is selectable but
+    #: provisional, and its evaluation did not hold candidate sets equal.
+    ranking_strategy: str = DEFAULT_RANKING_STRATEGY
     #: Which kind of key wrote the report, recorded in its generation settings: "shared"
     #: (the hosted app's shared free-tier key), "personal" (a visitor's own key) or
     #: "local_environment" (the key in a local install's environment). Never the key.
@@ -241,7 +247,13 @@ def run_research(
     created = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     notify("retrieving")
-    plan = build_retrieval_plan(question, predictions, context, config.genes_per_group)
+    plan = build_retrieval_plan(
+        question,
+        predictions,
+        context,
+        config.genes_per_group,
+        ranking_strategy=config.ranking_strategy,
+    )
     retrieval = retrieve_evidence(
         plan,
         store,
@@ -250,6 +262,7 @@ def run_research(
         search_fn=search_fn,
         max_results_per_query=config.max_results_per_query,
         k=config.k,
+        ranking_strategy=config.ranking_strategy,
         events=events,
     )
     evidence = retrieval.evidence
