@@ -1,7 +1,7 @@
 {
   "schema": "perturbevidence.phase4c-pilot/1",
   "mode": "mock-dry-run",
-  "started_utc": "2026-12-16T05:42:34+00:00",
+  "started_utc": "2026-12-16T16:27:33+00:00",
   "authorization": {
     "max_reports": 4,
     "max_generation_requests": 8,
@@ -38,6 +38,12 @@
       "max_attempts": 2
     }
   },
+  "owner_confirmation": {
+    "recorded": false,
+    "what_this_is": "The project owner's own attestation, read from owner_confirmation.json. It does NOT independently verify the Google project's billing configuration, which is not reachable from this script. It records that the owner states they checked.",
+    "content": null
+  },
+  "sdk_no_retry_check": null,
   "reports": [
     {
       "question_id": "Q06",
@@ -57,33 +63,37 @@
         "MED:43040035"
       ],
       "matches_frozen_ranking": true,
-      "status": "llm_error",
-      "evidence_sufficiency": "insufficient",
+      "status": "complete",
+      "evidence_sufficiency": "sufficient",
       "generation": {
         "requested_model": "mock-model",
-        "returned_model_version": null,
+        "returned_model_version": "mock-model",
         "prompt_version": "research-report-v2",
         "attempts": 1,
-        "usage": {},
+        "error": null,
+        "usage": {
+          "prompt_tokens": 4947,
+          "output_tokens": 1366
+        },
         "latency_seconds": null
       },
       "validation": {
         "issues": [],
-        "items_checked": 0,
+        "items_checked": 14,
         "items_dropped": 0,
-        "excerpts_checked": 0,
-        "excerpts_verified": 0,
+        "excerpts_checked": 12,
+        "excerpts_verified": 12,
         "relationship_counts": {
-          "supports": 0,
+          "supports": 4,
           "contradicts": 0,
-          "contextual": 0,
-          "inconclusive": 0
+          "contextual": 4,
+          "inconclusive": 4
         }
       },
       "counts": {
-        "published_evidence": 0,
-        "interpretations": 0,
-        "hypotheses": 0,
+        "published_evidence": 12,
+        "interpretations": 1,
+        "hypotheses": 1,
         "limitations": 1
       }
     },
@@ -105,33 +115,37 @@
         "MED:40100582"
       ],
       "matches_frozen_ranking": true,
-      "status": "llm_error",
-      "evidence_sufficiency": "insufficient",
+      "status": "complete",
+      "evidence_sufficiency": "sufficient",
       "generation": {
         "requested_model": "mock-model",
-        "returned_model_version": null,
+        "returned_model_version": "mock-model",
         "prompt_version": "research-report-v2",
         "attempts": 1,
-        "usage": {},
+        "error": null,
+        "usage": {
+          "prompt_tokens": 5294,
+          "output_tokens": 1323
+        },
         "latency_seconds": null
       },
       "validation": {
         "issues": [],
-        "items_checked": 0,
+        "items_checked": 14,
         "items_dropped": 0,
-        "excerpts_checked": 0,
-        "excerpts_verified": 0,
+        "excerpts_checked": 12,
+        "excerpts_verified": 12,
         "relationship_counts": {
-          "supports": 0,
+          "supports": 4,
           "contradicts": 0,
-          "contextual": 0,
-          "inconclusive": 0
+          "contextual": 4,
+          "inconclusive": 4
         }
       },
       "counts": {
-        "published_evidence": 0,
-        "interpretations": 0,
-        "hypotheses": 0,
+        "published_evidence": 12,
+        "interpretations": 1,
+        "hypotheses": 1,
         "limitations": 1
       }
     },
@@ -153,33 +167,37 @@
         "MED:41614906"
       ],
       "matches_frozen_ranking": true,
-      "status": "llm_error",
-      "evidence_sufficiency": "insufficient",
+      "status": "complete",
+      "evidence_sufficiency": "sufficient",
       "generation": {
         "requested_model": "mock-model",
-        "returned_model_version": null,
+        "returned_model_version": "mock-model",
         "prompt_version": "research-report-v2",
         "attempts": 1,
-        "usage": {},
+        "error": null,
+        "usage": {
+          "prompt_tokens": 5318,
+          "output_tokens": 1337
+        },
         "latency_seconds": null
       },
       "validation": {
         "issues": [],
-        "items_checked": 0,
+        "items_checked": 14,
         "items_dropped": 0,
-        "excerpts_checked": 0,
-        "excerpts_verified": 0,
+        "excerpts_checked": 12,
+        "excerpts_verified": 12,
         "relationship_counts": {
-          "supports": 0,
+          "supports": 4,
           "contradicts": 0,
-          "contextual": 0,
-          "inconclusive": 0
+          "contextual": 4,
+          "inconclusive": 4
         }
       },
       "counts": {
-        "published_evidence": 0,
-        "interpretations": 0,
-        "hypotheses": 0,
+        "published_evidence": 12,
+        "interpretations": 1,
+        "hypotheses": 1,
         "limitations": 1
       }
     },
@@ -201,39 +219,49 @@
         "MED:42780569"
       ],
       "matches_frozen_ranking": true,
-      "status": "llm_error",
-      "evidence_sufficiency": "insufficient",
+      "status": "complete",
+      "evidence_sufficiency": "sufficient",
       "generation": {
         "requested_model": "mock-model",
-        "returned_model_version": null,
+        "returned_model_version": "mock-model",
         "prompt_version": "research-report-v2",
         "attempts": 1,
-        "usage": {},
+        "error": null,
+        "usage": {
+          "prompt_tokens": 5420,
+          "output_tokens": 1365
+        },
         "latency_seconds": null
       },
       "validation": {
         "issues": [],
-        "items_checked": 0,
+        "items_checked": 14,
         "items_dropped": 0,
-        "excerpts_checked": 0,
-        "excerpts_verified": 0,
+        "excerpts_checked": 12,
+        "excerpts_verified": 12,
         "relationship_counts": {
-          "supports": 0,
+          "supports": 4,
           "contradicts": 0,
-          "contextual": 0,
-          "inconclusive": 0
+          "contextual": 4,
+          "inconclusive": 4
         }
       },
       "counts": {
-        "published_evidence": 0,
-        "interpretations": 0,
-        "hypotheses": 0,
+        "published_evidence": 12,
+        "interpretations": 1,
+        "hypotheses": 1,
         "limitations": 1
       }
     }
   ],
   "stopped_early": null,
-  "finished_utc": "2026-12-16T05:42:35+00:00",
+  "ranking_preverification": {
+    "Q06": true,
+    "Q10": true,
+    "Q14": true,
+    "Q01": true
+  },
+  "finished_utc": "2026-12-16T16:27:34+00:00",
   "requests_made": {
     "generation": 4,
     "model_discovery": 0,
@@ -244,24 +272,52 @@
   "request_log": [
     {
       "request": 1,
-      "outcome": "error: LLMError",
-      "seconds": 0.0
+      "outcome": "ok",
+      "finish_reason": "STOP",
+      "seconds": 0.0,
+      "returned_model": "mock-model",
+      "usage": {
+        "prompt_tokens": 4947,
+        "output_tokens": 1366
+      }
     },
     {
       "request": 2,
-      "outcome": "error: LLMError",
-      "seconds": 0.0
+      "outcome": "ok",
+      "finish_reason": "STOP",
+      "seconds": 0.0,
+      "returned_model": "mock-model",
+      "usage": {
+        "prompt_tokens": 5294,
+        "output_tokens": 1323
+      }
     },
     {
       "request": 3,
-      "outcome": "error: LLMError",
-      "seconds": 0.0
+      "outcome": "ok",
+      "finish_reason": "STOP",
+      "seconds": 0.0,
+      "returned_model": "mock-model",
+      "usage": {
+        "prompt_tokens": 5318,
+        "output_tokens": 1337
+      }
     },
     {
       "request": 4,
-      "outcome": "error: LLMError",
-      "seconds": 0.0
+      "outcome": "ok",
+      "finish_reason": "STOP",
+      "seconds": 0.0,
+      "returned_model": "mock-model",
+      "usage": {
+        "prompt_tokens": 5420,
+        "output_tokens": 1365
+      }
     }
   ],
-  "token_usage_total": {}
+  "token_usage_total": {
+    "prompt_tokens": 20979,
+    "output_tokens": 5391
+  },
+  "output_name": "pilot_dry_run.json"
 }

@@ -1,0 +1,10 @@
+{
+  "_what_this_is": "The project owner's own attestation, required before a live run. It records that the owner checked these things in their AI Studio / Cloud console. It does NOT verify them: the script cannot see the project's billing configuration. Copy to owner_confirmation.json and set each field only if it is actually true.",
+  "checked_on": "YYYY-MM-DD",
+  "free_tier_eligible": false,
+  "no_paid_billing_enabled": false,
+  "credential_belongs_to_that_project": false,
+  "remaining_quota_at_least_requests": false,
+  "remaining_requests_observed": 0,
+  "notes": "Where the figures were read from, e.g. the AI Studio rate-limit page for this project."
+}

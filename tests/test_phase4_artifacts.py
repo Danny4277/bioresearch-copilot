@@ -381,7 +381,9 @@ def test_the_live_proposal_is_staged_and_counts_requests_not_reports():
 
 def test_no_live_generation_ran_and_the_blocker_is_recorded():
     preflight = read_json("live/preflight.json")
-    assert preflight["conclusion"].startswith("BLOCKED")
+    assert preflight["conclusion"].startswith("DEFERRED")
+    assert preflight["stage_status"]["phase4c_live_evaluation"] == "deferred"
+    assert "No live evaluation" in preflight["stage_status"]["not_completed"]
     assert preflight["requests_made"] == {
         "generation": 0,
         "model_discovery": 0,
@@ -391,8 +393,20 @@ def test_no_live_generation_ran_and_the_blocker_is_recorded():
     # No live output may exist while the pilot is blocked: no pilot_run.json (the
     # live-mode name) and no per-question report. The mock dry run is allowed.
     names = sorted(p.name for p in (PHASE4 / "live").iterdir())
-    assert names == ["pilot_dry_run.json", "preflight.json"]
+    assert names == [
+        "owner_confirmation.example.json",
+        "pilot_dry_run.json",
+        "pilot_dry_run_FAILED_20261216.json",
+        "preflight.json",
+    ]
     assert read_json("live/pilot_dry_run.json")["mode"] == "mock-dry-run"
+    # The example confirmation must not itself confirm anything.
+    example = read_json("live/owner_confirmation.example.json")
+    assert all(example[k] is False for k in ("free_tier_eligible", "no_paid_billing_enabled"))
+    # The failed first run is preserved, and labelled as the defect it was.
+    failed = read_json("live/pilot_dry_run_FAILED_20261216.json")
+    assert "PRESERVED_FAILED_RUN" in failed
+    assert [r["status"] for r in failed["reports"]] == ["llm_error"] * 4
 
 
 def test_the_preflight_cites_official_sources_and_claims_no_project_verification():
@@ -435,6 +449,15 @@ def test_the_dry_run_matched_the_frozen_rankings_and_stayed_in_cap():
     run = read_json("live/pilot_dry_run.json")
     assert run["mode"] == "mock-dry-run"
     assert run["stopped_early"] is None
+    # The defect the first dry run hid: four llm_error reports read as four successes.
+    assert [r["status"] for r in run["reports"]] == ["complete"] * 4
+    for report in run["reports"]:
+        checked = report["validation"]["excerpts_checked"]
+        assert checked > 0, "no excerpt was validated, so generation never really ran"
+        assert report["validation"]["excerpts_verified"] == checked
+        assert report["counts"]["published_evidence"] > 0
+    # All four rankings are verified before the first provider call.
+    assert run["ranking_preverification"] == dict.fromkeys(["Q06", "Q10", "Q14", "Q01"], True)
     assert [r["question_id"] for r in run["reports"]] == ["Q06", "Q10", "Q14", "Q01"]
     rankings = read_json("rankings.json")["rankings"]
     for report in run["reports"]:
@@ -463,20 +486,31 @@ def test_the_dry_run_used_the_released_configuration_and_the_frozen_pool():
     assert settings["fetch"] is False
 
 
-def test_the_pilot_harness_sends_nothing_without_an_explicit_flag():
+def test_the_pilot_harness_caps_are_what_was_authorized():
+    """The caps only. Harness *behaviour* is tested in tests/test_phase4_live_pilot.py,
+    which drives the real code rather than reading its source."""
     source = (ROOT / "scripts" / "phase4_live_pilot.py").read_text(encoding="utf-8")
     assert "MAX_GENERATION_REQUESTS = 8" in source
     assert "MAX_REPORTS = 4" in source
-    # The live provider is only ever constructed behind args.live.
-    live_index = source.index("if args.live:")
-    assert source.index("GeminiProvider(max_retries=0)") > live_index
-    assert "MockLLMProvider()" in source
-    # The cap is checked before the call, not after.
-    cap_check = source.index("if self.generation_requests >= self._cap:")
-    assert cap_check < source.index("self._inner.generate_json(**kwargs)")
 
 
 def test_no_abstract_text_is_stored_under_live():
     for path in (PHASE4 / "live").iterdir():
         text = path.read_text(encoding="utf-8")
         assert '"abstract"' not in text, f"{path.name} carries abstract text"
+
+
+def test_the_phase5_recommendations_separate_measured_from_hypothesized():
+    text = (ROOT / "docs" / "phase4" / "phase5_recommendations.md").read_text(encoding="utf-8")
+    flat = " ".join(text.split())
+    assert "Demonstrated, versus hypothesized" in flat
+    # Gene-group expansion must not be stated as the established cause.
+    assert "Isolate why the full strategy underperforms" in flat
+    assert "no ablation has been run" in flat.lower()
+
+
+def test_the_mock_fixture_is_labelled_as_a_verification_fixture():
+    source = (ROOT / "scripts" / "phase4_mock_fixture.py").read_text(encoding="utf-8")
+    assert "not scientific evaluation results" in source
+    run = read_json("live/pilot_dry_run.json")
+    assert run["mode"] == "mock-dry-run", "a mock run must never be recorded as a live one"

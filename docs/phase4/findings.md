@@ -318,9 +318,10 @@ it was generated in December 2026, not now.
 
 ---
 
-# Phase 4C — the live pilot, and why it did not run
+# Phase 4C — deferred, not completed
 
-**Authorized, blocked, nothing sent.** Stage 1 was approved on the condition that
+**No live evaluation of prompt v2 has been performed.** Stage 1 was authorized, is blocked
+on unverified credentials, billing and project quota, and is **deferred**. Stage 1 was approved on the condition that
 zero-cost execution be verified first. It could not be, so under that condition no request
 was made. Two blockers, with evidence in `benchmarks/phase4/live/preflight.json`:
 
@@ -343,11 +344,26 @@ user-observed, mutually inconsistent and unconfirmed by Google.
 
 ## What was finished instead
 
-**The harness is built and proven.** `scripts/phase4_live_pilot.py` sends nothing without
-`--live`. The mock dry run (`live/pilot_dry_run.json`) ran all four questions end to end
-and discharges the pre-run verification the authorization asked for: for **all four**
-questions the twelve evidence keys and their order are identical to `rankings.json`. Four
-reports cost four requests against a cap of eight.
+**The harness is built and verified — after a correction.** The first dry run was reported
+here as four completed reports. It was not: every report had status `llm_error`, because
+`MockLLMProvider()` had no configured responses and the pipeline caught the error and
+returned a failed report. Retrieval runs before generation, so the ranking check genuinely
+passed, and the counter genuinely incremented, which is why the failure read as a success.
+Generation and structured-output validation were never exercised. The failed artifact is
+kept as `live/pilot_dry_run_FAILED_20261216.json`; `corrections.md` C12 records it.
+
+With a deterministic, schema-valid mock fixture the corrected dry run gives **four
+`complete` reports, 12/12 excerpts verified each**, four requests against a cap of eight,
+and all four frozen rankings verified **before** the first provider call. Mock outputs are
+engineering verification fixtures, not scientific evaluation results: they say the harness
+works and nothing at all about prompt v2.
+
+The harness now fails closed — it stops on `llm_error` or `invalid_output`, stops on an
+absent or unexpected returned model identity, persists accounting after every question,
+refuses to overwrite a previous live run, and refuses to start without the owner's recorded
+confirmation plus a check that the installed SDK really honours `attempts=1`. That
+confirmation is an attestation, not a verification: the project's billing configuration is
+not reachable from the script.
 
 Requests are counted at the provider boundary by wrapping `generate_json`, checked before
 each call, not inferred from the report count. The SDK's own retries were already pinned off

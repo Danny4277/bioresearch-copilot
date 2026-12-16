@@ -50,6 +50,23 @@ MAX_REPORTS = 4
 MAX_GENERATION_REQUESTS = 8
 PILOT_QUESTIONS = ("Q06", "Q10", "Q14", "Q01")
 
+#: A status that must abort the batch rather than continue to the next question.
+FATAL_STATUSES = ("llm_error", "invalid_output")
+
+#: The project owner writes this file by hand before a live run. It records THEIR
+#: confirmation; it is not, and must never be described as, an independent verification of
+#: the Google project's billing configuration, which this script cannot see.
+CONFIRMATION_PATH = LIVE / "owner_confirmation.json"
+CONFIRMATION_REQUIRED = (
+    "free_tier_eligible",
+    "no_paid_billing_enabled",
+    "credential_belongs_to_that_project",
+    "remaining_quota_at_least_requests",
+)
+
+
+from phase4_mock_fixture import mock_responder  # noqa: E402
+
 from src.models.embeddings import SentenceTransformerEmbedder  # noqa: E402
 from src.models.llm import GeminiProvider, MockLLMProvider  # noqa: E402
 from src.pipelines import research_pipeline  # noqa: E402
@@ -60,6 +77,58 @@ from src.retrieval.vector_store import VectorStore  # noqa: E402
 
 class RequestCap(RuntimeError):
     """Raised before a call that would exceed the authorized cap."""
+
+
+class PreflightIncomplete(RuntimeError):
+    """Raised when a live run is attempted without the owner's recorded confirmation."""
+
+
+def load_owner_confirmation(path: Path = CONFIRMATION_PATH) -> dict:
+    """The owner's own confirmation, or raise.
+
+    This is a *manual attestation*. It does not verify the project's billing configuration,
+    which lives in the owner's console and is not reachable from here. It exists so that a
+    live run cannot start without the owner having stated, on the record, that they checked.
+    """
+    if not path.exists():
+        raise PreflightIncomplete(
+            f"{path.name} is absent: a live run needs the project owner's recorded "
+            f"confirmation of {', '.join(CONFIRMATION_REQUIRED)}"
+        )
+    data = json.loads(path.read_text(encoding="utf-8"))
+    missing = [k for k in CONFIRMATION_REQUIRED if data.get(k) is not True]
+    if missing:
+        raise PreflightIncomplete(f"{path.name} does not confirm: {', '.join(missing)}")
+    quota = data.get("remaining_requests_observed")
+    if not isinstance(quota, int) or quota < MAX_GENERATION_REQUESTS:
+        raise PreflightIncomplete(
+            f"{path.name} must record remaining_requests_observed as an integer of at least "
+            f"{MAX_GENERATION_REQUESTS}; got {quota!r}"
+        )
+    return data
+
+
+def verify_no_retry_support() -> dict:
+    """Check that the installed SDK really supports the no-retry configuration.
+
+    ``_client_kwargs()`` in production passes ``HttpRetryOptions(attempts=1)``. If the
+    installed ``google-genai`` does not accept that, the no-untracked-retry guarantee does
+    not hold and a live run must not start.
+    """
+    try:
+        from google.genai.types import HttpOptions, HttpRetryOptions
+    except Exception as exc:  # the SDK is an optional extra
+        return {"supported": False, "reason": f"{type(exc).__name__}: {exc}"}
+    try:
+        options = HttpOptions(retry_options=HttpRetryOptions(attempts=1))
+        attempts = options.retry_options.attempts
+    except Exception as exc:
+        return {"supported": False, "reason": f"{type(exc).__name__}: {exc}"}
+    if attempts != 1:
+        return {"supported": False, "reason": f"attempts came back as {attempts!r}"}
+    import google.genai as genai
+
+    return {"supported": True, "sdk_version": getattr(genai, "__version__", "unknown")}
 
 
 class CountingProvider:
@@ -97,6 +166,7 @@ class CountingProvider:
             self.log.append(entry)
             raise
         entry["outcome"] = "ok"
+        entry["finish_reason"] = getattr(response, "finish_reason", None)
         entry["seconds"] = round(time.monotonic() - started, 3)
         entry["returned_model"] = getattr(response, "model_version", None)
         usage = getattr(response, "usage", None)
@@ -147,6 +217,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="make real requests; without it the mock provider runs and nothing is sent",
     )
+    p.add_argument(
+        "--allow-rerun",
+        action="store_true",
+        help="write a new timestamped live run even though one exists; the budget is not reset",
+    )
     args = p.parse_args(argv)
 
     questions = {
@@ -171,12 +246,34 @@ def main(argv: list[str] | None = None) -> int:
     if research_pipeline.PROMPT_VERSION != "research-report-v2":
         raise SystemExit(f"prompt version is {research_pipeline.PROMPT_VERSION}; stopping")
 
+    confirmation = None
+    sdk_check = None
     if args.live:
+        # Fail closed, in this order: never overwrite a previous live run, never start
+        # without the owner's recorded confirmation, never start if the installed SDK
+        # cannot actually honour the no-retry configuration.
+        existing = sorted(
+            path.name for path in LIVE.glob("pilot_run*.json") if path.name != "pilot_dry_run.json"
+        ) + sorted(path.name for path in LIVE.glob("report_Q*.json"))
+        if existing and not args.allow_rerun:
+            raise SystemExit(
+                "refusing to run: a previous live result exists ("
+                + ", ".join(existing)
+                + "). Move it aside, or pass --allow-rerun to write a new timestamped run. "
+                "The request budget is per run and is NOT reset by a rerun."
+            )
+        confirmation = load_owner_confirmation()
+        sdk_check = verify_no_retry_support()
+        if not sdk_check["supported"]:
+            raise SystemExit(
+                f"refusing to run: the installed SDK cannot honour attempts=1 "
+                f"({sdk_check['reason']}), so untracked retries cannot be ruled out"
+            )
         # max_retries=0: no untracked transient-error retry. With max_attempts=2 the cap of
         # 8 requests is exactly four reports' worth.
         inner = GeminiProvider(max_retries=0)
     else:
-        inner = MockLLMProvider()
+        inner = MockLLMProvider(responder=mock_responder)
     provider = CountingProvider(inner, MAX_GENERATION_REQUESTS)
 
     LIVE.mkdir(parents=True, exist_ok=True)
@@ -213,9 +310,50 @@ def main(argv: list[str] | None = None) -> int:
                 "max_attempts": config.max_attempts,
             },
         },
+        "owner_confirmation": {
+            "recorded": confirmation is not None,
+            "what_this_is": (
+                "The project owner's own attestation, read from owner_confirmation.json. It "
+                "does NOT independently verify the Google project's billing configuration, "
+                "which is not reachable from this script. It records that the owner states "
+                "they checked."
+            ),
+            "content": confirmation,
+        },
+        "sdk_no_retry_check": sdk_check,
         "reports": [],
         "stopped_early": None,
     }
+
+    # Every ranking is verified BEFORE the first provider call, by re-running retrieval
+    # only. A mismatch must cost zero requests, so this cannot wait until mid-batch.
+    print("verifying the frozen evidence rankings before any generation")
+    preverified = {}
+    for qid in PILOT_QUESTIONS:
+        expected = rankings["rankings"][qid]["perturbevidence_full"]
+        plan = research_pipeline.build_retrieval_plan(
+            questions[qid]["question"], predictions, MYC_K562_CONTEXT, config.genes_per_group
+        )
+        retrieval = research_pipeline.retrieve_evidence(
+            plan,
+            store,
+            embedder,
+            fetch=config.fetch,
+            max_results_per_query=config.max_results_per_query,
+            k=config.k,
+        )
+        actual = [item.key for item in retrieval.evidence]
+        preverified[qid] = actual == expected
+        print(f"  {qid}: {'match' if preverified[qid] else 'MISMATCH'}")
+    run["ranking_preverification"] = preverified
+    if not all(preverified.values()):
+        run["stopped_early"] = "frozen ranking mismatch before any generation"
+        write_run(run, provider, args.live)
+        raise SystemExit(
+            "refusing to generate: "
+            + ", ".join(q for q, ok in preverified.items() if not ok)
+            + " do not match the frozen rankings"
+        )
 
     for qid in PILOT_QUESTIONS:
         question = questions[qid]["question"]
@@ -241,51 +379,26 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  STOPPED: {type(exc).__name__}: {exc}")
             break
 
-        used = [item.key for item in report.evidence]
-        matches = used == expected
-        entry = {
-            "question_id": qid,
-            "question": question,
-            "evidence_keys": used,
-            "matches_frozen_ranking": matches,
-            "status": report.status,
-            "evidence_sufficiency": report.evidence_sufficiency,
-            "generation": {
-                "requested_model": report.generation.requested_model,
-                "returned_model_version": report.generation.returned_model_version,
-                "prompt_version": report.generation.prompt_version,
-                "attempts": report.generation.attempts,
-                "usage": report.generation.usage,
-                "latency_seconds": getattr(report.generation, "latency_seconds", None),
-            },
-            "validation": {
-                "issues": report.validation.issues,
-                "items_checked": report.validation.items_checked,
-                "items_dropped": report.validation.items_dropped,
-                "excerpts_checked": report.validation.excerpts_checked,
-                "excerpts_verified": report.validation.excerpts_verified,
-                "relationship_counts": report.validation.relationship_counts,
-            },
-            "counts": {
-                "published_evidence": len(report.published_evidence),
-                "interpretations": len(report.interpretations),
-                "hypotheses": len(report.hypotheses),
-                "limitations": len(report.limitations),
-            },
-        }
+        entry = report_entry(qid, question, report, expected)
+        matches = entry["matches_frozen_ranking"]
         run["reports"].append(entry)
+        print(f"  status: {report.status}")
         print(f"  evidence matches the frozen ranking: {matches}")
+        print(
+            f"  excerpts verified: {report.validation.excerpts_verified}"
+            f"/{report.validation.excerpts_checked}"
+        )
         print(f"  requests so far: {provider.generation_requests}/{MAX_GENERATION_REQUESTS}")
-        if not matches:
-            run["stopped_early"] = f"{qid}: evidence does not match the frozen ranking"
-            print("  STOPPED: evidence does not match the frozen ranking")
+        # Persist accounting after every question, so a crash or a stop still leaves a
+        # record of what was actually spent.
+        write_run(run, provider, args.live)
+
+        stop = stop_reason(entry, expected_model=provider.model_id)
+        if stop:
+            run["stopped_early"] = stop
+            print(f"  STOPPED: {stop}")
             break
         if args.live:
-            returned = report.generation.returned_model_version
-            if returned and returned != provider.model_id:
-                run["stopped_early"] = f"{qid}: returned model {returned!r} was not requested"
-                print(f"  STOPPED: returned model {returned!r}")
-                break
             # Sanitized full report, under the repository's publication-content policy.
             path = LIVE / f"report_{qid}.json"
             body = json.loads(report.model_dump_json())
@@ -308,6 +421,76 @@ def main(argv: list[str] | None = None) -> int:
                 encoding="utf-8",
             )
 
+    write_run(run, provider, args.live)
+    print(
+        f"\n{len(run['reports'])} report(s); "
+        f"{provider.generation_requests}/{MAX_GENERATION_REQUESTS} generation requests"
+    )
+    return 1 if run["stopped_early"] else 0
+
+
+def report_entry(qid: str, question: str, report, expected: list[str]) -> dict:
+    """The sanitized record of one report, including whatever was spent on a failure."""
+    used = [item.key for item in report.evidence]
+    return {
+        "question_id": qid,
+        "question": question,
+        "evidence_keys": used,
+        "matches_frozen_ranking": used == expected,
+        "status": report.status,
+        "evidence_sufficiency": report.evidence_sufficiency,
+        "generation": {
+            "requested_model": report.generation.requested_model,
+            "returned_model_version": report.generation.returned_model_version,
+            "prompt_version": report.generation.prompt_version,
+            "attempts": report.generation.attempts,
+            "error": report.generation.error,
+            # Usage is kept even on a failed or partial report, where the provider
+            # reported any: a failed attempt can still have cost tokens.
+            "usage": report.generation.usage,
+            "latency_seconds": getattr(report.generation, "latency_seconds", None),
+        },
+        "validation": {
+            "issues": report.validation.issues,
+            "items_checked": report.validation.items_checked,
+            "items_dropped": report.validation.items_dropped,
+            "excerpts_checked": report.validation.excerpts_checked,
+            "excerpts_verified": report.validation.excerpts_verified,
+            "relationship_counts": report.validation.relationship_counts,
+        },
+        "counts": {
+            "published_evidence": len(report.published_evidence),
+            "interpretations": len(report.interpretations),
+            "hypotheses": len(report.hypotheses),
+            "limitations": len(report.limitations),
+        },
+    }
+
+
+def stop_reason(entry: dict, *, expected_model: str) -> str | None:
+    """Why the batch must stop after this report, or ``None`` to continue.
+
+    Fail-closed: a failed generation, an unexpected or absent model identity, or evidence
+    that does not match the frozen ranking all end the batch rather than spending the rest
+    of the budget.
+    """
+    qid = entry["question_id"]
+    if not entry["matches_frozen_ranking"]:
+        return f"{qid}: evidence does not match the frozen ranking"
+    status = entry["status"]
+    if status in FATAL_STATUSES:
+        error = entry["generation"].get("error")
+        return f"{qid}: status {status}" + (f" ({error})" if error else "")
+    returned = entry["generation"]["returned_model_version"]
+    if returned is None:
+        return f"{qid}: no returned model identity; treating as unresolved"
+    if returned != expected_model:
+        return f"{qid}: returned model {returned!r} was not requested"
+    return None
+
+
+def write_run(run: dict, provider: CountingProvider, live: bool) -> Path:
+    """Persist sanitized accounting. Called after every attempt, not only at the end."""
     run["finished_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     run["requests_made"] = {
         "generation": provider.generation_requests,
@@ -324,14 +507,11 @@ def main(argv: list[str] | None = None) -> int:
                 totals[key] = totals.get(key, 0) + value
     run["token_usage_total"] = totals
 
-    name = "pilot_run.json" if args.live else "pilot_dry_run.json"
-    (LIVE / name).write_text(json.dumps(run, indent=2) + "\n", encoding="utf-8")
-    print(
-        f"\n{len(run['reports'])} report(s); "
-        f"{provider.generation_requests}/{MAX_GENERATION_REQUESTS} generation requests"
-    )
-    print(f"wrote {LIVE / name}")
-    return 1 if run["stopped_early"] else 0
+    name = run.get("output_name") or ("pilot_run.json" if live else "pilot_dry_run.json")
+    run["output_name"] = name
+    path = LIVE / name
+    path.write_text(json.dumps(run, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 if __name__ == "__main__":

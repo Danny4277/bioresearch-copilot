@@ -154,3 +154,40 @@ a maximum**. The pilot records actual usage rather than assuming the recovered f
 **C11. "Four reports" is not "four requests".** The earlier proposal capped reports. With
 `max_attempts = 2` a report can cost two requests, so the cap is now eight requests counted
 at the provider boundary, enforced before each call.
+
+## Phase 4 harness correction
+
+**C12. The first mock dry run failed, and was reported as a success.** Independent review
+found that all four reports in `pilot_dry_run.json` had status `llm_error`.
+`MockLLMProvider()` was constructed with no configured responses, so every call raised
+`LLMError`; the production pipeline catches that and returns a failed report. Two
+observations made the failure look like a success, and both were real but irrelevant:
+retrieval runs *before* generation, so the frozen-ranking check genuinely passed, and the
+request counter genuinely incremented, because a failed call does reach the provider. What
+was never exercised was generation, structured-output validation, or anything downstream of
+it. The claim of "four completed reports, end to end" was wrong, and the status field —
+which was in the artifact all along — would have shown it.
+
+The fix is a deterministic, schema-valid mock responder (`scripts/phase4_mock_fixture.py`)
+that quotes verbatim text out of the prompt's own evidence blocks, so validation checks real
+excerpts against real abstracts. The corrected dry run yields four `complete` reports with
+12/12 excerpts verified each. The failed artifact is preserved as
+`live/pilot_dry_run_FAILED_20261216.json`.
+
+**Mock outputs are engineering verification fixtures, not scientific evaluation results.**
+Every fixture statement is prefixed `FIXTURE` for that reason. The corrected dry run says
+the harness works; it says nothing whatever about prompt v2.
+
+**C13. The harness now fails closed.** It previously continued to the next question after a
+failed generation, which is how four failures became a four-report run. It now stops on
+`llm_error` or `invalid_output`, stops on a returned model identity that is absent or
+unexpected, verifies **all four** frozen rankings before the first provider call so a
+mismatch costs zero requests, persists accounting after every question, refuses to start a
+live run when one already exists, and refuses to start without the owner's recorded
+confirmation and a check that the installed SDK really honours `attempts=1`.
+
+**C14. A manual confirmation is not independent verification.** The confirmation file
+records that the project owner states they checked free-tier eligibility, billing status,
+credential/project correspondence and remaining quota. It does not verify any of it — the
+billing configuration is in the owner's console and is not reachable from the script. The
+artifact says so in the field itself, not only in prose.

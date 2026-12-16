@@ -1,7 +1,7 @@
 {
   "schema": "perturbevidence.phase4c-preflight/1",
   "verification_date": "2026-12-16",
-  "conclusion": "BLOCKED \u2014 zero-cost execution could not be established from this session. No live request was made.",
+  "conclusion": "DEFERRED \u2014 zero-cost execution could not be established, so no live request was made. Credentials, billing status and project quota remain unverified. This is not a completed live evaluation.",
   "model_availability": {
     "model": "gemini-3.8-flash",
     "available": true,
@@ -56,5 +56,11 @@
     "model_discovery": 0,
     "total_to_the_provider": 0
   },
-  "if_the_blockers_are_cleared": "scripts/phase4_live_pilot.py is written, mock-dry-run and ready. It enforces the authorized caps at the provider boundary, verifies the frozen rankings before generating, and runs serially. It makes no request unless --live is passed explicitly."
+  "if_the_blockers_are_cleared": "scripts/phase4_live_pilot.py is written and verified against a deterministic mock fixture. It makes no request unless --live is passed, and --live additionally requires live/owner_confirmation.json, an SDK check that attempts=1 is honoured, and that no previous live result exists.",
+  "stage_status": {
+    "phase4c_live_evaluation": "deferred",
+    "reason": "credentials, billing and project quota unverified",
+    "not_completed": "No live evaluation of prompt v2 has been performed.",
+    "harness": "built, corrected and verified offline against a deterministic mock fixture"
+  }
 }

@@ -3,6 +3,19 @@
 Drawn from the Phase 4 measurements and the two recorded reports. Nothing here is
 authorized; each item names what it would change and what evidence supports it.
 
+## Demonstrated, versus hypothesized
+
+Read this before the items. The deficits below are **measured**; the causes are **not**.
+
+| Measured | Hypothesized cause — not isolated |
+|---|---|
+| The full strategy ranks last of the three full-pool rankers (P@5 0.343 against 0.514 for plain question similarity, 0.457 for BM25), on both the overall and reserved splits. | That the gene-group query expansion is responsible. **Not tested.** No ablation has been run, so the cause could equally be the ranking-text diversity rule, the per-text quota, score aggregation, or an interaction. |
+| 318 of 424 pooled papers are from 2026; 6 predate 2023. Date-restricted probes return relevant older work. | That the absent sort parameter causes it. Plausible from the code, **but not demonstrated** — `max_results_per_query`, the query strings themselves, or Europe PMC's default ordering could each contribute. |
+| 8 of 14 questions have no `direct` paper among their judged candidates. | That `k = 12` is the binding constraint. **Not tested** — the unjudged remainder of the pool was never examined. |
+| None of the four v2 evidence items gives direct support for the specific prediction; two cite papers that do not establish even their general claim. | That a prompt instruction would fix it. **Untested**, and prompt changes are not authorized. |
+
+No item below is a diagnosis. Each names an experiment that would isolate a cause.
+
 **One caveat governs the whole list.** The reserved question split is spent — all 14
 questions have now been examined, so none of them can serve as a held-out test of a
 retrieval change. Any item below that touches retrieval needs **new questions, written
@@ -12,35 +25,45 @@ without new fetching.
 
 ## Retrieval
 
-**R1 — The gene-group expansion is the problem; test removing it. (Highest value.)**
-The full strategy ranks **last** of the three rankers that see the whole pool: P@5 0.343
-against 0.514 for plain EmbeddingGemma similarity on the question, and 0.457 for BM25. It
-is beaten by the embedder it is built on. The most likely cause is that
-`build_retrieval_plan` mixes gene-group queries into the plan, so papers are retrieved for
-genes rather than for the question. The experiment is to score question-only retrieval
-against the current plan on new questions. **This is the single highest-value change
-available, and it is a subtraction** — the measured result says the extra machinery costs
-precision rather than adding it.
+**R1 — Isolate why the full strategy underperforms. (Highest value.)**
+*Measured:* it ranks **last** of the three full-pool rankers — P@5 0.343 against 0.514 for
+plain EmbeddingGemma similarity on the question and 0.457 for BM25. It is beaten by the
+embedder it is built on, and the reserved split agrees. That much is solid.
 
-**R2 — Fix the recency skew.** 318 of 424 pooled papers are from 2026 and only 6 predate
-2023, yet the coverage probes show relevant older work is reachable: a 1990-restricted MYC
-/ K562 / differentiation query returns results, and a 1985–2005 window surfaces
-directly on-topic papers (a 2004 cyclin D1 / STI571 erythroid differentiation study, a 2005
-CTCF study). The pool is not reflecting the literature. The cause is that
-`europe_pmc.search` passes **no sort parameter**, so Europe PMC's default ordering decides,
-and the client stops at `max_results_per_query`. Options, in order of preference: request
-an explicit relevance sort; or stratify by date window and merge. Either changes what the
-app retrieves, so it needs the new-question protocol above.
+*Not established:* why. Gene-group query expansion is the leading suspect, because
+`build_retrieval_plan` mixes gene-group queries into the plan so that papers can be
+retrieved for genes rather than for the question — but **no ablation has been run**, and the
+diversity rule that gives each ranking text its first unclaimed paper is an equally good
+candidate. Calling expansion "the cause" would be a hypothesis wearing a result's clothes.
 
-**R3 — Revisit `k = 12`.** Eight of fourteen questions have no `direct` paper among their
-judged candidates. Where the pool holds nothing directly relevant, a larger `k` only adds
-weaker context; where it does, 12 may cut it off. Measure recall against pool depth before
-changing the default.
+*The experiment:* ablate one component at a time against the frozen pool — question-only
+retrieval, expansion without the diversity rule, diversity without expansion — on new
+questions, and report each separately. The likely outcome is that some machinery should be
+removed, which makes this cheap to act on once the cause is known.
+
+**R2 — Fix the recency skew.** *Measured:* 318 of 424 pooled papers are from 2026 and only
+6 predate 2023, while date-restricted probes show relevant older work is reachable — a
+1990-restricted MYC / K562 / differentiation query returns results, and a 1985–2005 window
+surfaces directly on-topic papers (a 2004 cyclin D1 / STI571 erythroid differentiation
+study, a 2005 CTCF study). The pool is not reflecting the literature.
+
+*Suspected, not shown:* that the missing sort parameter is responsible.
+`europe_pmc.search` passes none, so Europe PMC's default ordering decides and the client
+stops at `max_results_per_query` — plausible from the code, but the query strings and the
+per-query cap could contribute independently. Test by re-running the same queries with an
+explicit relevance sort and comparing the year distribution before changing the default.
+
+**R3 — Revisit `k = 12`.** *Measured:* eight of fourteen questions have no `direct` paper
+among their judged candidates. *Unknown:* whether the pool holds one deeper down — the 392
+unjudged papers were never examined, so this cannot yet be called a cut-off problem. Judge
+deeper into the pool for a few questions first; only then is a `k` change measurable.
 
 ## Interpretation and prompt
 
-**I1 — Make the general-versus-specific distinction explicit in the prompt.** This is the
-systematic failure, and it survived the v1-to-v2 change. Across the v2 report's four
+**I1 — Make the general-versus-specific distinction explicit in the prompt.** *Measured:*
+this failure is present in both recorded reports and survived the v1-to-v2 change.
+*Hypothesized:* that an explicit prompt instruction would reduce it. Untested, and prompt v2
+is frozen. Across the v2 report's four
 evidence groups, **none** gives direct support for the MYC/K562 prediction, and two cite
 papers that do not establish even the general mechanism they are attached to: one depletes
 CDK8 rather than MYC, the other merely asserts that ribosome biogenesis is "known to be
