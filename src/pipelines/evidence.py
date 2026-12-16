@@ -41,13 +41,39 @@ def _join(genes: list[str]) -> str:
     return ", ".join(genes)
 
 
+#: Which ranking texts ``build_retrieval_plan`` builds. Acquisition is unaffected.
+RANKING_STRATEGIES = ("question_context", "released_v0_1_4")
+
+
 def build_retrieval_plan(
     question: str,
     predictions: ModelPredictions,
     context: ExperimentContext,
     genes_per_group: int = 8,
+    ranking_strategy: str = "question_context",
 ) -> RetrievalPlan:
-    """Europe PMC queries and ranking texts for one question and prediction."""
+    """Europe PMC queries and ranking texts for one question and prediction.
+
+    ``ranking_strategy`` selects which ranking texts are built. The Europe PMC queries are
+    the same either way: this changes ranking, not acquisition.
+
+    ``"question_context"`` (default) uses the question and one biological-context text.
+    ``"released_v0_1_4"`` additionally builds the per-gene neutral and contrary-probe texts.
+
+    Phase 5A measured these against each other on 22 held-out questions over a frozen
+    424-paper corpus, and the gene-group texts cost relevance: nDCG@12 rose from 0.4287 to
+    0.5063 on the development split and from 0.4945 to 0.5608 on the reserved split when they
+    were removed, with directly relevant papers in the top 12 rising on both. See
+    ``benchmarks/phase5a/`` -- the judgments behind those numbers are AI-generated and
+    provisional, so this is a provisional improvement, not a validated one.
+
+    ``"released_v0_1_4"`` is kept so the released behaviour stays exactly reproducible.
+    """
+    if ranking_strategy not in RANKING_STRATEGIES:
+        raise ValueError(
+            f"unknown ranking_strategy {ranking_strategy!r}; "
+            f"expected one of {sorted(RANKING_STRATEGIES)}"
+        )
     target, cell = context.perturbation_target, context.cell_line
     up = [g.symbol for g in predictions.up[:genes_per_group]]
     down = [g.symbol for g in predictions.down[:genes_per_group]]
@@ -70,6 +96,8 @@ def build_retrieval_plan(
             text=f"Transcriptional effects of {target} knockdown in {cell} cells",
         )
     )
+    if ranking_strategy != "released_v0_1_4":
+        return RetrievalPlan(europe_pmc_queries=queries, ranking_texts=texts)
     for label, genes, contrary in (("up", up, "decreases"), ("down", down, "increases")):
         if not genes:
             continue
@@ -162,6 +190,7 @@ def retrieve_evidence(
     max_results_per_query: int = 25,
     k: int = 12,
     per_text: int = 8,
+    ranking_strategy: str = "question_context",
     events: EventFn | None = None,
 ) -> RetrievalResult:
     """Rank the index against every ranking text and keep a diverse top ``k``.
@@ -174,6 +203,7 @@ def retrieve_evidence(
         europe_pmc_queries=plan.europe_pmc_queries,
         ranking_texts=plan.ranking_texts,
         index_model_id=store.model_id,
+        ranking_strategy=ranking_strategy,
     )
     if fetch:
         fetch_into_index(

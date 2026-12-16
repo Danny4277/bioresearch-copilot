@@ -183,6 +183,9 @@ class RetrievedEvidence(BaseModel):
 
 
 class RetrievalRecord(BaseModel):
+    #: Which set of ranking texts produced this evidence. Optional so reports written before
+    #: Phase 5A still load.
+    ranking_strategy: str | None = None
     europe_pmc_queries: list[str]
     ranking_texts: list[RankingText]
     fetched: dict[str, int] = {}

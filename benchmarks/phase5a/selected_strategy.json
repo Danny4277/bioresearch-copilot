@@ -88,5 +88,70 @@
       "rank_moved_by": 0
     }
   },
-  "judgments_are": "AI-generated and provisional. No human has annotated."
+  "judgments_are": "AI-generated and provisional. No human has annotated.",
+  "reserved_split_status": "SPENT \u2014 read once on 2026-12-16 after this file was committed. Not reusable.",
+  "reserved_results": {
+    "rrf_hybrid": {
+      "ndcg@12": 0.7983,
+      "precision@5": 0.9,
+      "precision@12": 0.8438,
+      "direct@12": 25
+    },
+    "bm25": {
+      "ndcg@12": 0.787,
+      "precision@5": 0.875,
+      "precision@12": 0.8438,
+      "direct@12": 24
+    },
+    "question_only": {
+      "ndcg@12": 0.6083,
+      "precision@5": 0.925,
+      "precision@12": 0.5833,
+      "direct@12": 15
+    },
+    "context_no_genes": {
+      "ndcg@12": 0.5608,
+      "precision@5": 0.675,
+      "precision@12": 0.7083,
+      "direct@12": 15
+    },
+    "question_limited_diversity": {
+      "ndcg@12": 0.5608,
+      "precision@5": 0.675,
+      "precision@12": 0.7083,
+      "direct@12": 15
+    },
+    "no_context": {
+      "ndcg@12": 0.5439,
+      "precision@5": 0.675,
+      "precision@12": 0.6875,
+      "direct@12": 10
+    },
+    "expansion_no_diversity": {
+      "ndcg@12": 0.4945,
+      "precision@5": 0.525,
+      "precision@12": 0.6667,
+      "direct@12": 9
+    },
+    "released_full": {
+      "ndcg@12": 0.4945,
+      "precision@5": 0.525,
+      "precision@12": 0.6667,
+      "direct@12": 9
+    }
+  },
+  "reserved_confirms_development": "The ordering is the same on both splits and rrf_hybrid wins both (reserved 0.7983 against released_full 0.4945).",
+  "but_the_protocol_disqualifies_the_cross_family_comparison": {
+    "what_the_protocol_required": "'Use identical candidate pools and preprocessing for like-for-like ranking comparisons.'",
+    "what_was_found_after_locking": "The pools are NOT identical, and not by a little. per_text=8 means each ranking text contributes only its top 8 papers, so an embedding strategy's candidate pool is a function of how many ranking texts it uses: released_full reaches 17-20 papers, context_no_genes 11-16, and question_only exactly 8. BM25 and the hybrid rank all 424. 65% of BM25's top-12 papers (109 of 168) are unreachable by ANY embedding strategy in this experiment.",
+    "consequence_for_rrf_hybrid": "rrf_hybrid was never eligible under the protocol's own precondition. Its advantage over the embedding strategies measures candidate-pool size at least as much as ranking quality, on top of the lexical-grader confound already recorded. It is NOT implemented, and no claim is made that it is better.",
+    "consequence_for_question_only": "Its k=12 numbers are not interpretable either: capped at 8 papers, it cannot fill 12 slots, so its precision@12 of 0.5060 partly measures four empty positions rather than four wrong ones.",
+    "this_is_not_a_changed_acceptance_criterion": "The criterion is unchanged. The protocol stated the equal-pool precondition before any result was seen; discovering that two candidates fail it is a validity finding, not a preference. Nothing was re-scored and no metric was redefined."
+  },
+  "implemented_instead": {
+    "strategy": "context_no_genes \u2014 question plus the biological-context text, no gene-group expansion",
+    "why_it_is_defensible": "It is a true like-for-like comparison with released_full: same embedder, same per_text narrowing, same grader. It wins on BOTH splits (development 0.5063 against 0.4287, reserved 0.5608 against 0.4945), under BOTH graders, and it raises direct evidence at 12 rather than trading it away (development 20 against 15, reserved 15 against 9). It wins with a SMALLER candidate pool (11-16 against 17-20), so the gain cannot be a pool-size artifact -- which makes it the one comparison here that the pool asymmetry strengthens rather than undermines.",
+    "simpler_than_the_baseline": "two ranking texts instead of six, and no reliance on the diversity rule.",
+    "direct_evidence_check": "passes: direct@12 increases on both splits."
+  }
 }

@@ -65,7 +65,9 @@ ENV_DISABLE_ALL = "BIOCOPILOT_DISABLE_ALL_GENERATION"
 ENV_CACHE_SIZE = "BIOCOPILOT_CACHE_MAX_REPORTS"
 #: v2 (Step 6): only reports with complete literature retrieval are cached. Entries made
 #: under v1, which accepted reports with failed Europe PMC queries, are never served.
-CACHE_VERSION = "2"
+# Bumped for Phase 5A: the default ranking strategy changed, so entries cached under the
+# released strategy must not be reused.
+CACHE_VERSION = "3"
 ENV_CACHE_TTL_HOURS = "BIOCOPILOT_CACHE_TTL_HOURS"
 
 #: Output tokens: the pipeline's long-standing 8192, never below what a full report needs
@@ -594,6 +596,9 @@ def cache_identity(
             ("genes_per_group", c.genes_per_group),
             ("min_evidence", c.min_evidence),
             ("max_abstract_chars", c.max_abstract_chars),
+            # Phase 5A: two strategies produce different evidence for the same question, so
+            # a cached report must not be served across them.
+            ("ranking_strategy", c.ranking_strategy),
         ),
         embedding_model=embedding_model,
         index_version=index_version,

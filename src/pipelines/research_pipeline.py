@@ -93,6 +93,9 @@ class PipelineConfig:
     temperature: float | None = None
     max_output_tokens: int | None = 8192
     max_attempts: int = 2  # extra attempts only after invalid structured output
+    #: Which ranking texts to build; see ``evidence.RANKING_STRATEGIES``. Recorded in the
+    #: report's retrieval record so a report says which strategy produced its evidence.
+    ranking_strategy: str = "question_context"
     #: Which kind of key wrote the report, recorded in its generation settings: "shared"
     #: (the hosted app's shared free-tier key), "personal" (a visitor's own key) or
     #: "local_environment" (the key in a local install's environment). Never the key.
@@ -241,7 +244,13 @@ def run_research(
     created = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     notify("retrieving")
-    plan = build_retrieval_plan(question, predictions, context, config.genes_per_group)
+    plan = build_retrieval_plan(
+        question,
+        predictions,
+        context,
+        config.genes_per_group,
+        ranking_strategy=config.ranking_strategy,
+    )
     retrieval = retrieve_evidence(
         plan,
         store,
@@ -250,6 +259,7 @@ def run_research(
         search_fn=search_fn,
         max_results_per_query=config.max_results_per_query,
         k=config.k,
+        ranking_strategy=config.ranking_strategy,
         events=events,
     )
     evidence = retrieval.evidence
