@@ -2,6 +2,7 @@
 
     python scripts/phase3_decoder_analysis.py prefixes --run long8192
     python scripts/phase3_decoder_analysis.py factorial
+    python scripts/phase3_decoder_analysis.py compare
 
 ``prefixes`` takes one generated run (``benchmarks/phase3/<name>/``), cuts it at
 several token budgets, and for each prefix runs the official pinned k562 decoder with
@@ -37,11 +38,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from phase3_lib import (  # noqa: E402
     CELLGEMMA_MODEL_ID,
     CELLGEMMA_REVISION,
+    DUPLICATE_POLICIES,
     PHASE3,
+    agreement,
     build_prompt_assets,
+    compare_signed_lists,
+    decode_occurrences,
     decode_rows,
     load_k562_decoder,
-    notebook_features,
+    notebook_vector_values,
+    occurrence_rows,
     parse_signed_genes,
     prefix_text,
     r4,
@@ -70,57 +76,126 @@ def describe(values: np.ndarray) -> dict:
     }
 
 
-def agreement_by_position(order: list[str], values: np.ndarray, buckets: int = 4) -> dict:
-    """Sign agreement in equal slices of each direction list, top first."""
+DEPTHS = (25, 50, 128, 256, 512)
+OCCURRENCE_COLUMNS = (
+    "budget_tokens", "position", "token", "gene", "direction", "direction_rank",
+    "occurrence", "first_occurrence", "n_up", "n_down", "baseline", "control",
+    "residual", "predicted_expression", "change_vs_control", "decoder_free_change",
+    "agrees_residual", "agrees_change_vs_control", "agrees_decoder_free",
+)  # fmt: skip
+
+
+def agreement_by_position(rows: list[dict], buckets: int = 4) -> dict:
+    """Residual sign agreement in equal slices of each direction list, top first.
+
+    Slices follow the decoder's within-direction rank, so repeats are counted where the
+    notebook puts them.
+    """
     out: dict = {}
-    for sign, key in (("+", "up"), ("-", "down")):
-        idx = [i for i, t in enumerate(order) if t.startswith(sign)]
-        if not idx:
+    for key in ("up", "down"):
+        sub = sorted((r for r in rows if r["direction"] == key), key=lambda r: r["direction_rank"])
+        if not sub:
             out[key] = []
             continue
-        groups = np.array_split(np.array(idx), min(buckets, len(idx)))
+        groups = np.array_split(np.arange(len(sub)), min(buckets, len(sub)))
         out[key] = [
             {
                 "slice": f"{n + 1}/{len(groups)}",
-                "genes": int(len(g)),
-                "agree": int(sum(same_sign(order[i], values[i]) for i in g)),
+                "entries": int(len(g)),
+                "agree": int(sum(sub[i]["agrees_residual"] for i in g)),
             }
             for n, g in enumerate(groups)
         ]
     return out
 
 
-def analyse_prefix(decoder, assets, up: list[str], down: list[str]) -> dict:
-    """Decode one gene list exactly as the notebook does and measure what came out."""
-    order, rows = notebook_features(up, down)
-    index = assets.gene_index
-    positions = [index[t[1:]] for t in order]
-    baselines = [float(assets.baseline[i]) for i in positions]
-    residuals = decode_rows(decoder, rows, baselines)
+def policy_summaries(rows: list[dict], n_genes: int) -> dict:
+    """Agreement under each documented duplicate policy (see DUPLICATE_POLICIES)."""
+    first = [r for r in rows if r["first_occurrence"]]
+    vector = notebook_vector_values(rows, n_genes)
+    last_row = {}
+    for r in sorted(rows, key=lambda r: (r["direction"] != "up", r["direction_rank"])):
+        last_row[r["gene"]] = r
+    nb = []
+    for gene, value in vector.items():
+        r = last_row[gene]
+        change = r["baseline"] + value - r["control"]
+        nb.append(
+            {
+                "agrees_residual": same_sign(r["token"], value),
+                "agrees_change_vs_control": same_sign(r["token"], change),
+                "agrees_decoder_free": r["agrees_decoder_free"],
+            }
+        )
+    out = {}
+    for name, sub in (("occurrence", rows), ("first_occurrence", first), ("notebook_vector", nb)):
+        out[name] = {
+            "definition": DUPLICATE_POLICIES[name],
+            "token_vs_residual": agreement(sub, "agrees_residual"),
+            "token_vs_change_vs_control": agreement(sub, "agrees_change_vs_control"),
+            "token_vs_decoder_free_change": agreement(sub, "agrees_decoder_free"),
+        }
+    return out
 
-    predicted = np.asarray(baselines) + residuals
-    control = np.asarray([float(assets.control[i]) for i in positions])
-    change_vs_control = predicted - control
 
-    agree_residual = sum(same_sign(t, v) for t, v in zip(order, residuals, strict=True))
-    agree_control = sum(same_sign(t, v) for t, v in zip(order, change_vs_control, strict=True))
+def summarise_prefix(rows: list[dict], n_genes: int) -> dict:
+    residual = np.array([r["residual"] for r in rows])
+    change = np.array([r["change_vs_control"] for r in rows])
+    predicted = np.array([r["predicted_expression"] for r in rows])
+    first = [r for r in rows if r["first_occurrence"]]
+    repeated_genes = {r["gene"] for r in rows if r["occurrence"] > 1}
     return {
-        "n_up": len(up),
-        "n_down": len(down),
-        "genes": len(order),
-        "sign_agreement_token_vs_residual": int(agree_residual),
-        "sign_agreement_token_vs_change_vs_control": int(agree_control),
-        "agreement_by_rank_position": agreement_by_position(order, residuals),
-        "residuals": describe(residuals),
-        "change_vs_control": describe(change_vs_control),
-        "predicted_expression_below_zero": int((predicted < 0).sum()),
-        "non_finite_predicted_expression": int((~np.isfinite(predicted)).sum()),
-        "first_genes_residuals": {
-            t: r4(v) for t, v in list(zip(order, residuals, strict=True))[:5]
+        "entries": len(rows),
+        "n_up": sum(r["direction"] == "up" for r in rows),
+        "n_down": sum(r["direction"] == "down" for r in rows),
+        "distinct_genes": len(first),
+        "repeated_occurrences": len(rows) - len(first),
+        "by_duplicate_policy": policy_summaries(rows, n_genes),
+        "cumulative_by_generation_depth": {
+            str(d): {
+                "occurrence": agreement(rows[:d]),
+                "first_occurrence": agreement([r for r in rows[:d] if r["first_occurrence"]]),
+            }
+            for d in DEPTHS
+            if d <= len(rows)
         },
-        "_order": order,
-        "_residuals": residuals,
+        "agreement_by_rank_position": agreement_by_position(rows),
+        "residuals": describe(residual),
+        "change_vs_control": describe(change),
+        "predicted_expression_below_zero": [
+            {"token": r["token"], "position": r["position"], "value": r["predicted_expression"]}
+            for r in rows
+            if r["predicted_expression"] < 0
+        ],
+        "non_finite_predicted_expression": int((~np.isfinite(predicted)).sum()),
+        "repeated_gene_occurrences": [
+            {
+                k: (r4(r[k]) if isinstance(r[k], float) else r[k])
+                for k in (
+                    "token",
+                    "position",
+                    "direction_rank",
+                    "occurrence",
+                    "baseline",
+                    "residual",
+                    "change_vs_control",
+                    "agrees_residual",
+                )  # fmt: skip
+            }
+            for r in rows
+            if r["gene"] in repeated_genes
+        ],
     }
+
+
+def write_occurrences_csv(path: Path, records: list[dict]) -> None:
+    import csv
+
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=OCCURRENCE_COLUMNS, lineterminator="\n")
+        writer.writeheader()
+        for rec in records:
+            writer.writerow({k: (repr(v) if isinstance(v, float) else v) for k, v in rec.items()})
 
 
 def cmd_prefixes(args) -> int:
@@ -132,89 +207,103 @@ def cmd_prefixes(args) -> int:
     tokenizer = AutoTokenizer.from_pretrained(CELLGEMMA_MODEL_ID, revision=CELLGEMMA_REVISION)
     assets = build_prompt_assets()
     decoder = load_k562_decoder(args.allow_download)
+    n_genes = len(assets.genes)
+
+    def decode_fn(features, baselines):
+        return decode_rows(decoder, features, baselines)
 
     budgets = [b for b in PREFIX_BUDGETS if b < len(ids)] + [len(ids)]
-    prefixes, first_gene_tracks = [], {}
+    prefixes, records, tracks = [], [], {}
     for budget in budgets:
-        text = prefix_text(ids, budget, tokenizer)
-        parsed = parse_signed_genes(text, assets.gene_index)
+        parsed = parse_signed_genes(prefix_text(ids, budget, tokenizer), assets.gene_index)
+        entry = {
+            "budget_tokens": budget,
+            "is_full_sequence": budget == len(ids),
+            "parsed": parsed.summary(),
+        }
         if not parsed.order:
-            prefixes.append({"budget_tokens": budget, "parsed": parsed.summary(), "empty": True})
+            prefixes.append(dict(entry, empty=True))
             continue
-        result = analyse_prefix(decoder, assets, parsed.up, parsed.down)
-        order, residuals = result.pop("_order"), result.pop("_residuals")
-        for token, value in list(zip(order, residuals, strict=True)):
-            first_gene_tracks.setdefault(token, {})[str(budget)] = r4(value)
-        prefixes.append(
-            {
-                "budget_tokens": budget,
-                "is_full_sequence": budget == len(ids),
-                "parsed": parsed.summary(),
-                "decoded": result,
-            }
+        rows = decode_occurrences(
+            occurrence_rows(parsed.order),
+            decode_fn,
+            assets.gene_index,
+            assets.baseline,
+            assets.control,
         )
+        records += [dict(r, budget_tokens=budget) for r in rows]
+        for r in rows:
+            tracks.setdefault(f"{r['token']}#{r['occurrence']}", {})[str(budget)] = {
+                "position": r["position"],
+                "direction_rank": r["direction_rank"],
+                "residual": r4(r["residual"]),
+                "agrees_residual": r["agrees_residual"],
+            }
+        prefixes.append(dict(entry, decoded=summarise_prefix(rows, n_genes)))
 
     reference = (
         Path(__file__).resolve().parents[1] / "benchmarks" / "gpu_reference" / "greedy"
     ) / "generated_text.txt"
     reference_tokens = reference.read_text(encoding="utf-8").split()
     full = parse_signed_genes(prefix_text(ids, len(ids), tokenizer), assets.gene_index)
-    first25 = full.order[:25]
-    overlap = {t[1:] for t in first25} & {t[1:] for t in reference_tokens}
-    tracked = [t for t in reference_tokens if t in first_gene_tracks][:25]
+    full_rows = [r for r in records if r["budget_tokens"] == len(ids)]
+    ref_in_full = [
+        next(r for r in full_rows if r["token"] == t and r["first_occurrence"])
+        for t in reference_tokens
+        if any(r["token"] == t for r in full_rows)
+    ]
 
+    repeated = sorted({k.split("#")[0] for k in tracks if not k.endswith("#1")})
     out = {
-        "schema": "perturbevidence.phase3-decoder-analysis/1",
+        "schema": "perturbevidence.phase3-decoder-analysis/2",
         "run": record["name"],
         "model_revision": CELLGEMMA_REVISION,
         "generated_tokens": len(ids),
         "termination": record.get("generation", {}).get("termination"),
+        "duplicate_policies": DUPLICATE_POLICIES,
+        "occurrences_file": "decoder_occurrences.csv",
         "prefix_budgets": budgets,
         "prefixes": prefixes,
-        "vs_committed_reference": {
-            "reference": "benchmarks/gpu_reference/greedy",
-            "reference_signed_genes": len(reference_tokens),
-            "token_prefix_identical": first25[: len(reference_tokens)] == reference_tokens,
-            "first_25_exact_signed_matches": sum(
-                a == b for a, b in zip(first25, reference_tokens, strict=False)
-            ),
-            "gene_overlap_first_25": len(overlap),
-            "rank_agreement_spearman": None,
-        },
-        "first_genes_residual_drift": {
+        "vs_committed_reference": dict(
+            compare_signed_lists(full.order[:25], reference_tokens),
+            first_list="this run, first 25 entries",
+            second_list="benchmarks/gpu_reference/greedy",
+            reference_tokens_in_full_decode=agreement(ref_in_full),
+        ),
+        "tracking_by_occurrence": {
             "note": (
-                "Decoded residual of each reference gene at each prefix budget: the "
-                "decoder's features include both list lengths, so a gene's residual "
-                "changes as more genes are generated."
+                "Keyed by signed token and occurrence number (#1 first, #2 the repeat), "
+                "so a repeated gene never overwrites its earlier entry. Each value is the "
+                "decoded residual of that occurrence at that prefix budget; both list "
+                "lengths are decoder features, so residuals move as the list grows."
             ),
-            "by_token": {t: first_gene_tracks[t] for t in tracked},
+            "reference_genes_first_occurrence": {
+                f"{t}#1": tracks[f"{t}#1"] for t in reference_tokens if f"{t}#1" in tracks
+            },
+            "repeated_genes": {
+                f"{token}#{n}": tracks[f"{token}#{n}"]
+                for token in repeated
+                for n in (1, 2, 3)
+                if f"{token}#{n}" in tracks
+            },
         },
     }
-    if len(first25) >= 2 and overlap:
-        ranks_new = {t[1:]: i for i, t in enumerate(first25)}
-        ranks_ref = {t[1:]: i for i, t in enumerate(reference_tokens)}
-        shared = sorted(overlap)
-        a = np.array([ranks_new[g] for g in shared], dtype=float)
-        b = np.array([ranks_ref[g] for g in shared], dtype=float)
-        if len(shared) >= 3 and a.std() and b.std():
-            ra = np.argsort(np.argsort(a)).astype(float)
-            rb = np.argsort(np.argsort(b)).astype(float)
-            out["vs_committed_reference"]["rank_agreement_spearman"] = r4(np.corrcoef(ra, rb)[0, 1])
-            out["vs_committed_reference"]["shared_genes_ranked"] = len(shared)
 
+    write_occurrences_csv(run_dir / "decoder_occurrences.csv", records)
     path = run_dir / "decoder_analysis.json"
     path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     for p in prefixes:
         if p.get("empty"):
             continue
         d = p["decoded"]
+        occ = d["by_duplicate_policy"]["occurrence"]
         print(
-            f"budget {p['budget_tokens']:>5}: {d['genes']:>4} genes "
-            f"({d['n_up']}+/{d['n_down']}-) residual-agree "
-            f"{d['sign_agreement_token_vs_residual']}/{d['genes']}, "
-            f"vs-control {d['sign_agreement_token_vs_change_vs_control']}/{d['genes']}"
+            f"budget {p['budget_tokens']:>5}: {d['entries']:>4} entries, "
+            f"{d['distinct_genes']} distinct ({d['n_up']}+/{d['n_down']}-) residual-agree "
+            f"{occ['token_vs_residual']['agree']}/{d['entries']}, vs-control "
+            f"{occ['token_vs_change_vs_control']['agree']}/{d['entries']}"
         )
-    print(f"wrote {path}")
+    print(f"wrote {path} and {run_dir / 'decoder_occurrences.csv'} ({len(records)} rows)")
     return 0
 
 
@@ -317,6 +406,59 @@ def cmd_factorial(args) -> int:
     return 0
 
 
+def cmd_compare(args) -> int:
+    """Reproduction measures between the committed reference and the Phase 3 runs."""
+    assets = build_prompt_assets()
+    repo = Path(__file__).resolve().parents[1]
+
+    def entries(path: Path) -> list[str]:
+        return parse_signed_genes(path.read_text(encoding="utf-8"), assets.gene_index).order
+
+    def ids(run: str) -> list[int]:
+        path = PHASE3 / run / "token_ids.json"
+        return json.loads(path.read_text(encoding="utf-8"))["token_ids"]
+
+    ref = entries(repo / "benchmarks" / "gpu_reference" / "greedy" / "generated_text.txt")
+    b50 = entries(PHASE3 / "baseline50_mps" / "generated_text.txt")
+    long_ = entries(PHASE3 / "long8192_mps" / "generated_text.txt")
+    rep = entries(PHASE3 / "long_repeat_mps" / "generated_text.txt")
+    out = {
+        "schema": "perturbevidence.phase3-reproduction/1",
+        "note": (
+            "Each measure is reported separately: an exact common prefix, positional "
+            "signed agreement, gene-set overlap and rank correlation answer different "
+            "questions. The reference generation configuration and software stack were "
+            "not fully recorded, so cross-configuration differences are not attributed "
+            "to a single cause."
+        ),
+        "cross_configuration": {
+            "reference_T4_vs_baseline50_mps": compare_signed_lists(ref, b50),
+            "reference_T4_vs_long8192_mps_first_25": compare_signed_lists(ref, long_[:25]),
+        },
+        "same_configuration": {
+            "baseline50_mps_vs_long8192_mps_first_25": dict(
+                compare_signed_lists(b50, long_[:25]),
+                token_ids_identical=ids("baseline50_mps") == ids("long8192_mps")[:50],
+            ),
+            "long8192_mps_vs_long_repeat_mps": dict(
+                compare_signed_lists(long_, rep),
+                token_ids_identical=ids("long8192_mps") == ids("long_repeat_mps"),
+            ),
+        },
+    }
+    path = PHASE3 / "reproduction_comparison.json"
+    path.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+    for group in ("cross_configuration", "same_configuration"):
+        for name, c in out[group].items():
+            print(
+                f"{name}: identical={c['identical']} common-prefix={c['common_prefix_entries']} "
+                f"positional={c['positional_signed_agreement']} overlap={c['gene_set_overlap']} "
+                f"spearman={c['rank_spearman_shared_genes']}"
+            )
+    print(f"wrote {path}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--allow-download", action="store_true", help="allow fetching pinned decoder")
@@ -326,6 +468,8 @@ def main(argv: list[str] | None = None) -> int:
     pre.set_defaults(func=cmd_prefixes)
     fac = sub.add_parser("factorial", help="synthetic factorial probe of the decoder")
     fac.set_defaults(func=cmd_factorial)
+    cmp_ = sub.add_parser("compare", help="reproduction measures across the Phase 3 runs")
+    cmp_.set_defaults(func=cmd_compare)
     args = p.parse_args(argv)
     return args.func(args)
 

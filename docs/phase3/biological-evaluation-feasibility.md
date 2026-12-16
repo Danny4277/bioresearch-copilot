@@ -39,7 +39,7 @@ not committed to the repository, and no evaluation was run on it.
 | MYC knockdown present | **Yes**: row `5374_MYC_P1P2_ENSG00000136997` |
 | Cells behind that row | 74 after filtering (75 unfiltered) |
 | On-target effect recorded | `fold_expr` 0.779 — MYC expression at about 78% of control, i.e. a **partial knockdown** |
-| Controls | 97 `non-targeting` rows, with a `core_control` flag |
+| Controls | 109 `non-targeting` pseudobulk rows, 97 of them flagged `core_control`. Each row is one non-targeting perturbation label averaged over its cells, not one cell; the file records no cell counts for these rows |
 | Gene identifiers | Ensembl IDs as the index, HGNC-style symbols in `var/gene_name` |
 | Value scale | float32, roughly centred (sampled row: mean −0.017, SD 0.227) — a **normalized**, not raw, pseudobulk matrix |
 
@@ -53,6 +53,7 @@ not committed to the repository, and no evaluation was run on it.
 | Measured symbols not matched | 995 (e.g. `AARS` vs `AARS1`) — symbol-version drift; Ensembl IDs are present and would recover many |
 | CellGemma genes not measured | 10,672 — the essential-set file covers 8,561 symbols; the genome-wide file covers more |
 | The 25 genes in our reference prediction | **25 of 25 are measured** |
+| The 507 distinct genes of the full Phase 3 prediction | **437 of 507** measured by exact symbol in the essential-set file |
 
 ## Why this is not independent validation
 
@@ -63,11 +64,12 @@ Perturbation Screens*:
 > profiling essential and non-essential gene knockdowns across four cell lines (HepG2,
 > Jurkat, K562, and RPE1).
 
-So this dataset is in CellGemma's training data, and the `k562` decoder is the decoder for
-that dataset. Consequences:
+So this dataset belongs to a known CellGemma training-data family, and the `k562` decoder
+is the decoder for that dataset. Consequences:
 
-- A comparison measures **consistency with training data**, which is informative about
-  whether our inference pipeline is working, and uninformative about generalization.
+- A comparison is a **training-family consistency check**, which is informative about
+  whether our inference pipeline is working, and uninformative about generalization. It
+  must be described that way unless independence is established.
 - The model card reports held-out splits (*Nadig/Replogle K562, Unseen Perturbation*:
   Pearson Δ 0.45 ± 0.02, against a mean-shift baseline of 0.34 ± 0.01). **It does not say
   which perturbations were held out**, so we cannot tell whether MYC was seen in training
@@ -95,8 +97,10 @@ that dataset. Consequences:
    [decoder-direction-caveat.md](../decoder-direction-caveat.md)). A correlation of
    magnitudes would be measuring an untrusted quantity; direction and ranking metrics are
    the meaningful ones until that is resolved.
-6. **Our prediction is 25 genes.** Rank-based metrics over the whole transcriptome need a
-   full-length prediction, which is what the rest of Phase 3 is about.
+6. **Prediction length.** The released reference is 25 entries. Phase 3 has since
+   produced one naturally terminated prediction for the same cell: 512 entries naming 507
+   distinct genes, of which 437 are measured here. That is enough for direction and
+   ranking metrics on one cell; it is still one cell and one generation configuration.
 
 ## Proposed protocol, if a comparison is approved
 
@@ -106,8 +110,10 @@ training/evaluation relationship is established.
 1. **Prepare the reference.** Take the MYC row and the `core_control` non-targeting rows
    from the pseudobulk file. Map genes by Ensembl ID, falling back to symbol, and report
    how many genes mapped.
-2. **Prepare the prediction.** Use the full-length greedy prediction for control cell 0,
-   with the signed token list as the primary output and decoded values kept separate.
+2. **Prepare the prediction.** Use the full-length greedy prediction for control cell 0
+   (`benchmarks/phase3/long8192_mps/`), reduced to a unique signed gene set under the
+   first-occurrence policy, with the signed token list as the primary output and decoded
+   values kept separate.
 3. **Metrics**, each reported with the number of genes behind it:
    - Pearson and Spearman correlation on the shared genes;
    - directional agreement (sign of predicted change versus measured change);
@@ -128,8 +134,9 @@ training/evaluation relationship is established.
 ## What was established, and what was not
 
 **Established by measurement:** the dataset exists, is CC BY 4.0, is free, holds a MYC
-CRISPRi row with 74 cells and 97 non-targeting controls, uses Ensembl IDs plus symbols,
-and measures all 25 genes of our reference prediction.
+CRISPRi row with 74 cells and 109 non-targeting pseudobulk rows (97 flagged
+`core_control`), uses Ensembl IDs plus symbols, and measures all 25 genes of our reference
+prediction and 437 of the 507 distinct genes of the full Phase 3 prediction.
 
 **Not established:** whether MYC was held out when the released checkpoint was trained;
 the exact normalization of the published values; whether any independent (non-training)

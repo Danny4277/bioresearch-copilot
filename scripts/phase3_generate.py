@@ -61,7 +61,7 @@ def memory_report(device: str) -> dict:
     """What we can actually measure about memory on this machine."""
     import torch
 
-    out: dict = {"device": device}
+    out: dict = {"device": device, "units": "GiB (1024**3 bytes), despite the _gb suffix"}
     try:
         import resource
 
@@ -82,6 +82,8 @@ def memory_report(device: str) -> dict:
             gpu_peak_reserved_gb=round(torch.cuda.max_memory_reserved() / 1024**3, 2),
         )
     elif device == "mps":
+        # MPS exposes current allocation only: these are snapshots, not peaks.
+        out["peak_recorded"] = False
         out["mps_current_allocated_gb"] = round(torch.mps.current_allocated_memory() / 1024**3, 2)
         try:
             out["mps_driver_allocated_gb"] = round(torch.mps.driver_allocated_memory() / 1024**3, 2)

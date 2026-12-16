@@ -1,5 +1,5 @@
 {
-  "schema": "perturbevidence.phase3-decoder-analysis/1",
+  "schema": "perturbevidence.phase3-decoder-analysis/2",
   "run": "long8192_mps",
   "model_revision": "6212145e0131d3744171739ea5232afc6aaa7c76",
   "generated_tokens": 1026,
@@ -12,6 +12,12 @@
     "max_new_tokens": 8192,
     "hit_budget": false
   },
+  "duplicate_policies": {
+    "occurrence": "every generated entry, repeats included: the notebook's decoder input",
+    "first_occurrence": "each gene once, at its first generated entry; used to track a gene across prefixes",
+    "notebook_vector": "each gene once, holding the value the notebook's per-gene vector ends up with after numpy fancy assignment of repeated indices"
+  },
+  "occurrences_file": "decoder_occurrences.csv",
   "prefix_budgets": [
     50,
     256,
@@ -34,53 +40,112 @@
         "empty_symbols": 0
       },
       "decoded": {
+        "entries": 25,
         "n_up": 13,
         "n_down": 12,
-        "genes": 25,
-        "sign_agreement_token_vs_residual": 0,
-        "sign_agreement_token_vs_change_vs_control": 11,
+        "distinct_genes": 25,
+        "repeated_occurrences": 0,
+        "by_duplicate_policy": {
+          "occurrence": {
+            "definition": "every generated entry, repeats included: the notebook's decoder input",
+            "token_vs_residual": {
+              "agree": 0,
+              "of": 25
+            },
+            "token_vs_change_vs_control": {
+              "agree": 11,
+              "of": 25
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 23,
+              "of": 25
+            }
+          },
+          "first_occurrence": {
+            "definition": "each gene once, at its first generated entry; used to track a gene across prefixes",
+            "token_vs_residual": {
+              "agree": 0,
+              "of": 25
+            },
+            "token_vs_change_vs_control": {
+              "agree": 11,
+              "of": 25
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 23,
+              "of": 25
+            }
+          },
+          "notebook_vector": {
+            "definition": "each gene once, holding the value the notebook's per-gene vector ends up with after numpy fancy assignment of repeated indices",
+            "token_vs_residual": {
+              "agree": 0,
+              "of": 25
+            },
+            "token_vs_change_vs_control": {
+              "agree": 11,
+              "of": 25
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 23,
+              "of": 25
+            }
+          }
+        },
+        "cumulative_by_generation_depth": {
+          "25": {
+            "occurrence": {
+              "agree": 0,
+              "of": 25
+            },
+            "first_occurrence": {
+              "agree": 0,
+              "of": 25
+            }
+          }
+        },
         "agreement_by_rank_position": {
           "up": [
             {
               "slice": "1/4",
-              "genes": 4,
+              "entries": 4,
               "agree": 0
             },
             {
               "slice": "2/4",
-              "genes": 3,
+              "entries": 3,
               "agree": 0
             },
             {
               "slice": "3/4",
-              "genes": 3,
+              "entries": 3,
               "agree": 0
             },
             {
               "slice": "4/4",
-              "genes": 3,
+              "entries": 3,
               "agree": 0
             }
           ],
           "down": [
             {
               "slice": "1/4",
-              "genes": 3,
+              "entries": 3,
               "agree": 0
             },
             {
               "slice": "2/4",
-              "genes": 3,
+              "entries": 3,
               "agree": 0
             },
             {
               "slice": "3/4",
-              "genes": 3,
+              "entries": 3,
               "agree": 0
             },
             {
               "slice": "4/4",
-              "genes": 3,
+              "entries": 3,
               "agree": 0
             }
           ]
@@ -103,15 +168,9 @@
           "zero": 0,
           "non_finite": 0
         },
-        "predicted_expression_below_zero": 0,
+        "predicted_expression_below_zero": [],
         "non_finite_predicted_expression": 0,
-        "first_genes_residuals": {
-          "+GYPB": -0.1115,
-          "+BLVRB": -0.099,
-          "+HBZ": -0.1393,
-          "+ALAS2": -0.0792,
-          "+SLC25A37": -0.1117
-        }
+        "repeated_gene_occurrences": []
       }
     },
     {
@@ -132,53 +191,132 @@
         "empty_symbols": 0
       },
       "decoded": {
+        "entries": 128,
         "n_up": 64,
         "n_down": 64,
-        "genes": 128,
-        "sign_agreement_token_vs_residual": 36,
-        "sign_agreement_token_vs_change_vs_control": 92,
+        "distinct_genes": 126,
+        "repeated_occurrences": 2,
+        "by_duplicate_policy": {
+          "occurrence": {
+            "definition": "every generated entry, repeats included: the notebook's decoder input",
+            "token_vs_residual": {
+              "agree": 36,
+              "of": 128
+            },
+            "token_vs_change_vs_control": {
+              "agree": 92,
+              "of": 128
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 121,
+              "of": 128
+            }
+          },
+          "first_occurrence": {
+            "definition": "each gene once, at its first generated entry; used to track a gene across prefixes",
+            "token_vs_residual": {
+              "agree": 36,
+              "of": 126
+            },
+            "token_vs_change_vs_control": {
+              "agree": 90,
+              "of": 126
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 119,
+              "of": 126
+            }
+          },
+          "notebook_vector": {
+            "definition": "each gene once, holding the value the notebook's per-gene vector ends up with after numpy fancy assignment of repeated indices",
+            "token_vs_residual": {
+              "agree": 35,
+              "of": 126
+            },
+            "token_vs_change_vs_control": {
+              "agree": 90,
+              "of": 126
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 119,
+              "of": 126
+            }
+          }
+        },
+        "cumulative_by_generation_depth": {
+          "25": {
+            "occurrence": {
+              "agree": 25,
+              "of": 25
+            },
+            "first_occurrence": {
+              "agree": 25,
+              "of": 25
+            }
+          },
+          "50": {
+            "occurrence": {
+              "agree": 36,
+              "of": 50
+            },
+            "first_occurrence": {
+              "agree": 36,
+              "of": 50
+            }
+          },
+          "128": {
+            "occurrence": {
+              "agree": 36,
+              "of": 128
+            },
+            "first_occurrence": {
+              "agree": 36,
+              "of": 126
+            }
+          }
+        },
         "agreement_by_rank_position": {
           "up": [
             {
               "slice": "1/4",
-              "genes": 16,
+              "entries": 16,
               "agree": 13
             },
             {
               "slice": "2/4",
-              "genes": 16,
+              "entries": 16,
               "agree": 0
             },
             {
               "slice": "3/4",
-              "genes": 16,
+              "entries": 16,
               "agree": 0
             },
             {
               "slice": "4/4",
-              "genes": 16,
+              "entries": 16,
               "agree": 0
             }
           ],
           "down": [
             {
               "slice": "1/4",
-              "genes": 16,
+              "entries": 16,
               "agree": 16
             },
             {
               "slice": "2/4",
-              "genes": 16,
+              "entries": 16,
               "agree": 7
             },
             {
               "slice": "3/4",
-              "genes": 16,
+              "entries": 16,
               "agree": 0
             },
             {
               "slice": "4/4",
-              "genes": 16,
+              "entries": 16,
               "agree": 0
             }
           ]
@@ -201,15 +339,50 @@
           "zero": 2,
           "non_finite": 0
         },
-        "predicted_expression_below_zero": 0,
+        "predicted_expression_below_zero": [],
         "non_finite_predicted_expression": 0,
-        "first_genes_residuals": {
-          "+GYPB": 0.0311,
-          "+BLVRB": 0.04,
-          "+HBZ": 0.0056,
-          "+ALAS2": 0.0431,
-          "+SLC25A37": 0.0286
-        }
+        "repeated_gene_occurrences": [
+          {
+            "token": "+GYPB",
+            "position": 1,
+            "direction_rank": 0,
+            "occurrence": 1,
+            "baseline": 1.1162,
+            "residual": 0.0311,
+            "change_vs_control": 0.165,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOLC1",
+            "position": 50,
+            "direction_rank": 24,
+            "occurrence": 1,
+            "baseline": 1.6317,
+            "residual": 0.0002,
+            "change_vs_control": -0.1619,
+            "agrees_residual": false
+          },
+          {
+            "token": "+GYPB",
+            "position": 67,
+            "direction_rank": 33,
+            "occurrence": 2,
+            "baseline": 1.1162,
+            "residual": -0.0578,
+            "change_vs_control": 0.0761,
+            "agrees_residual": false
+          },
+          {
+            "token": "-NOLC1",
+            "position": 70,
+            "direction_rank": 34,
+            "occurrence": 2,
+            "baseline": 1.6317,
+            "residual": 0.0143,
+            "change_vs_control": -0.1477,
+            "agrees_residual": false
+          }
+        ]
       }
     },
     {
@@ -233,53 +406,152 @@
         "empty_symbols": 0
       },
       "decoded": {
+        "entries": 512,
         "n_up": 256,
         "n_down": 256,
-        "genes": 512,
-        "sign_agreement_token_vs_residual": 273,
-        "sign_agreement_token_vs_change_vs_control": 402,
+        "distinct_genes": 507,
+        "repeated_occurrences": 5,
+        "by_duplicate_policy": {
+          "occurrence": {
+            "definition": "every generated entry, repeats included: the notebook's decoder input",
+            "token_vs_residual": {
+              "agree": 273,
+              "of": 512
+            },
+            "token_vs_change_vs_control": {
+              "agree": 402,
+              "of": 512
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 481,
+              "of": 512
+            }
+          },
+          "first_occurrence": {
+            "definition": "each gene once, at its first generated entry; used to track a gene across prefixes",
+            "token_vs_residual": {
+              "agree": 269,
+              "of": 507
+            },
+            "token_vs_change_vs_control": {
+              "agree": 397,
+              "of": 507
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 476,
+              "of": 507
+            }
+          },
+          "notebook_vector": {
+            "definition": "each gene once, holding the value the notebook's per-gene vector ends up with after numpy fancy assignment of repeated indices",
+            "token_vs_residual": {
+              "agree": 268,
+              "of": 507
+            },
+            "token_vs_change_vs_control": {
+              "agree": 397,
+              "of": 507
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 476,
+              "of": 507
+            }
+          }
+        },
+        "cumulative_by_generation_depth": {
+          "25": {
+            "occurrence": {
+              "agree": 25,
+              "of": 25
+            },
+            "first_occurrence": {
+              "agree": 25,
+              "of": 25
+            }
+          },
+          "50": {
+            "occurrence": {
+              "agree": 50,
+              "of": 50
+            },
+            "first_occurrence": {
+              "agree": 50,
+              "of": 50
+            }
+          },
+          "128": {
+            "occurrence": {
+              "agree": 123,
+              "of": 128
+            },
+            "first_occurrence": {
+              "agree": 121,
+              "of": 126
+            }
+          },
+          "256": {
+            "occurrence": {
+              "agree": 242,
+              "of": 256
+            },
+            "first_occurrence": {
+              "agree": 239,
+              "of": 253
+            }
+          },
+          "512": {
+            "occurrence": {
+              "agree": 273,
+              "of": 512
+            },
+            "first_occurrence": {
+              "agree": 269,
+              "of": 507
+            }
+          }
+        },
         "agreement_by_rank_position": {
           "up": [
             {
               "slice": "1/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 59
             },
             {
               "slice": "2/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 56
             },
             {
               "slice": "3/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 12
             },
             {
               "slice": "4/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 0
             }
           ],
           "down": [
             {
               "slice": "1/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 64
             },
             {
               "slice": "2/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 63
             },
             {
               "slice": "3/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 19
             },
             {
               "slice": "4/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 0
             }
           ]
@@ -302,15 +574,116 @@
           "zero": 35,
           "non_finite": 0
         },
-        "predicted_expression_below_zero": 1,
+        "predicted_expression_below_zero": [
+          {
+            "token": "+ENTPD8",
+            "position": 279,
+            "value": -1.4551915228366852e-11
+          }
+        ],
         "non_finite_predicted_expression": 0,
-        "first_genes_residuals": {
-          "+GYPB": 0.3737,
-          "+BLVRB": 0.3719,
-          "+HBZ": 0.3307,
-          "+ALAS2": 0.3612,
-          "+SLC25A37": 0.3359
-        }
+        "repeated_gene_occurrences": [
+          {
+            "token": "+GYPB",
+            "position": 1,
+            "direction_rank": 0,
+            "occurrence": 1,
+            "baseline": 1.1162,
+            "residual": 0.3737,
+            "change_vs_control": 0.5076,
+            "agrees_residual": true
+          },
+          {
+            "token": "-WDR43",
+            "position": 4,
+            "direction_rank": 1,
+            "occurrence": 1,
+            "baseline": 1.3989,
+            "residual": -0.5876,
+            "change_vs_control": -0.657,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOP16",
+            "position": 32,
+            "direction_rank": 15,
+            "occurrence": 1,
+            "baseline": 1.1419,
+            "residual": -0.4324,
+            "change_vs_control": -0.545,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOLC1",
+            "position": 50,
+            "direction_rank": 24,
+            "occurrence": 1,
+            "baseline": 1.6317,
+            "residual": -0.3707,
+            "change_vs_control": -0.5327,
+            "agrees_residual": true
+          },
+          {
+            "token": "+GYPB",
+            "position": 67,
+            "direction_rank": 33,
+            "occurrence": 2,
+            "baseline": 1.1162,
+            "residual": 0.136,
+            "change_vs_control": 0.2699,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOLC1",
+            "position": 70,
+            "direction_rank": 34,
+            "occurrence": 2,
+            "baseline": 1.6317,
+            "residual": -0.2886,
+            "change_vs_control": -0.4507,
+            "agrees_residual": true
+          },
+          {
+            "token": "-POLR3G",
+            "position": 132,
+            "direction_rank": 65,
+            "occurrence": 1,
+            "baseline": 0.3549,
+            "residual": -0.1646,
+            "change_vs_control": -0.2524,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOP16",
+            "position": 212,
+            "direction_rank": 105,
+            "occurrence": 2,
+            "baseline": 1.1419,
+            "residual": -0.0348,
+            "change_vs_control": -0.1474,
+            "agrees_residual": true
+          },
+          {
+            "token": "-POLR3G",
+            "position": 288,
+            "direction_rank": 143,
+            "occurrence": 2,
+            "baseline": 0.3549,
+            "residual": -0.0051,
+            "change_vs_control": -0.0929,
+            "agrees_residual": true
+          },
+          {
+            "token": "-WDR43",
+            "position": 306,
+            "direction_rank": 152,
+            "occurrence": 2,
+            "baseline": 1.3989,
+            "residual": 0.0053,
+            "change_vs_control": -0.064,
+            "agrees_residual": false
+          }
+        ]
       }
     },
     {
@@ -334,53 +707,152 @@
         "empty_symbols": 0
       },
       "decoded": {
+        "entries": 512,
         "n_up": 256,
         "n_down": 256,
-        "genes": 512,
-        "sign_agreement_token_vs_residual": 273,
-        "sign_agreement_token_vs_change_vs_control": 402,
+        "distinct_genes": 507,
+        "repeated_occurrences": 5,
+        "by_duplicate_policy": {
+          "occurrence": {
+            "definition": "every generated entry, repeats included: the notebook's decoder input",
+            "token_vs_residual": {
+              "agree": 273,
+              "of": 512
+            },
+            "token_vs_change_vs_control": {
+              "agree": 402,
+              "of": 512
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 481,
+              "of": 512
+            }
+          },
+          "first_occurrence": {
+            "definition": "each gene once, at its first generated entry; used to track a gene across prefixes",
+            "token_vs_residual": {
+              "agree": 269,
+              "of": 507
+            },
+            "token_vs_change_vs_control": {
+              "agree": 397,
+              "of": 507
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 476,
+              "of": 507
+            }
+          },
+          "notebook_vector": {
+            "definition": "each gene once, holding the value the notebook's per-gene vector ends up with after numpy fancy assignment of repeated indices",
+            "token_vs_residual": {
+              "agree": 268,
+              "of": 507
+            },
+            "token_vs_change_vs_control": {
+              "agree": 397,
+              "of": 507
+            },
+            "token_vs_decoder_free_change": {
+              "agree": 476,
+              "of": 507
+            }
+          }
+        },
+        "cumulative_by_generation_depth": {
+          "25": {
+            "occurrence": {
+              "agree": 25,
+              "of": 25
+            },
+            "first_occurrence": {
+              "agree": 25,
+              "of": 25
+            }
+          },
+          "50": {
+            "occurrence": {
+              "agree": 50,
+              "of": 50
+            },
+            "first_occurrence": {
+              "agree": 50,
+              "of": 50
+            }
+          },
+          "128": {
+            "occurrence": {
+              "agree": 123,
+              "of": 128
+            },
+            "first_occurrence": {
+              "agree": 121,
+              "of": 126
+            }
+          },
+          "256": {
+            "occurrence": {
+              "agree": 242,
+              "of": 256
+            },
+            "first_occurrence": {
+              "agree": 239,
+              "of": 253
+            }
+          },
+          "512": {
+            "occurrence": {
+              "agree": 273,
+              "of": 512
+            },
+            "first_occurrence": {
+              "agree": 269,
+              "of": 507
+            }
+          }
+        },
         "agreement_by_rank_position": {
           "up": [
             {
               "slice": "1/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 59
             },
             {
               "slice": "2/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 56
             },
             {
               "slice": "3/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 12
             },
             {
               "slice": "4/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 0
             }
           ],
           "down": [
             {
               "slice": "1/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 64
             },
             {
               "slice": "2/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 63
             },
             {
               "slice": "3/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 19
             },
             {
               "slice": "4/4",
-              "genes": 64,
+              "entries": 64,
               "agree": 0
             }
           ]
@@ -403,175 +875,985 @@
           "zero": 35,
           "non_finite": 0
         },
-        "predicted_expression_below_zero": 1,
+        "predicted_expression_below_zero": [
+          {
+            "token": "+ENTPD8",
+            "position": 279,
+            "value": -1.4551915228366852e-11
+          }
+        ],
         "non_finite_predicted_expression": 0,
-        "first_genes_residuals": {
-          "+GYPB": 0.3737,
-          "+BLVRB": 0.3719,
-          "+HBZ": 0.3307,
-          "+ALAS2": 0.3612,
-          "+SLC25A37": 0.3359
-        }
+        "repeated_gene_occurrences": [
+          {
+            "token": "+GYPB",
+            "position": 1,
+            "direction_rank": 0,
+            "occurrence": 1,
+            "baseline": 1.1162,
+            "residual": 0.3737,
+            "change_vs_control": 0.5076,
+            "agrees_residual": true
+          },
+          {
+            "token": "-WDR43",
+            "position": 4,
+            "direction_rank": 1,
+            "occurrence": 1,
+            "baseline": 1.3989,
+            "residual": -0.5876,
+            "change_vs_control": -0.657,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOP16",
+            "position": 32,
+            "direction_rank": 15,
+            "occurrence": 1,
+            "baseline": 1.1419,
+            "residual": -0.4324,
+            "change_vs_control": -0.545,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOLC1",
+            "position": 50,
+            "direction_rank": 24,
+            "occurrence": 1,
+            "baseline": 1.6317,
+            "residual": -0.3707,
+            "change_vs_control": -0.5327,
+            "agrees_residual": true
+          },
+          {
+            "token": "+GYPB",
+            "position": 67,
+            "direction_rank": 33,
+            "occurrence": 2,
+            "baseline": 1.1162,
+            "residual": 0.136,
+            "change_vs_control": 0.2699,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOLC1",
+            "position": 70,
+            "direction_rank": 34,
+            "occurrence": 2,
+            "baseline": 1.6317,
+            "residual": -0.2886,
+            "change_vs_control": -0.4507,
+            "agrees_residual": true
+          },
+          {
+            "token": "-POLR3G",
+            "position": 132,
+            "direction_rank": 65,
+            "occurrence": 1,
+            "baseline": 0.3549,
+            "residual": -0.1646,
+            "change_vs_control": -0.2524,
+            "agrees_residual": true
+          },
+          {
+            "token": "-NOP16",
+            "position": 212,
+            "direction_rank": 105,
+            "occurrence": 2,
+            "baseline": 1.1419,
+            "residual": -0.0348,
+            "change_vs_control": -0.1474,
+            "agrees_residual": true
+          },
+          {
+            "token": "-POLR3G",
+            "position": 288,
+            "direction_rank": 143,
+            "occurrence": 2,
+            "baseline": 0.3549,
+            "residual": -0.0051,
+            "change_vs_control": -0.0929,
+            "agrees_residual": true
+          },
+          {
+            "token": "-WDR43",
+            "position": 306,
+            "direction_rank": 152,
+            "occurrence": 2,
+            "baseline": 1.3989,
+            "residual": 0.0053,
+            "change_vs_control": -0.064,
+            "agrees_residual": false
+          }
+        ]
       }
     }
   ],
   "vs_committed_reference": {
-    "reference": "benchmarks/gpu_reference/greedy",
-    "reference_signed_genes": 25,
-    "token_prefix_identical": false,
-    "first_25_exact_signed_matches": 12,
-    "gene_overlap_first_25": 22,
-    "rank_agreement_spearman": 0.9921,
-    "shared_genes_ranked": 22
+    "entries": [
+      25,
+      25
+    ],
+    "identical": false,
+    "common_prefix_entries": 5,
+    "positional_signed_agreement": 12,
+    "gene_set_overlap": 22,
+    "signed_set_overlap": 22,
+    "rank_spearman_shared_genes": 0.9921,
+    "up": {
+      "lengths": [
+        13,
+        13
+      ],
+      "same_membership": false,
+      "same_order": false,
+      "only_in_first": [
+        "TXNIP",
+        "CCND3"
+      ],
+      "only_in_second": [
+        "HEMGN",
+        "NENF"
+      ]
+    },
+    "down": {
+      "lengths": [
+        12,
+        12
+      ],
+      "same_membership": false,
+      "same_order": false,
+      "only_in_first": [
+        "TCP1"
+      ],
+      "only_in_second": [
+        "RRP1B"
+      ]
+    },
+    "first_list": "this run, first 25 entries",
+    "second_list": "benchmarks/gpu_reference/greedy",
+    "reference_tokens_in_full_decode": {
+      "agree": 25,
+      "of": 25
+    }
   },
-  "first_genes_residual_drift": {
-    "note": "Decoded residual of each reference gene at each prefix budget: the decoder's features include both list lengths, so a gene's residual changes as more genes are generated.",
-    "by_token": {
-      "+GYPB": {
-        "50": -0.1115,
-        "256": -0.0578,
-        "1024": 0.136,
-        "1026": 0.136
+  "tracking_by_occurrence": {
+    "note": "Keyed by signed token and occurrence number (#1 first, #2 the repeat), so a repeated gene never overwrites its earlier entry. Each value is the decoded residual of that occurrence at that prefix budget; both list lengths are decoder features, so residuals move as the list grows.",
+    "reference_genes_first_occurrence": {
+      "+GYPB#1": {
+        "50": {
+          "position": 1,
+          "direction_rank": 0,
+          "residual": -0.1115,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 1,
+          "direction_rank": 0,
+          "residual": 0.0311,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 1,
+          "direction_rank": 0,
+          "residual": 0.3737,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 1,
+          "direction_rank": 0,
+          "residual": 0.3737,
+          "agrees_residual": true
+        }
       },
-      "-VIM": {
-        "50": 0.0616,
-        "256": -0.2328,
-        "1024": -0.6105,
-        "1026": -0.6105
+      "-VIM#1": {
+        "50": {
+          "position": 2,
+          "direction_rank": 0,
+          "residual": 0.0616,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 2,
+          "direction_rank": 0,
+          "residual": -0.2328,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 2,
+          "direction_rank": 0,
+          "residual": -0.6105,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 2,
+          "direction_rank": 0,
+          "residual": -0.6105,
+          "agrees_residual": true
+        }
       },
-      "+BLVRB": {
-        "50": -0.099,
-        "256": 0.04,
-        "1024": 0.3719,
-        "1026": 0.3719
+      "+BLVRB#1": {
+        "50": {
+          "position": 3,
+          "direction_rank": 1,
+          "residual": -0.099,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 3,
+          "direction_rank": 1,
+          "residual": 0.04,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 3,
+          "direction_rank": 1,
+          "residual": 0.3719,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 3,
+          "direction_rank": 1,
+          "residual": 0.3719,
+          "agrees_residual": true
+        }
       },
-      "-WDR43": {
-        "50": 0.0475,
-        "256": -0.2538,
-        "1024": 0.0053,
-        "1026": 0.0053
+      "-WDR43#1": {
+        "50": {
+          "position": 4,
+          "direction_rank": 1,
+          "residual": 0.0475,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 4,
+          "direction_rank": 1,
+          "residual": -0.2538,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 4,
+          "direction_rank": 1,
+          "residual": -0.5876,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 4,
+          "direction_rank": 1,
+          "residual": -0.5876,
+          "agrees_residual": true
+        }
       },
-      "+HBZ": {
-        "50": -0.1393,
-        "256": 0.0056,
-        "1024": 0.3307,
-        "1026": 0.3307
+      "+HBZ#1": {
+        "50": {
+          "position": 5,
+          "direction_rank": 2,
+          "residual": -0.1393,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 5,
+          "direction_rank": 2,
+          "residual": 0.0056,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 5,
+          "direction_rank": 2,
+          "residual": 0.3307,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 5,
+          "direction_rank": 2,
+          "residual": 0.3307,
+          "agrees_residual": true
+        }
       },
-      "-RRP1B": {
-        "1024": -0.0863,
-        "1026": -0.0863
+      "-RRP1B#1": {
+        "1024": {
+          "position": 164,
+          "direction_rank": 81,
+          "residual": -0.0863,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 164,
+          "direction_rank": 81,
+          "residual": -0.0863,
+          "agrees_residual": true
+        }
       },
-      "+ALAS2": {
-        "50": -0.0792,
-        "256": 0.0431,
-        "1024": 0.3612,
-        "1026": 0.3612
+      "+ALAS2#1": {
+        "50": {
+          "position": 7,
+          "direction_rank": 3,
+          "residual": -0.0792,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 7,
+          "direction_rank": 3,
+          "residual": 0.0431,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 7,
+          "direction_rank": 3,
+          "residual": 0.3612,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 7,
+          "direction_rank": 3,
+          "residual": 0.3612,
+          "agrees_residual": true
+        }
       },
-      "-TSR1": {
-        "50": 0.0632,
-        "256": -0.2405,
-        "1024": -0.5759,
-        "1026": -0.5759
+      "-TSR1#1": {
+        "50": {
+          "position": 6,
+          "direction_rank": 2,
+          "residual": 0.0632,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 6,
+          "direction_rank": 2,
+          "residual": -0.2405,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 6,
+          "direction_rank": 2,
+          "residual": -0.5759,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 6,
+          "direction_rank": 2,
+          "residual": -0.5759,
+          "agrees_residual": true
+        }
       },
-      "+SLC25A37": {
-        "50": -0.1117,
-        "256": 0.0286,
-        "1024": 0.3359,
-        "1026": 0.3359
+      "+SLC25A37#1": {
+        "50": {
+          "position": 9,
+          "direction_rank": 4,
+          "residual": -0.1117,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 9,
+          "direction_rank": 4,
+          "residual": 0.0286,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 9,
+          "direction_rank": 4,
+          "residual": 0.3359,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 9,
+          "direction_rank": 4,
+          "residual": 0.3359,
+          "agrees_residual": true
+        }
       },
-      "-PSMG1": {
-        "50": 0.097,
-        "256": -0.2104,
-        "1024": -0.5793,
-        "1026": -0.5793
+      "-PSMG1#1": {
+        "50": {
+          "position": 8,
+          "direction_rank": 3,
+          "residual": 0.097,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 8,
+          "direction_rank": 3,
+          "residual": -0.2104,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 8,
+          "direction_rank": 3,
+          "residual": -0.5793,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 8,
+          "direction_rank": 3,
+          "residual": -0.5793,
+          "agrees_residual": true
+        }
       },
-      "+CRYM": {
-        "50": -0.0602,
-        "256": 0.0023,
-        "1024": 0.3085,
-        "1026": 0.3085
+      "+CRYM#1": {
+        "50": {
+          "position": 11,
+          "direction_rank": 5,
+          "residual": -0.0602,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 11,
+          "direction_rank": 5,
+          "residual": 0.0023,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 11,
+          "direction_rank": 5,
+          "residual": 0.3085,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 11,
+          "direction_rank": 5,
+          "residual": 0.3085,
+          "agrees_residual": true
+        }
       },
-      "-NDUFAF2": {
-        "50": 0.095,
-        "256": -0.2136,
-        "1024": -0.5532,
-        "1026": -0.5532
+      "-NDUFAF2#1": {
+        "50": {
+          "position": 10,
+          "direction_rank": 4,
+          "residual": 0.095,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 10,
+          "direction_rank": 4,
+          "residual": -0.2136,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 10,
+          "direction_rank": 4,
+          "residual": -0.5532,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 10,
+          "direction_rank": 4,
+          "residual": -0.5532,
+          "agrees_residual": true
+        }
       },
-      "+HEMGN": {
-        "256": -0.0323,
-        "1024": 0.1682,
-        "1026": 0.1682
+      "+HEMGN#1": {
+        "256": {
+          "position": 53,
+          "direction_rank": 26,
+          "residual": -0.0323,
+          "agrees_residual": false
+        },
+        "1024": {
+          "position": 53,
+          "direction_rank": 26,
+          "residual": 0.1682,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 53,
+          "direction_rank": 26,
+          "residual": 0.1682,
+          "agrees_residual": true
+        }
       },
-      "-TIMM10": {
-        "50": 0.1114,
-        "256": -0.1996,
-        "1024": -0.5429,
-        "1026": -0.5429
+      "-TIMM10#1": {
+        "50": {
+          "position": 12,
+          "direction_rank": 5,
+          "residual": 0.1114,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 12,
+          "direction_rank": 5,
+          "residual": -0.1996,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 12,
+          "direction_rank": 5,
+          "residual": -0.5429,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 12,
+          "direction_rank": 5,
+          "residual": -0.5429,
+          "agrees_residual": true
+        }
       },
-      "+CPXM1": {
-        "50": -0.0739,
-        "256": 0.0094,
-        "1024": 0.304,
-        "1026": 0.304
+      "+CPXM1#1": {
+        "50": {
+          "position": 15,
+          "direction_rank": 7,
+          "residual": -0.0739,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 15,
+          "direction_rank": 7,
+          "residual": 0.0094,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 15,
+          "direction_rank": 7,
+          "residual": 0.304,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 15,
+          "direction_rank": 7,
+          "residual": 0.304,
+          "agrees_residual": true
+        }
       },
-      "-DCTPP1": {
-        "50": 0.1274,
-        "256": -0.1858,
-        "1024": -0.5317,
-        "1026": -0.5317
+      "-DCTPP1#1": {
+        "50": {
+          "position": 14,
+          "direction_rank": 6,
+          "residual": 0.1274,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 14,
+          "direction_rank": 6,
+          "residual": -0.1858,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 14,
+          "direction_rank": 6,
+          "residual": -0.5317,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 14,
+          "direction_rank": 6,
+          "residual": -0.5317,
+          "agrees_residual": true
+        }
       },
-      "+LGALS1": {
-        "50": -0.1289,
-        "256": 0.0132,
-        "1024": 0.2902,
-        "1026": 0.2902
+      "+LGALS1#1": {
+        "50": {
+          "position": 17,
+          "direction_rank": 8,
+          "residual": -0.1289,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 17,
+          "direction_rank": 8,
+          "residual": 0.0132,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 17,
+          "direction_rank": 8,
+          "residual": 0.2902,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 17,
+          "direction_rank": 8,
+          "residual": 0.2902,
+          "agrees_residual": true
+        }
       },
-      "-MRPL15": {
-        "50": 0.1383,
-        "256": -0.1715,
-        "1024": -0.5212,
-        "1026": -0.5212
+      "-MRPL15#1": {
+        "50": {
+          "position": 16,
+          "direction_rank": 7,
+          "residual": 0.1383,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 16,
+          "direction_rank": 7,
+          "residual": -0.1715,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 16,
+          "direction_rank": 7,
+          "residual": -0.5212,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 16,
+          "direction_rank": 7,
+          "residual": -0.5212,
+          "agrees_residual": true
+        }
       },
-      "+CTSL": {
-        "50": -0.117,
-        "256": 0.0184,
-        "1024": 0.2898,
-        "1026": 0.2898
+      "+CTSL#1": {
+        "50": {
+          "position": 19,
+          "direction_rank": 9,
+          "residual": -0.117,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 19,
+          "direction_rank": 9,
+          "residual": 0.0184,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 19,
+          "direction_rank": 9,
+          "residual": 0.2898,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 19,
+          "direction_rank": 9,
+          "residual": 0.2898,
+          "agrees_residual": true
+        }
       },
-      "-PPAT": {
-        "50": 0.1478,
-        "256": -0.157,
-        "1024": -0.5107,
-        "1026": -0.5107
+      "-PPAT#1": {
+        "50": {
+          "position": 18,
+          "direction_rank": 8,
+          "residual": 0.1478,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 18,
+          "direction_rank": 8,
+          "residual": -0.157,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 18,
+          "direction_rank": 8,
+          "residual": -0.5107,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 18,
+          "direction_rank": 8,
+          "residual": -0.5107,
+          "agrees_residual": true
+        }
       },
-      "+PSAP": {
-        "50": -0.1106,
-        "256": 0.0189,
-        "1024": 0.2834,
-        "1026": 0.2834
+      "+PSAP#1": {
+        "50": {
+          "position": 21,
+          "direction_rank": 10,
+          "residual": -0.1106,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 21,
+          "direction_rank": 10,
+          "residual": 0.0189,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 21,
+          "direction_rank": 10,
+          "residual": 0.2834,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 21,
+          "direction_rank": 10,
+          "residual": 0.2834,
+          "agrees_residual": true
+        }
       },
-      "-MGST1": {
-        "50": 0.1572,
-        "256": -0.1424,
-        "1024": -0.4999,
-        "1026": -0.4999
+      "-MGST1#1": {
+        "50": {
+          "position": 20,
+          "direction_rank": 9,
+          "residual": 0.1572,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 20,
+          "direction_rank": 9,
+          "residual": -0.1424,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 20,
+          "direction_rank": 9,
+          "residual": -0.4999,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 20,
+          "direction_rank": 9,
+          "residual": -0.4999,
+          "agrees_residual": true
+        }
       },
-      "+NENF": {
-        "256": -0.0016,
-        "1024": 0.2295,
-        "1026": 0.2295
+      "+NENF#1": {
+        "256": {
+          "position": 31,
+          "direction_rank": 15,
+          "residual": -0.0016,
+          "agrees_residual": false
+        },
+        "1024": {
+          "position": 31,
+          "direction_rank": 15,
+          "residual": 0.2295,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 31,
+          "direction_rank": 15,
+          "residual": 0.2295,
+          "agrees_residual": true
+        }
       },
-      "-EIF2B3": {
-        "50": 0.1663,
-        "256": -0.128,
-        "1024": -0.4888,
-        "1026": -0.4888
+      "-EIF2B3#1": {
+        "50": {
+          "position": 22,
+          "direction_rank": 10,
+          "residual": 0.1663,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 22,
+          "direction_rank": 10,
+          "residual": -0.128,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 22,
+          "direction_rank": 10,
+          "residual": -0.4888,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 22,
+          "direction_rank": 10,
+          "residual": -0.4888,
+          "agrees_residual": true
+        }
       },
-      "+UROD": {
-        "50": -0.1204,
-        "256": 0.0107,
-        "1024": 0.2679,
-        "1026": 0.2679
+      "+UROD#1": {
+        "50": {
+          "position": 23,
+          "direction_rank": 11,
+          "residual": -0.1204,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 23,
+          "direction_rank": 11,
+          "residual": 0.0107,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 23,
+          "direction_rank": 11,
+          "residual": 0.2679,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 23,
+          "direction_rank": 11,
+          "residual": 0.2679,
+          "agrees_residual": true
+        }
+      }
+    },
+    "repeated_genes": {
+      "+GYPB#1": {
+        "50": {
+          "position": 1,
+          "direction_rank": 0,
+          "residual": -0.1115,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 1,
+          "direction_rank": 0,
+          "residual": 0.0311,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 1,
+          "direction_rank": 0,
+          "residual": 0.3737,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 1,
+          "direction_rank": 0,
+          "residual": 0.3737,
+          "agrees_residual": true
+        }
+      },
+      "+GYPB#2": {
+        "256": {
+          "position": 67,
+          "direction_rank": 33,
+          "residual": -0.0578,
+          "agrees_residual": false
+        },
+        "1024": {
+          "position": 67,
+          "direction_rank": 33,
+          "residual": 0.136,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 67,
+          "direction_rank": 33,
+          "residual": 0.136,
+          "agrees_residual": true
+        }
+      },
+      "-NOLC1#1": {
+        "256": {
+          "position": 50,
+          "direction_rank": 24,
+          "residual": 0.0002,
+          "agrees_residual": false
+        },
+        "1024": {
+          "position": 50,
+          "direction_rank": 24,
+          "residual": -0.3707,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 50,
+          "direction_rank": 24,
+          "residual": -0.3707,
+          "agrees_residual": true
+        }
+      },
+      "-NOLC1#2": {
+        "256": {
+          "position": 70,
+          "direction_rank": 34,
+          "residual": 0.0143,
+          "agrees_residual": false
+        },
+        "1024": {
+          "position": 70,
+          "direction_rank": 34,
+          "residual": -0.2886,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 70,
+          "direction_rank": 34,
+          "residual": -0.2886,
+          "agrees_residual": true
+        }
+      },
+      "-NOP16#1": {
+        "256": {
+          "position": 32,
+          "direction_rank": 15,
+          "residual": -0.06,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 32,
+          "direction_rank": 15,
+          "residual": -0.4324,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 32,
+          "direction_rank": 15,
+          "residual": -0.4324,
+          "agrees_residual": true
+        }
+      },
+      "-NOP16#2": {
+        "1024": {
+          "position": 212,
+          "direction_rank": 105,
+          "residual": -0.0348,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 212,
+          "direction_rank": 105,
+          "residual": -0.0348,
+          "agrees_residual": true
+        }
+      },
+      "-POLR3G#1": {
+        "1024": {
+          "position": 132,
+          "direction_rank": 65,
+          "residual": -0.1646,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 132,
+          "direction_rank": 65,
+          "residual": -0.1646,
+          "agrees_residual": true
+        }
+      },
+      "-POLR3G#2": {
+        "1024": {
+          "position": 288,
+          "direction_rank": 143,
+          "residual": -0.0051,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 288,
+          "direction_rank": 143,
+          "residual": -0.0051,
+          "agrees_residual": true
+        }
+      },
+      "-WDR43#1": {
+        "50": {
+          "position": 4,
+          "direction_rank": 1,
+          "residual": 0.0475,
+          "agrees_residual": false
+        },
+        "256": {
+          "position": 4,
+          "direction_rank": 1,
+          "residual": -0.2538,
+          "agrees_residual": true
+        },
+        "1024": {
+          "position": 4,
+          "direction_rank": 1,
+          "residual": -0.5876,
+          "agrees_residual": true
+        },
+        "1026": {
+          "position": 4,
+          "direction_rank": 1,
+          "residual": -0.5876,
+          "agrees_residual": true
+        }
+      },
+      "-WDR43#2": {
+        "1024": {
+          "position": 306,
+          "direction_rank": 152,
+          "residual": 0.0053,
+          "agrees_residual": false
+        },
+        "1026": {
+          "position": 306,
+          "direction_rank": 152,
+          "residual": 0.0053,
+          "agrees_residual": false
+        }
       }
     }
   }

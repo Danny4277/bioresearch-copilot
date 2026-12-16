@@ -295,8 +295,149 @@ def same_sign(token: str, value: float) -> bool:
     """Zero and non-finite residuals never count as agreeing with a token."""
     if not np.isfinite(value) or value == 0:
         return False
-    return (value > 0) == token.startswith("+")
+    return bool((value > 0) == token.startswith("+"))
 
 
 def r4(x) -> float:
     return round(float(x), 4)
+
+
+# --------------------------------------------------------------------------- occurrences
+#
+# A generated list can name the same gene more than once. The official notebook builds
+# one decoder input row per *occurrence* (the repeat takes its own within-direction rank
+# and counts towards both list lengths), then writes the decoded values into a per-gene
+# vector with ``residual_vec[indices] = deltas``, where a repeated index keeps one of the
+# written values. Analyses keyed by gene symbol silently collapse repeats, so everything
+# below is kept per occurrence first and summarised under an explicit policy afterwards.
+
+DUPLICATE_POLICIES = {
+    "occurrence": "every generated entry, repeats included: the notebook's decoder input",
+    "first_occurrence": "each gene once, at its first generated entry; used to track a "
+    "gene across prefixes",
+    "notebook_vector": "each gene once, holding the value the notebook's per-gene vector "
+    "ends up with after numpy fancy assignment of repeated indices",
+}
+
+
+def occurrence_rows(order: list[str]) -> list[dict]:
+    """One row per generated entry, in generation order, with the notebook's features."""
+    counts = {"+": 0, "-": 0}
+    seen: dict[str, int] = {}
+    rows = []
+    for position, token in enumerate(order, start=1):
+        sign, gene = token[0], token[1:]
+        seen[gene] = seen.get(gene, 0) + 1
+        rows.append(
+            {
+                "position": position,
+                "token": token,
+                "gene": gene,
+                "direction": "up" if sign == "+" else "down",
+                "direction_rank": counts[sign],
+                "occurrence": seen[gene],
+                "first_occurrence": seen[gene] == 1,
+            }
+        )
+        counts[sign] += 1
+    for row in rows:
+        row["n_up"], row["n_down"] = counts["+"], counts["-"]
+    return rows
+
+
+def occurrence_features(rows: list[dict]) -> list[list[float]]:
+    return [
+        [
+            1.0 if r["direction"] == "up" else 0.0,
+            float(r["direction_rank"]),
+            float(r["n_up"]),
+            float(r["n_down"]),
+        ]
+        + TASK_ONE_HOT
+        for r in rows
+    ]
+
+
+def decode_occurrences(rows, decode_fn, gene_index, baseline, control) -> list[dict]:
+    """Decode every occurrence; ``decode_fn(features, baselines) -> residuals``.
+
+    The decoder is in eval mode (BatchNorm uses stored statistics), so each row is
+    decoded independently and row order cannot change a value.
+    """
+    idx = [gene_index[r["gene"]] for r in rows]
+    base = np.asarray([float(baseline[i]) for i in idx])
+    ctrl = np.asarray([float(control[i]) for i in idx])
+    residual = np.asarray(decode_fn(occurrence_features(rows), base.tolist()), dtype=float)
+    out = []
+    for r, b, c, v in zip(rows, base, ctrl, residual, strict=True):
+        predicted = b + v
+        out.append(
+            dict(
+                r,
+                baseline=float(b),
+                control=float(c),
+                residual=float(v),
+                predicted_expression=float(predicted),
+                change_vs_control=float(predicted - c),
+                decoder_free_change=float(b - c),
+                agrees_residual=same_sign(r["token"], v),
+                agrees_change_vs_control=same_sign(r["token"], predicted - c),
+                agrees_decoder_free=same_sign(r["token"], b - c),
+            )
+        )
+    return out
+
+
+def notebook_vector_values(decoded: list[dict], n_genes: int) -> dict[str, float]:
+    """What the notebook's per-gene residual vector holds, repeats included.
+
+    Reproduces the notebook literally: rows in ``up`` then ``down`` order, then
+    ``residual_vec[indices] = deltas``. numpy does not document which value a repeated
+    index keeps, so this records what the installed numpy actually does.
+    """
+    ordered = sorted(decoded, key=lambda r: (r["direction"] != "up", r["direction_rank"]))
+    genes = list(dict.fromkeys(r["gene"] for r in ordered))
+    slot = {g: i for i, g in enumerate(genes)}
+    vec = np.zeros(max(n_genes, len(genes)))
+    vec[[slot[r["gene"]] for r in ordered]] = [r["residual"] for r in ordered]
+    return {g: float(vec[slot[g]]) for g in genes}
+
+
+def agreement(rows: list[dict], key: str = "agrees_residual") -> dict:
+    return {"agree": int(sum(bool(r[key]) for r in rows)), "of": len(rows)}
+
+
+def compare_signed_lists(a: list[str], b: list[str]) -> dict:
+    """Separate measures of how two signed gene lists agree; none implies the others."""
+    common = 0
+    for x, y in zip(a, b, strict=False):
+        if x != y:
+            break
+        common += 1
+    genes_a, genes_b = [t[1:] for t in a], [t[1:] for t in b]
+    shared = [g for g in dict.fromkeys(genes_a) if g in set(genes_b)]
+    out = {
+        "entries": [len(a), len(b)],
+        "identical": a == b,
+        "common_prefix_entries": common,
+        "positional_signed_agreement": sum(x == y for x, y in zip(a, b, strict=False)),
+        "gene_set_overlap": len(shared),
+        "signed_set_overlap": len(set(a) & set(b)),
+        "rank_spearman_shared_genes": None,
+    }
+    for sign, key in (("+", "up"), ("-", "down")):
+        la = [t[1:] for t in a if t[0] == sign]
+        lb = [t[1:] for t in b if t[0] == sign]
+        out[key] = {
+            "lengths": [len(la), len(lb)],
+            "same_membership": set(la) == set(lb),
+            "same_order": la == lb,
+            "only_in_first": [g for g in la if g not in set(lb)],
+            "only_in_second": [g for g in lb if g not in set(la)],
+        }
+    if len(shared) >= 3:
+        ra = np.array([genes_a.index(g) for g in shared], dtype=float)
+        rb = np.array([genes_b.index(g) for g in shared], dtype=float)
+        ra, rb = np.argsort(np.argsort(ra)), np.argsort(np.argsort(rb))
+        out["rank_spearman_shared_genes"] = r4(np.corrcoef(ra, rb)[0, 1])
+    return out
