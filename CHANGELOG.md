@@ -6,7 +6,7 @@ Notable changes to PerturbEvidence (formerly BioResearch Copilot). The format fo
 
 ## [Unreleased]
 
-## [0.1.4] — 2026-12-15
+## [0.1.4] — 2026-12-16
 
 **Full-length generation research and documentation corrections.** The application,
 prompt (`research-report-v2`), retrieval, ranking, validation logic, models and the

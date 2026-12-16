@@ -37,7 +37,7 @@ python scripts/phase3_divergence.py --run baseline50_mps --repeat-check
 ```
 
 On a free Colab T4, run [`notebooks/03_phase3_generation.ipynb`](../../notebooks/03_phase3_generation.ipynb)
-instead; it clones this branch and calls the same scripts.
+instead; it clones the `v0.1.4` release tag and calls the same scripts.
 
 Everything is pinned to `google/cellgemma-e4b` revision
 `6212145e0131d3744171739ea5232afc6aaa7c76`, uses greedy decoding, and rebuilds the prompt

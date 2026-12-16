@@ -116,7 +116,7 @@ def test_v011_stays_citable_under_its_original_name():
     assert 'title: "PerturbEvidence: Literature-Grounded Interpretation' in cff
     assert "version: 0.1.4" in cff
     top = cff.split("references:", 1)[0]
-    assert "date-released: 2026-12-15" in top
+    assert "date-released: 2026-12-16" in top
     ref = cff.split("references:", 1)[1]
     assert "BioResearch Copilot" in ref and "version: 0.1.1" in ref
     assert "date-released: 2026-12-13" in ref

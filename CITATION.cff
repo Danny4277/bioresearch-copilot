@@ -20,7 +20,7 @@ authors:
   - given-names: Daniel
     family-names: Hernandez
 version: 0.1.4
-date-released: 2026-12-15
+date-released: 2026-12-16
 license: Apache-2.0
 repository-code: "https://github.com/Danny4277/perturbevidence"
 url: "https://danny4277.github.io/perturbevidence/"
