@@ -134,3 +134,23 @@ PMC link, with the allowed labels written into the column headers and explicit
 under a fixed seed, and no system name, ranking position or provisional label appears
 anywhere — asserted by tests. A 110-row stratified pilot covers all 32 Q01 candidates plus
 up to six per question that the strategies disagree about, alongside the nine claims.
+
+## Phase 4C corrections
+
+**C9. The v2 evidence-label audit contradicted itself.** It reported "1 of 4" agreement and
+also called the DCTPP1 item "reasonably supports". Both were about different axes and
+neither said so. Replaced by `reconciled_evidence_label_audit` in `v2_report_recovery.json`,
+which scores every item on two axes — whether the citation establishes the *general*
+mechanism, and whether it bears on *this* prediction (MYC loss of function in K562). The
+original text is kept with a `superseded_note`. Agreement is now stated twice, honestly: 1
+of 4 on the label as written, 2 of 4 on the mechanism axis, 0 of 4 on direct support for the
+prediction.
+
+**C10. "The absence of v2 reports does not establish that none were generated" applied to my
+own reasoning too.** Noted in the previous round; the reconciliation adds the consequence,
+which is that the one recovered report is a single observation and its token usage is **not
+a maximum**. The pilot records actual usage rather than assuming the recovered figures.
+
+**C11. "Four reports" is not "four requests".** The earlier proposal capped reports. With
+`max_attempts = 2` a report can cost two requests, so the cap is now eight requests counted
+at the provider boundary, enforced before each call.

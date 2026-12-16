@@ -315,3 +315,76 @@ probes, 3 abstract re-fetches for v1 quotation checking, 6 further re-fetches fo
 report's excerpts, and 6 single-record date lookups for the 2027 check) and one figshare
 download verified against its published md5. The recovered v2 report was read from disk;
 it was generated in December 2026, not now.
+
+---
+
+# Phase 4C — the live pilot, and why it did not run
+
+**Authorized, blocked, nothing sent.** Stage 1 was approved on the condition that
+zero-cost execution be verified first. It could not be, so under that condition no request
+was made. Two blockers, with evidence in `benchmarks/phase4/live/preflight.json`:
+
+1. **No credential is reachable from the session.** Neither environment variable the app
+   accepts is set, there is no `.streamlit/secrets.toml` or `.env`, and no shell profile
+   sets either. Only presence was tested; no value was read. Setting a key is the project
+   owner's step.
+2. **Billing status and real quota cannot be verified from here.** Both live in the owner's
+   AI Studio / Cloud console. Google's own rate-limits page says limits are per project and
+   must be read in AI Studio, so there is no documentation answer to substitute.
+
+What the preflight did establish, from official documentation on 2026-12-16:
+`gemini-3.8-flash` is current, and its free tier is free of charge for input and output.
+Paid standard rates double on 2027-01-01 — paid tiers only, but two weeks away and worth
+knowing before anyone reads today's paid figures as current.
+
+Forum reports of roughly 5 RPM / 250K TPM / 20 RPD, and of 429s against apparently spare
+quota, are recorded as context and **not** as this project's limits. They are
+user-observed, mutually inconsistent and unconfirmed by Google.
+
+## What was finished instead
+
+**The harness is built and proven.** `scripts/phase4_live_pilot.py` sends nothing without
+`--live`. The mock dry run (`live/pilot_dry_run.json`) ran all four questions end to end
+and discharges the pre-run verification the authorization asked for: for **all four**
+questions the twelve evidence keys and their order are identical to `rankings.json`. Four
+reports cost four requests against a cap of eight.
+
+Requests are counted at the provider boundary by wrapping `generate_json`, checked before
+each call, not inferred from the report count. The SDK's own retries were already pinned off
+in released production code, so one call is one outbound request; the provider's
+transient-error retry loop is set to zero for the pilot. With the released `max_attempts =
+2`, four reports cost at most eight requests — the cap exactly, with no untracked request
+possible. The dry run proves the plumbing and the caps; it proves nothing about report
+content, because the mock wrote it.
+
+**The v2 evidence labels are reconciled on two axes.** The earlier artifact said both "1 of
+4 agreement" and that the DCTPP1 item was "reasonably supports", which read as a
+contradiction because the two judged different things. Separating them resolves it, and the
+result is worse than either figure suggested:
+
+| Item | Predictions | Generated | Mechanism | Prediction-specific | Reviewed |
+|---|---|---|---|---|---|
+| E7 DCTPP1 feedback loop | −DCTPP1 | supports | **supports** | contextual | supports for the mechanism, contextual for the prediction |
+| E4+E10 ribosome biogenesis | −WDR43 −RRP1B −TSR1 −MRPL15 | supports | **contextual** | contextual | contextual |
+| E2+E3 differentiation block | +ALAS2 +HBZ +GYPB | supports | **inconclusive** | contextual | inconclusive |
+| E12 ALAS2 hub in K562 | +ALAS2 | contextual | supports | contextual | contextual |
+
+One of four labels is right as written; two of four citations establish the general
+mechanism they are cited for; **none of the four gives direct support for the specific
+MYC/K562 prediction**. The DCTPP1 item earns its label on the mechanism axis, and the claim
+scopes itself honestly to carcinoma cells — that is good practice, and it still does not
+make the item evidence for this cell.
+
+The deeper problem is not cell-context transfer. Items 2 and 3 cite papers that do not
+establish even the general claim attached to them: one depletes CDK8 rather than MYC, one
+asserts the mechanism is "known", and the third quotes a study calling the differentiation
+block "transient and reversible" while labelling the item `supports`. Still provisional:
+four items, one annotator, `contradicts` never observed, so no classification metric.
+
+The rubric and the annotation sheets now carry the distinction as two scored fields, and the
+claims sheet covers both prompt versions — 13 rows, labelled by `report` and
+`prompt_version`.
+
+Prioritized Phase 5 recommendations are in `phase5_recommendations.md`. The first is not a
+retrieval change: **the reserved split is spent, so new questions must be written and frozen
+before any retrieval change is measured.**

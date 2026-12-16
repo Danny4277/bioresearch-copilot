@@ -19,7 +19,7 @@
       }
     },
     "claims_pilot.tsv": {
-      "rows": 9,
+      "rows": 13,
       "what": "the nine recorded-report claims"
     }
   },

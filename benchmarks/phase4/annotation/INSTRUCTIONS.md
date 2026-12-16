@@ -14,7 +14,7 @@ no information. Please keep it that way: do not read
 |---|---|---|
 | `relevance_pilot.tsv` | 110 | **Start here.** All 32 Q01 candidates plus up to six per question that the ranking strategies disagree about. |
 | `relevance_full.tsv` | 484 | The complete set, if the pilot goes well. Same format and row ids. |
-| `claims_pilot.tsv` | 9 | The nine claims of the one recorded report. |
+| `claims_pilot.tsv` | 13 | Nine claims from the v1 report and the four evidence groups of the recovered v2 report. The `report` and `prompt_version` columns say which is which — please judge them the same way regardless. |
 
 Each relevance row carries the question in full, the paper's title, journal and year, and a
 Europe PMC link. **Read the abstract at that link** — abstract text is not stored in this
@@ -61,6 +61,20 @@ For each claim, read the cited paper(s) at the links, then answer:
 background for, or leave `inconclusive` the claim as written? The operational test for
 `supports` versus `contextual`: **would removing this paper weaken the claim?** If the
 claim stands unchanged without it, the label is `contextual`.
+
+**`mechanism_support`** and **`prediction_specific_support`** — score these **separately**;
+this is the distinction the rubric now turns on.
+
+- `mechanism_support`: does the cited text establish the *general* mechanism the claim
+  states? Judge against the claim as written — a claim that scopes itself ("...in carcinoma
+  cells") is judged on that scope, and scoping honestly counts in its favour.
+- `prediction_specific_support`: does the cited text bear directly on **MYC loss of function
+  in K562** — the prediction's own target, perturbation direction and cell context?
+
+A claim can be true and well known in the field and still be badly cited. You are judging
+the citation, not the biology. Watch in particular for a citation that *assumes* the
+mechanism ("a process known to be driven by MYC") rather than testing it: that is
+`contextual` on the mechanism axis, not `supports`.
 
 **`context_compatible`** — `yes` if the cited work shares the target, perturbation
 direction and cell context with the prediction (MYC loss of function in K562), or if the

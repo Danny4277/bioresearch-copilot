@@ -142,12 +142,16 @@ def main(argv: list[str] | None = None) -> int:
 
     claim_header = [
         "claim_id",
+        "report",
+        "prompt_version",
         "section",
         "claim_statement",
         "related_predictions",
         "cited_evidence",
         "cited_links",
         "label [supports | contradicts | contextual | inconclusive]",
+        "mechanism_support [supports | contextual | inconclusive | contradicts]",
+        "prediction_specific_support [supports | contextual | inconclusive | contradicts]",
         "context_compatible [yes | no]",
         "overstated [yes | no]",
         "residual_confused_with_control [yes | no]",
@@ -155,25 +159,37 @@ def main(argv: list[str] | None = None) -> int:
         f"insufficient_information [{INSUFFICIENT}]",
         "reason",
     ]
-    claim_rows = []
-    for claim in audit["claims"]:
+
+    def claim_row(claim: dict, report: str, version: str) -> list[str]:
         keys = [c.split("=")[-1].strip() for c in claim["cited"] if ":" in c]
+        return [
+            claim["claim_id"],
+            report,
+            version,
+            claim["section"],
+            claim["statement"],
+            ", ".join(claim.get("related_predictions", [])),
+            ", ".join(claim["cited"]),
+            " ".join(europe_pmc_link(k) for k in keys),
+            *[""] * 8,
+        ]
+
+    claim_rows = [claim_row(c, "v1 (app/examples)", "research-report-v1") for c in audit["claims"]]
+    # The recovered v2 report's four evidence groups, so both prompts are reviewed on one sheet.
+    recovery = json.loads((PHASE4 / "v2_report_recovery.json").read_text(encoding="utf-8"))
+    for item in recovery["reconciled_evidence_label_audit"]["items"]:
         claim_rows.append(
-            [
-                claim["claim_id"],
-                claim["section"],
-                claim["statement"],
-                ", ".join(claim.get("related_predictions", [])),
-                ", ".join(claim["cited"]),
-                " ".join(europe_pmc_link(k) for k in keys),
-                "",
-                "",
-                "",
-                "",
-                "",
-                "",
-                "",
-            ]
+            claim_row(
+                {
+                    "claim_id": f"V2-E{item['item']}",
+                    "section": "published_evidence",
+                    "statement": item["claim_as_written"],
+                    "related_predictions": item["predictions"],
+                    "cited": item["cited"],
+                },
+                "v2 (recovered)",
+                "research-report-v2",
+            )
         )
     with (OUT / "claims_pilot.tsv").open("w", newline="\n", encoding="utf-8") as fh:
         writer = csv.writer(fh, delimiter="\t", lineterminator="\n")

@@ -1,0 +1,60 @@
+{
+  "schema": "perturbevidence.phase4c-preflight/1",
+  "verification_date": "2026-12-16",
+  "conclusion": "BLOCKED \u2014 zero-cost execution could not be established from this session. No live request was made.",
+  "model_availability": {
+    "model": "gemini-3.8-flash",
+    "available": true,
+    "evidence": "Google's official model page for gemini-3.8-flash is published and current.",
+    "source": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
+    "limits_documented": {
+      "input_tokens": 1048576,
+      "output_tokens": 65536
+    },
+    "caveat": "Availability was verified from the official documentation only. A programmatic check (models.get / models.list) requires an API key, so the model's availability to THIS project is not verified."
+  },
+  "free_tier_eligibility": {
+    "eligible": true,
+    "evidence": "The official model page lists free-tier input and output as 'Free of charge'. The pricing page states that free-tier usage has limited access to certain models.",
+    "sources": [
+      "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
+      "https://ai.google.dev/gemini-api/docs/pricing"
+    ],
+    "paid_rate_change_noted": "Paid standard rates double on 2027-01-01 (input $0.75 to $1.50, output $3.75 to $7.50 per million tokens); the introductory rate ends at year end. This affects PAID tiers only and does not change free-tier eligibility, but it is two weeks away and is recorded so a later run does not assume today's paid figures.",
+    "unverified_forum_reports": "Developer-forum posts report roughly 5 RPM / 250K TPM / 20 RPD for this model on free projects, and several report 429 RESOURCE_EXHAUSTED while the dashboard shows spare quota. These are user-observed, mutually inconsistent, and NOT confirmed by Google. They are recorded as context, not as the project's limits."
+  },
+  "blockers": [
+    {
+      "id": "B1",
+      "blocker": "No API credential is reachable by this session.",
+      "checked": [
+        "GEMINI_API_KEY and GOOGLE_API_KEY (the two the app accepts) are unset in the environment",
+        "no .env or .env.local in the repository",
+        ".streamlit/secrets.toml does not exist (only secrets.toml.example and local-secrets.toml.example)",
+        "no shell profile (~/.zshrc, ~/.zprofile, ~/.bashrc, ~/.bash_profile) sets either variable"
+      ],
+      "note": "Only presence was tested; no value was read or printed. Claude does not handle, type or paste API keys, so this blocker is not one Claude can clear even if a key exists elsewhere. Setting the credential is the project owner's action.",
+      "cleared_by": "the project owner exporting GEMINI_API_KEY in the shell that runs the pilot"
+    },
+    {
+      "id": "B2",
+      "blocker": "Billing status and the project's actual quota cannot be verified from here.",
+      "why": "Whether paid billing is enabled is a property of the Google Cloud / AI Studio project, visible only in its console. Rate limits are applied per project, not per key, and Google's rate-limits page directs readers to AI Studio to view them. Both require authenticated access to the owner's account, which Claude must not have.",
+      "source": "https://ai.google.dev/gemini-api/docs/rate-limits",
+      "cleared_by": "the project owner confirming, from AI Studio or the Cloud console: (a) the project is on the Free usage tier with no paid billing enabled, and (b) the remaining RPD is at least 8"
+    }
+  ],
+  "what_was_NOT_done": [
+    "No generation request was made.",
+    "No model-discovery request was made.",
+    "No billing was enabled.",
+    "No model was substituted.",
+    "No API key was requested, handled, typed or pasted."
+  ],
+  "requests_made": {
+    "generation": 0,
+    "model_discovery": 0,
+    "total_to_the_provider": 0
+  },
+  "if_the_blockers_are_cleared": "scripts/phase4_live_pilot.py is written, mock-dry-run and ready. It enforces the authorized caps at the provider boundary, verifies the frozen rankings before generating, and runs serially. It makes no request unless --live is passed explicitly."
+}

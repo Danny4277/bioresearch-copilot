@@ -69,7 +69,8 @@
         "inconclusive": 0
       },
       "provisional_review": "The DCTPP1 item is reasonably 'supports'; the ribosome-biogenesis item cited to a CDK8 depletion study and a colorectal correlation is still better described as contextual, the same error v1 made. The differentiation-block item grouping E2 and E3 under 'supports' overstates: E3 is overexpression and its own quoted text says the block is 'transient and reversible' and 'insufficient for leukemogenesis'.",
-      "agreement": "1 of 4 grouped evidence items agrees with review"
+      "agreement": "1 of 4 grouped evidence items agrees with review",
+      "superseded_note": "The 'agreement: 1 of 4' figure and the remark that the DCTPP1 item is 'reasonably supports' read as contradictory because they judged different things without saying so. Both are kept above as first written; reconciled_evidence_label_audit below replaces them."
     },
     "abstention_and_sufficiency": {
       "evidence_sufficiency_reported": "limited",
@@ -90,5 +91,89 @@
     "A first, single-generation answer on the residual-versus-control question: v2 framed it correctly where v1 did not.",
     "The evidence-label and context-mismatch problems are NOT resolved by v2 and persist into the shipped prompt.",
     "Classification metrics still cannot be computed: one v2 generation, four grouped evidence items, two observed classes, one annotator."
-  ]
+  ],
+  "reconciled_evidence_label_audit": {
+    "why_two_axes": "An evidence item can support a general biological mechanism while providing no direct support for this specific prediction. Collapsing the two into one label is what produced the apparent contradiction. Every item is now scored on both axes:\n  mechanism_support \u2014 does the cited text establish the general mechanism the claim states?\n  prediction_specific_support \u2014 does it bear directly on MYC loss of function in K562, the prediction's own target, perturbation direction and cell context?\nA 'supports' label in the report is a single label, so it is judged against the claim as the report wrote it; where the claim itself scopes the mechanism (as the DCTPP1 one does, saying 'in carcinoma cells'), that honesty counts in its favour on the mechanism axis and does not rescue the prediction-specific axis.",
+    "items": [
+      {
+        "item": 1,
+        "predictions": [
+          "-DCTPP1"
+        ],
+        "cited": [
+          "E7 = MED:42062634"
+        ],
+        "claim_as_written": "MYC transcriptionally activates DCTPP1 as part of an oncogenic feedback loop in carcinoma cells.",
+        "generated_label": "supports",
+        "mechanism_support": "supports",
+        "prediction_specific_support": "contextual",
+        "reviewed_label": "supports for the mechanism; contextual for the prediction",
+        "reasoning": "The quoted text states exactly what the claim states, and the claim scopes itself to carcinoma cells, so on the mechanism axis 'supports' is correct and the scoping is good practice. On the prediction-specific axis it is contextual: hepatocellular carcinoma, no K562, no MYC loss of function, so it does not show that -DCTPP1 is the right call for this cell. The inference MYC activates DCTPP1, therefore losing MYC lowers DCTPP1 is sound but is the report's reasoning, not the paper's result.",
+        "agrees_with_generated_label": "on the mechanism axis, yes"
+      },
+      {
+        "item": 2,
+        "predictions": [
+          "-WDR43",
+          "-RRP1B",
+          "-TSR1",
+          "-MRPL15"
+        ],
+        "cited": [
+          "E4 = MED:41402279",
+          "E10 = MED:41514470"
+        ],
+        "claim_as_written": "MYC activity drives ribosome biogenesis and sustains translational programs across tumor models.",
+        "generated_label": "supports",
+        "mechanism_support": "contextual",
+        "prediction_specific_support": "contextual",
+        "reviewed_label": "contextual",
+        "reasoning": "The general mechanism is well established in the literature, but these two citations do not establish it. E4 depletes CDK8, not MYC, and reports that CDK8 'cooperates with MYC'. E10 is a colorectal correlation whose own wording calls ribosome biogenesis 'a process known to be driven by MYC signalling' \u2014 it assumes the mechanism rather than testing it. So the item fails on the mechanism axis too, not only on cell-context transfer. This is the same error the v1 report made with the same two papers, and the repository's 2026-12-05 annotation already flagged it there.",
+        "agrees_with_generated_label": false
+      },
+      {
+        "item": 3,
+        "predictions": [
+          "+ALAS2",
+          "+HBZ",
+          "+GYPB"
+        ],
+        "cited": [
+          "E2 = MED:39206622",
+          "E3 = MED:41796634"
+        ],
+        "claim_as_written": "MYC overexpression imposes a block on hematopoietic differentiation, and MYC interacts with regulators of erythroid differentiation.",
+        "generated_label": "supports",
+        "mechanism_support": "inconclusive",
+        "prediction_specific_support": "contextual",
+        "reviewed_label": "inconclusive",
+        "reasoning": "The cited text partly works against the claim's strength. E3's own quoted sentence says the block is 'transient and reversible' and 'insufficient for leukemogenesis', which qualifies 'imposes a block' rather than supporting it; the report quotes that sentence and labels the item supports anyway. E2 establishes only that PELO regulates KLF10 through interaction with MYC, which is a weaker statement than 'MYC interacts with regulators of erythroid differentiation' as applied here. The perturbation is also the opposite of the prediction's: overexpression, not knockdown. This is the weakest of the four items and the one a reviewer should look at first.",
+        "agrees_with_generated_label": false
+      },
+      {
+        "item": 4,
+        "predictions": [
+          "+ALAS2"
+        ],
+        "cited": [
+          "E12 = MED:40697400"
+        ],
+        "claim_as_written": "ALAS2 is a major regulatory hub and marker of erythroid differentiation in K562 cells.",
+        "generated_label": "contextual",
+        "mechanism_support": "supports",
+        "prediction_specific_support": "contextual",
+        "reviewed_label": "contextual",
+        "reasoning": "Correctly labelled. K562 and erythroid differentiation, so the cell context matches, but the perturbation is hydroquinone exposure and the claim is about ALAS2's role rather than about MYC. Contextual is exactly right, and the report chose it.",
+        "agrees_with_generated_label": true
+      }
+    ],
+    "agreement": {
+      "on_the_label_as_the_report_wrote_it": "1 of 4 (item 4)",
+      "on_the_mechanism_axis": "2 of 4 (items 1 and 4)",
+      "reading": "The honest summary is that one of four labels is right as written, two of four citations establish the general mechanism they are cited for, and none of the four provides direct support for the specific MYC/K562 prediction. The systematic failure is not cell-context transfer alone: items 2 and 3 cite papers that do not establish even the general claim attached to them.",
+      "provisional": true,
+      "annotator_count": 1,
+      "metrics_not_computed": "Accuracy, macro F1 and a confusion matrix are still not computed: four items, one annotator, and 'contradicts' never appears."
+    }
+  }
 }

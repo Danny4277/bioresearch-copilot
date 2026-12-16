@@ -1,5 +1,27 @@
 # Proposed live Gemini evaluation — staged, and requires separate authorization
 
+> **Status, 2026-12-16: Stage 1 was authorized and did not run. It is blocked, not
+> declined.** The preflight could not establish zero-cost execution, so under the
+> authorization's own condition nothing was sent. Two blockers, both recorded with
+> evidence in `live/preflight.json`:
+>
+> 1. **No credential is reachable.** Neither `GEMINI_API_KEY` nor `GOOGLE_API_KEY` is set,
+>    there is no `.streamlit/secrets.toml`, no `.env`, and no shell profile sets either.
+>    Only presence was tested; no value was read. Claude does not handle API keys, so this
+>    is the project owner's step, not one that can be cleared from inside the session.
+> 2. **Billing status and the project's real quota cannot be verified from here.** Both
+>    live in the owner's AI Studio / Cloud console. Google's rate-limits page says limits
+>    are per project and must be read in AI Studio.
+>
+> What the preflight *did* establish from official documentation: `gemini-3.8-flash` is
+> current, and its free tier is free of charge for input and output. Paid rates double on
+> 2027-01-01, which affects paid tiers only.
+>
+> The harness is finished and proven: `scripts/phase4_live_pilot.py`, mock dry run in
+> `live/pilot_dry_run.json`. All four questions ran end to end, the retrieved evidence
+> matched the frozen rankings exactly for all four, and four reports cost four requests
+> against a cap of eight. Everything below is what *would* run.
+
 **Nothing in this file has been run.** No Gemini request was made in Phase 4. This is a
 proposal, revised after a v2 report was recovered locally.
 
@@ -137,3 +159,38 @@ verification 5/5 and 6/6, the context-mismatch and residual-confusion rates for 
 classification metrics left uncomputed and marked as such. That is a defensible endpoint.
 What it cannot do is measure abstention, because both recorded generations answer the same
 single question — and abstention is where the central claim fails.
+
+
+## The harness, as built and dry-run
+
+`scripts/phase4_live_pilot.py`. It sends nothing unless `--live` is passed.
+
+Request accounting is the part worth checking, because "four reports" is not "four
+requests":
+
+- Every call is counted **at the provider boundary**, by wrapping `generate_json` — not
+  inferred from the report count. The counter is checked *before* each call and raises
+  rather than continuing.
+- The SDK's own retries are already pinned off in released production code
+  (`HttpRetryOptions(attempts=1)` in `src/models/llm.py`), so one `generate_json` is one
+  outbound HTTP call. Nothing had to change for this.
+- The provider's own transient-error retry loop is set to **zero** for the pilot. With the
+  released `max_attempts = 2`, four reports cost **at most eight** requests, which is the
+  cap exactly. No untracked request is possible.
+- Model-discovery requests are counted separately. The harness makes none: availability was
+  checked against the published documentation instead, which costs nothing.
+
+Hard stops, each of which aborts the run: the request cap, an unrecoverable API error, a
+returned `model_version` that is not the requested model, and any mismatch between the
+evidence actually used and the frozen rankings.
+
+The dry run also discharges the pre-run verification: for all four questions the twelve
+evidence keys and their order are **identical** to `rankings.json`, so the live run would
+read the same papers in the same order as the offline benchmark.
+
+### What the dry run does not prove
+
+It proves the plumbing, the caps and the ranking identity. It proves nothing about the
+reports, because the mock provider writes the content. The token figures from the one
+recovered v2 report (4,660 input, 1,881 output, 1,948 thinking) are **one observation, not
+a bound** — the pilot records actual usage rather than assuming it.

@@ -212,7 +212,6 @@ def test_the_live_evaluation_is_only_proposed():
     text = (PHASE4 / "proposed_live_evaluation.md").read_text(encoding="utf-8")
     assert "Nothing in this file has been run" in text
     assert "Billing is not enabled" in text
-    assert not (PHASE4 / "live").exists(), "a live run directory exists; Phase 4 made no call"
 
 
 def test_the_rubric_separates_relevance_from_support_and_marks_labels_provisional():
@@ -344,8 +343,14 @@ def test_the_pilot_covers_q01_and_strategy_disagreements():
             (PHASE4 / "annotation" / "claims_pilot.tsv").open(encoding="utf-8"), delimiter="\t"
         )
     )
-    assert len(claims) == 9
+    assert len(claims) == 13  # nine v1 claims plus the four recovered v2 evidence groups
     assert all(row["claim_statement"].strip() for row in claims)
+    assert {row["prompt_version"] for row in claims} == {
+        "research-report-v1",
+        "research-report-v2",
+    }
+    for axis in ("mechanism_support", "prediction_specific_support"):
+        assert any(c.startswith(axis) for c in claims[0])
 
 
 def test_the_annotation_ids_match_the_provisional_set():
@@ -372,3 +377,106 @@ def test_the_live_proposal_is_staged_and_counts_requests_not_reports():
     assert "Billing is not enabled" in text
     assert "removing magnitudes does not make magnitude claims impossible" in text
     assert "thinking" in text.lower()
+
+
+def test_no_live_generation_ran_and_the_blocker_is_recorded():
+    preflight = read_json("live/preflight.json")
+    assert preflight["conclusion"].startswith("BLOCKED")
+    assert preflight["requests_made"] == {
+        "generation": 0,
+        "model_discovery": 0,
+        "total_to_the_provider": 0,
+    }
+    assert {b["id"] for b in preflight["blockers"]} == {"B1", "B2"}
+    # No live output may exist while the pilot is blocked: no pilot_run.json (the
+    # live-mode name) and no per-question report. The mock dry run is allowed.
+    names = sorted(p.name for p in (PHASE4 / "live").iterdir())
+    assert names == ["pilot_dry_run.json", "preflight.json"]
+    assert read_json("live/pilot_dry_run.json")["mode"] == "mock-dry-run"
+
+
+def test_the_preflight_cites_official_sources_and_claims_no_project_verification():
+    preflight = read_json("live/preflight.json")
+    assert preflight["model_availability"]["source"].startswith("https://ai.google.dev/")
+    assert "not verified" in preflight["model_availability"]["caveat"]
+    assert preflight["free_tier_eligibility"]["eligible"] is True
+    assert (
+        "NOT confirmed by Google" in preflight["free_tier_eligibility"]["unverified_forum_reports"]
+    )
+    assert "No API key was requested, handled, typed or pasted." in preflight["what_was_NOT_done"]
+
+
+def test_the_evidence_label_audit_is_reconciled_on_two_axes():
+    recovery = read_json("v2_report_recovery.json")
+    block = recovery["reconciled_evidence_label_audit"]
+    assert len(block["items"]) == 4
+    for item in block["items"]:
+        assert item["mechanism_support"]
+        assert item["prediction_specific_support"]
+        assert item["reasoning"]
+        assert item["claim_as_written"]
+    # None of the four gives direct support for the specific prediction.
+    assert all(item["prediction_specific_support"] != "supports" for item in block["items"])
+    assert block["agreement"]["on_the_label_as_the_report_wrote_it"].startswith("1 of 4")
+    assert block["agreement"]["on_the_mechanism_axis"].startswith("2 of 4")
+    assert block["agreement"]["provisional"] is True
+    assert recovery["audit_of_the_v2_claims"]["evidence_labels"]["superseded_note"]
+
+
+def test_the_rubric_separates_general_mechanism_from_the_specific_prediction():
+    text = (PHASE4 / "annotation_rubric.md").read_text(encoding="utf-8")
+    assert "mechanism_support" in text and "prediction_specific_support" in text
+    flat = " ".join(text.split())
+    assert "MYC loss of function in K562" in flat
+    assert "You are judging the citation, not the biology" in flat
+
+
+def test_the_dry_run_matched_the_frozen_rankings_and_stayed_in_cap():
+    run = read_json("live/pilot_dry_run.json")
+    assert run["mode"] == "mock-dry-run"
+    assert run["stopped_early"] is None
+    assert [r["question_id"] for r in run["reports"]] == ["Q06", "Q10", "Q14", "Q01"]
+    rankings = read_json("rankings.json")["rankings"]
+    for report in run["reports"]:
+        assert report["matches_frozen_ranking"] is True
+        # The identity itself, re-checked here rather than trusted from the flag.
+        expected = rankings[report["question_id"]]["perturbevidence_full"]
+        assert report["evidence_keys"] == expected
+    assert run["requests_made"]["within_cap"] is True
+    assert run["requests_made"]["generation"] <= run["requests_made"]["cap"] == 8
+    assert run["requests_made"]["model_discovery"] == 0
+
+
+def test_the_dry_run_used_the_released_configuration_and_the_frozen_pool():
+    run = read_json("live/pilot_dry_run.json")
+    repro = run["reproducibility"]
+    baseline = read_json("baseline.json")
+    assert repro["prompt_version"] == "research-report-v2"
+    assert repro["prompt_template_sha256"] == baseline["prompt"]["template_sha256"]
+    assert repro["pool_size"] == 424
+    settings = repro["settings"]
+    assert settings["max_attempts"] == 2
+    assert settings["max_output_tokens"] == 8192
+    assert settings["k"] == 12
+    assert settings["temperature"] is None
+    # fetch=False is the one departure: the frozen pool only, no new literature.
+    assert settings["fetch"] is False
+
+
+def test_the_pilot_harness_sends_nothing_without_an_explicit_flag():
+    source = (ROOT / "scripts" / "phase4_live_pilot.py").read_text(encoding="utf-8")
+    assert "MAX_GENERATION_REQUESTS = 8" in source
+    assert "MAX_REPORTS = 4" in source
+    # The live provider is only ever constructed behind args.live.
+    live_index = source.index("if args.live:")
+    assert source.index("GeminiProvider(max_retries=0)") > live_index
+    assert "MockLLMProvider()" in source
+    # The cap is checked before the call, not after.
+    cap_check = source.index("if self.generation_requests >= self._cap:")
+    assert cap_check < source.index("self._inner.generate_json(**kwargs)")
+
+
+def test_no_abstract_text_is_stored_under_live():
+    for path in (PHASE4 / "live").iterdir():
+        text = path.read_text(encoding="utf-8")
+        assert '"abstract"' not in text, f"{path.name} carries abstract text"

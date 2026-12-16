@@ -72,6 +72,30 @@ These are the four categories the application already uses. The operational test
 `supports` versus `contextual` is: **would removing this paper weaken the claim?** If the
 claim would stand unchanged, the label is `contextual`.
 
+### General mechanism versus this specific prediction
+
+**Score these separately. Collapsing them is the single most common labelling error found in
+both recorded reports.**
+
+- **`mechanism_support`** — does the cited text establish the *general* biological mechanism
+  the claim states? Judge the citation against the claim as written. A claim that scopes
+  itself honestly ("...in carcinoma cells") is judged on that scope, and the scoping counts
+  in its favour here.
+- **`prediction_specific_support`** — does the cited text bear directly on **MYC loss of
+  function in K562**: the prediction's own target, perturbation direction and cell context?
+
+The four combinations and what each means:
+
+| mechanism | prediction-specific | Reading |
+|---|---|---|
+| supports | supports | Direct support. Rare, and the only case where an unhedged `supports` is fully earned. |
+| supports | contextual | The mechanism is real but was shown elsewhere. The claim needs a hedge; the report's label should be `contextual` unless the claim itself scopes the transfer. |
+| contextual | contextual | The citation does not even establish the general mechanism — it may assume it, or perturb a different gene. Label `contextual` at best. |
+| inconclusive | anything | The cited text works against the claim's strength, for example by calling an effect "transient and reversible" while the claim calls it a block. |
+
+A claim can be true, well-known in the field, and still badly cited. You are judging the
+citation, not the biology.
+
 Additional per-claim fields, each yes/no with a reason:
 
 - `context_compatible` — same target, perturbation direction and cell context as the
