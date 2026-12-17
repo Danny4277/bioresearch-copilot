@@ -26,8 +26,8 @@
     "corpus_manifest_sha256_verified": true
   },
   "performance": {
-    "pool_embedding_seconds": 17.17,
-    "peak_memory_mb": 1132.7
+    "pool_embedding_seconds": 16.83,
+    "peak_memory_mb": 1243.3
   },
   "experiment_a_candidate_pool": {
     "B03": {
@@ -53,7 +53,7 @@
           "MED:42614357",
           "MED:42924439"
         ],
-        "seconds": 0.1231
+        "seconds": 0.123
       },
       "per_text_16": {
         "candidate_pool_size": 35,
@@ -79,7 +79,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.1238
+        "seconds": 0.1396
       },
       "per_text_32": {
         "candidate_pool_size": 76,
@@ -105,7 +105,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.1265
+        "seconds": 0.124
       },
       "full_corpus": {
         "candidate_pool_size": 424,
@@ -131,7 +131,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.1284
+        "seconds": 0.1283
       }
     },
     "B06": {
@@ -159,7 +159,7 @@
           "PPR:PPR1369683",
           "MED:41614906"
         ],
-        "seconds": 0.115
+        "seconds": 0.1191
       },
       "per_text_16": {
         "candidate_pool_size": 47,
@@ -185,7 +185,7 @@
           "MED:40100582",
           "MED:42062634"
         ],
-        "seconds": 0.1207
+        "seconds": 0.1158
       },
       "per_text_32": {
         "candidate_pool_size": 93,
@@ -211,7 +211,7 @@
           "MED:40100582",
           "MED:42062634"
         ],
-        "seconds": 0.1173
+        "seconds": 0.1264
       },
       "full_corpus": {
         "candidate_pool_size": 424,
@@ -237,7 +237,7 @@
           "MED:40100582",
           "MED:42062634"
         ],
-        "seconds": 0.1181
+        "seconds": 0.1173
       }
     },
     "B09": {
@@ -265,7 +265,7 @@
           "PPR:PPR1338192",
           "MED:41854887"
         ],
-        "seconds": 0.1208
+        "seconds": 0.117
       },
       "per_text_16": {
         "candidate_pool_size": 45,
@@ -291,7 +291,7 @@
           "PPR:PPR1338192",
           "MED:41854887"
         ],
-        "seconds": 0.118
+        "seconds": 0.1176
       },
       "per_text_32": {
         "candidate_pool_size": 89,
@@ -317,7 +317,7 @@
           "PPR:PPR1338192",
           "MED:41854887"
         ],
-        "seconds": 0.1177
+        "seconds": 0.1182
       },
       "full_corpus": {
         "candidate_pool_size": 424,
@@ -343,7 +343,7 @@
           "PPR:PPR1338192",
           "MED:41854887"
         ],
-        "seconds": 0.1221
+        "seconds": 0.1186
       }
     },
     "B11": {
@@ -371,7 +371,7 @@
           "MED:36339620",
           "MED:41353321"
         ],
-        "seconds": 0.1185
+        "seconds": 0.1142
       },
       "per_text_16": {
         "candidate_pool_size": 40,
@@ -397,7 +397,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.1256
+        "seconds": 0.1183
       },
       "per_text_32": {
         "candidate_pool_size": 76,
@@ -423,7 +423,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.1197
+        "seconds": 0.1172
       },
       "full_corpus": {
         "candidate_pool_size": 424,
@@ -449,7 +449,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.1192
+        "seconds": 0.1187
       }
     },
     "B14": {
@@ -477,7 +477,7 @@
           "PPR:PPR1369683",
           "MED:41614906"
         ],
-        "seconds": 0.1217
+        "seconds": 0.1174
       },
       "per_text_16": {
         "candidate_pool_size": 49,
@@ -503,7 +503,7 @@
           "MED:41168352",
           "MED:41970279"
         ],
-        "seconds": 0.1306
+        "seconds": 0.1151
       },
       "per_text_32": {
         "candidate_pool_size": 94,
@@ -529,7 +529,7 @@
           "MED:41168352",
           "MED:41970279"
         ],
-        "seconds": 0.1318
+        "seconds": 0.1152
       },
       "full_corpus": {
         "candidate_pool_size": 424,
@@ -555,7 +555,7 @@
           "MED:41168352",
           "MED:41970279"
         ],
-        "seconds": 0.1341
+        "seconds": 0.1137
       }
     },
     "B17": {
@@ -583,7 +583,7 @@
           "MED:41615750",
           "MED:42650789"
         ],
-        "seconds": 0.1308
+        "seconds": 0.1183
       },
       "per_text_16": {
         "candidate_pool_size": 47,
@@ -609,7 +609,7 @@
           "MED:41860998",
           "MED:41615750"
         ],
-        "seconds": 0.1301
+        "seconds": 0.1143
       },
       "per_text_32": {
         "candidate_pool_size": 93,
@@ -635,7 +635,7 @@
           "MED:41860998",
           "MED:41615750"
         ],
-        "seconds": 0.1289
+        "seconds": 0.116
       },
       "full_corpus": {
         "candidate_pool_size": 424,
@@ -661,7 +661,7 @@
           "MED:41860998",
           "MED:41615750"
         ],
-        "seconds": 0.1174
+        "seconds": 0.116
       }
     },
     "B21": {
@@ -686,7 +686,7 @@
           "MED:39206622",
           "MED:43169180"
         ],
-        "seconds": 0.1189
+        "seconds": 0.1168
       },
       "per_text_16": {
         "candidate_pool_size": 39,
@@ -712,7 +712,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.167
+        "seconds": 0.1549
       },
       "per_text_32": {
         "candidate_pool_size": 73,
@@ -738,7 +738,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.1157
+        "seconds": 0.1184
       },
       "full_corpus": {
         "candidate_pool_size": 424,
@@ -764,7 +764,7 @@
           "MED:42614357",
           "MED:42625328"
         ],
-        "seconds": 0.1153
+        "seconds": 0.1178
       }
     },
     "B23": {
@@ -792,7 +792,7 @@
           "PPR:PPR1369683",
           "MED:41614906"
         ],
-        "seconds": 0.1149
+        "seconds": 0.1169
       },
       "per_text_16": {
         "candidate_pool_size": 47,
@@ -818,7 +818,7 @@
           "MED:43006783",
           "PPR:PPR1369683"
         ],
-        "seconds": 0.1135
+        "seconds": 0.1155
       },
       "per_text_32": {
         "candidate_pool_size": 94,
@@ -844,7 +844,7 @@
           "MED:43006783",
           "PPR:PPR1369683"
         ],
-        "seconds": 0.1142
+        "seconds": 0.1155
       },
       "full_corpus": {
         "candidate_pool_size": 424,
@@ -870,7 +870,7 @@
           "MED:43006783",
           "PPR:PPR1369683"
         ],
-        "seconds": 0.1154
+        "seconds": 0.1162
       }
     }
   },
@@ -901,7 +901,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0197
+        "seconds": 0.02
       },
       "question_context": {
         "ranking": [
@@ -928,7 +928,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0393
+        "seconds": 0.0402
       },
       "released_full": {
         "ranking": [
@@ -955,7 +955,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.1997
+        "seconds": 0.1702
       },
       "bm25": {
         "ranking": [
@@ -982,34 +982,50 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0013
+        "seconds": 0.0014
       },
       "rrf_hybrid": {
         "ranking": [
           "MED:41970279",
           "MED:40154489",
+          "MED:42924439",
+          "MED:41777667",
           "MED:42062634",
+          "MED:43028101",
           "PPR:PPR1369683",
           "MED:42467924",
-          "MED:42982038",
-          "MED:43028101",
-          "MED:41826830",
-          "MED:41869563",
-          "MED:41777667",
-          "MED:34372874",
-          "MED:42924439",
-          "MED:43169686",
-          "MED:41827688",
+          "MED:39571652",
           "MED:39948336",
-          "MED:40822462",
-          "MED:36339620",
-          "MED:42780569",
-          "MED:40100582",
-          "MED:43093663"
+          "MED:43093663",
+          "MED:42982038",
+          "MED:42614357",
+          "MED:42625328",
+          "MED:43169686",
+          "MED:41331317",
+          "MED:42233780",
+          "MED:42131930",
+          "MED:41854887",
+          "MED:41827688"
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0,
+        "seconds": 0.0001,
+        "marginal_fusion_seconds": 0.0001,
+        "standalone_seconds": 0.1718,
+        "standalone_components": {
+          "released_full_seconds": 0.1702,
+          "bm25_seconds": 0.0014,
+          "fusion_seconds": 0.0001
+        },
+        "fusion_inputs": [
+          "bm25",
+          "released_full"
+        ],
+        "fusion_input_candidates": {
+          "released_full": 424,
+          "bm25": 424
+        },
+        "fusion_input_ids_equal_shared_pool": true,
         "rrf_k": 60
       }
     },
@@ -1039,7 +1055,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.019
+        "seconds": 0.0191
       },
       "question_context": {
         "ranking": [
@@ -1066,7 +1082,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0357
+        "seconds": 0.0368
       },
       "released_full": {
         "ranking": [
@@ -1093,7 +1109,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.1166
+        "seconds": 0.1143
       },
       "bm25": {
         "ranking": [
@@ -1131,23 +1147,39 @@
           "MED:42263739",
           "MED:39864622",
           "MED:40424086",
-          "MED:39571652",
-          "MED:42982038",
-          "MED:41826830",
           "MED:41970952",
-          "MED:42331751",
-          "MED:40154489",
-          "MED:42816612",
-          "MED:42165135",
-          "MED:34372874",
-          "MED:41307130",
+          "MED:39571652",
           "MED:40200166",
+          "MED:42816612",
+          "MED:40100582",
+          "MED:42165135",
+          "MED:41331317",
+          "MED:42462791",
+          "MED:42129196",
+          "MED:40650116",
           "MED:41897470",
-          "MED:41827688"
+          "MED:42331751",
+          "MED:41307130"
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0,
+        "seconds": 0.0001,
+        "marginal_fusion_seconds": 0.0001,
+        "standalone_seconds": 0.1158,
+        "standalone_components": {
+          "released_full_seconds": 0.1143,
+          "bm25_seconds": 0.0014,
+          "fusion_seconds": 0.0001
+        },
+        "fusion_inputs": [
+          "bm25",
+          "released_full"
+        ],
+        "fusion_input_candidates": {
+          "released_full": 424,
+          "bm25": 424
+        },
+        "fusion_input_ids_equal_shared_pool": true,
         "rrf_k": 60
       }
     },
@@ -1177,7 +1209,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0192
+        "seconds": 0.02
       },
       "question_context": {
         "ranking": [
@@ -1204,7 +1236,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0396
+        "seconds": 0.0368
       },
       "released_full": {
         "ranking": [
@@ -1231,7 +1263,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.1185
+        "seconds": 0.117
       },
       "bm25": {
         "ranking": [
@@ -1258,7 +1290,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0021
+        "seconds": 0.0023
       },
       "rrf_hybrid": {
         "ranking": [
@@ -1268,24 +1300,40 @@
           "MED:40100582",
           "PPR:PPR1338192",
           "MED:39948336",
-          "MED:40697400",
-          "MED:41970279",
-          "MED:42982038",
-          "MED:40899647",
-          "MED:41826830",
-          "MED:42409830",
-          "MED:40154489",
           "MED:39571652",
-          "MED:42263739",
-          "MED:41813898",
-          "MED:34372874",
+          "MED:40697400",
+          "MED:41331317",
+          "MED:41970279",
+          "MED:41439991",
+          "MED:41353321",
           "MED:40650116",
           "MED:42446929",
-          "MED:41353321"
+          "MED:37894821",
+          "MED:42331751",
+          "MED:42924439",
+          "MED:42982038",
+          "MED:39038020",
+          "MED:42780569"
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0,
+        "seconds": 0.0001,
+        "marginal_fusion_seconds": 0.0001,
+        "standalone_seconds": 0.1194,
+        "standalone_components": {
+          "released_full_seconds": 0.117,
+          "bm25_seconds": 0.0023,
+          "fusion_seconds": 0.0001
+        },
+        "fusion_inputs": [
+          "bm25",
+          "released_full"
+        ],
+        "fusion_input_candidates": {
+          "released_full": 424,
+          "bm25": 424
+        },
+        "fusion_input_ids_equal_shared_pool": true,
         "rrf_k": 60
       }
     },
@@ -1315,7 +1363,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0187
+        "seconds": 0.0194
       },
       "question_context": {
         "ranking": [
@@ -1342,7 +1390,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.037
+        "seconds": 0.0365
       },
       "released_full": {
         "ranking": [
@@ -1369,7 +1417,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.1176
+        "seconds": 0.117
       },
       "bm25": {
         "ranking": [
@@ -1400,30 +1448,46 @@
       },
       "rrf_hybrid": {
         "ranking": [
-          "MED:41353321",
-          "MED:41191529",
-          "MED:42982038",
-          "MED:41826830",
-          "MED:42851411",
-          "MED:40154489",
-          "MED:42814835",
-          "MED:34372874",
-          "PPR:PPR1221910",
-          "MED:41827688",
           "PPR:PPR1296398",
-          "MED:39948336",
-          "MED:43107246",
-          "MED:42218538",
-          "MED:42780569",
-          "MED:41970279",
-          "MED:43061724",
-          "MED:40100582",
+          "MED:41191529",
+          "MED:41353321",
+          "MED:41854887",
+          "MED:42924439",
           "MED:43028101",
-          "MED:42062634"
+          "MED:43061724",
+          "MED:42982038",
+          "MED:42646313",
+          "MED:41970279",
+          "MED:39948336",
+          "MED:42780569",
+          "MED:42743920",
+          "MED:42131930",
+          "MED:40154489",
+          "MED:42983537",
+          "MED:42062634",
+          "MED:42814835",
+          "MED:41827688",
+          "MED:42614357"
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0,
+        "seconds": 0.0001,
+        "marginal_fusion_seconds": 0.0001,
+        "standalone_seconds": 0.1184,
+        "standalone_components": {
+          "released_full_seconds": 0.117,
+          "bm25_seconds": 0.0013,
+          "fusion_seconds": 0.0001
+        },
+        "fusion_inputs": [
+          "bm25",
+          "released_full"
+        ],
+        "fusion_input_candidates": {
+          "released_full": 424,
+          "bm25": 424
+        },
+        "fusion_input_ids_equal_shared_pool": true,
         "rrf_k": 60
       }
     },
@@ -1453,7 +1517,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0211
+        "seconds": 0.0184
       },
       "question_context": {
         "ranking": [
@@ -1480,7 +1544,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0425
+        "seconds": 0.036
       },
       "released_full": {
         "ranking": [
@@ -1507,7 +1571,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.1318
+        "seconds": 0.1163
       },
       "bm25": {
         "ranking": [
@@ -1534,7 +1598,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0014
+        "seconds": 0.0012
       },
       "rrf_hybrid": {
         "ranking": [
@@ -1546,22 +1610,38 @@
           "MED:42967865",
           "MED:42751195",
           "MED:36359860",
-          "MED:42982038",
-          "MED:41826830",
-          "MED:40154489",
-          "MED:42099806",
-          "MED:34372874",
           "MED:41697720",
-          "MED:41391488",
-          "MED:43176189",
-          "MED:42511079",
-          "MED:40650116",
+          "MED:42099806",
+          "MED:42263739",
           "MED:39206622",
-          "MED:41897470"
+          "MED:41897470",
+          "MED:41439991",
+          "MED:40650116",
+          "MED:40154489",
+          "MED:41168352",
+          "MED:38876253",
+          "MED:42908131",
+          "MED:42691027"
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0,
+        "seconds": 0.0001,
+        "marginal_fusion_seconds": 0.0001,
+        "standalone_seconds": 0.1177,
+        "standalone_components": {
+          "released_full_seconds": 0.1163,
+          "bm25_seconds": 0.0012,
+          "fusion_seconds": 0.0001
+        },
+        "fusion_inputs": [
+          "bm25",
+          "released_full"
+        ],
+        "fusion_input_candidates": {
+          "released_full": 424,
+          "bm25": 424
+        },
+        "fusion_input_ids_equal_shared_pool": true,
         "rrf_k": 60
       }
     },
@@ -1591,7 +1671,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0189
+        "seconds": 0.0191
       },
       "question_context": {
         "ranking": [
@@ -1618,7 +1698,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.037
+        "seconds": 0.0364
       },
       "released_full": {
         "ranking": [
@@ -1645,7 +1725,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.1164
+        "seconds": 0.1159
       },
       "bm25": {
         "ranking": [
@@ -1672,34 +1752,50 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0015
+        "seconds": 0.0016
       },
       "rrf_hybrid": {
         "ranking": [
           "MED:41777667",
-          "MED:42640367",
-          "MED:41615750",
-          "MED:36695333",
-          "MED:42982038",
-          "MED:40431738",
-          "MED:41826830",
-          "MED:40154489",
           "MED:42650789",
-          "MED:34372874",
-          "MED:42975377",
-          "MED:39205555",
-          "MED:41827688",
-          "MED:42816485",
-          "MED:39948336",
+          "MED:42640367",
           "MED:41761918",
+          "MED:41615750",
+          "MED:42816485",
+          "MED:36695333",
+          "MED:40362410",
+          "MED:39948336",
+          "MED:40154489",
           "MED:42780569",
-          "MED:41970279",
-          "MED:40100582",
-          "MED:41869563"
+          "MED:40431738",
+          "MED:41414671",
+          "MED:42982038",
+          "MED:41826830",
+          "MED:39205555",
+          "MED:42975377",
+          "PPR:PPR1309017",
+          "PPR:PPR1369683",
+          "MED:41614906"
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0,
+        "seconds": 0.0001,
+        "marginal_fusion_seconds": 0.0001,
+        "standalone_seconds": 0.1176,
+        "standalone_components": {
+          "released_full_seconds": 0.1159,
+          "bm25_seconds": 0.0016,
+          "fusion_seconds": 0.0001
+        },
+        "fusion_inputs": [
+          "bm25",
+          "released_full"
+        ],
+        "fusion_input_candidates": {
+          "released_full": 424,
+          "bm25": 424
+        },
+        "fusion_input_ids_equal_shared_pool": true,
         "rrf_k": 60
       }
     },
@@ -1729,7 +1825,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0191
+        "seconds": 0.0192
       },
       "question_context": {
         "ranking": [
@@ -1783,7 +1879,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.1165
+        "seconds": 0.114
       },
       "bm25": {
         "ranking": [
@@ -1815,29 +1911,45 @@
       "rrf_hybrid": {
         "ranking": [
           "MED:39206622",
+          "MED:41826830",
           "MED:41860998",
+          "MED:40154489",
+          "MED:40697400",
+          "MED:40100582",
+          "MED:42586446",
           "MED:42625328",
           "MED:42982038",
-          "MED:41826830",
-          "MED:43091864",
-          "MED:40154489",
+          "MED:43093663",
+          "MED:41353321",
           "MED:41414671",
-          "MED:34372874",
-          "MED:42586446",
-          "MED:40697400",
-          "MED:41827688",
-          "MED:39948336",
-          "MED:42780569",
-          "PPR:PPR1346426",
-          "MED:41970279",
-          "MED:43028138",
-          "MED:40100582",
           "MED:42589252",
-          "MED:42062634"
+          "PPR:PPR1369683",
+          "MED:41854887",
+          "MED:41827688",
+          "MED:43040035",
+          "MED:42780569",
+          "MED:43169180",
+          "MED:39342179"
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0,
+        "seconds": 0.0001,
+        "marginal_fusion_seconds": 0.0001,
+        "standalone_seconds": 0.1158,
+        "standalone_components": {
+          "released_full_seconds": 0.114,
+          "bm25_seconds": 0.0017,
+          "fusion_seconds": 0.0001
+        },
+        "fusion_inputs": [
+          "bm25",
+          "released_full"
+        ],
+        "fusion_input_candidates": {
+          "released_full": 424,
+          "bm25": 424
+        },
+        "fusion_input_ids_equal_shared_pool": true,
         "rrf_k": 60
       }
     },
@@ -1894,7 +2006,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0456
+        "seconds": 0.046
       },
       "released_full": {
         "ranking": [
@@ -1921,7 +2033,7 @@
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.1158
+        "seconds": 0.116
       },
       "bm25": {
         "ranking": [
@@ -1958,27 +2070,44 @@
           "MED:40424086",
           "MED:43006783",
           "MED:38892446",
-          "MED:42263739",
-          "MED:42982038",
-          "MED:41826830",
-          "MED:40154489",
-          "MED:34372874",
-          "MED:40650116",
-          "MED:39791711",
-          "MED:40680731",
           "MED:42331751",
+          "MED:42263739",
+          "MED:40680731",
+          "MED:40650116",
+          "MED:40100582",
+          "MED:41650821",
+          "MED:39206622",
+          "MED:39571652",
+          "MED:42446929",
+          "MED:41168352",
           "MED:41827688",
-          "MED:42380666",
-          "PPR:PPR1224432",
-          "MED:39948336",
-          "MED:42658887"
+          "MED:39864622",
+          "MED:42691027",
+          "MED:42380666"
         ],
         "scored_candidates": 424,
         "returned": 20,
-        "seconds": 0.0,
+        "seconds": 0.0001,
+        "marginal_fusion_seconds": 0.0001,
+        "standalone_seconds": 0.1177,
+        "standalone_components": {
+          "released_full_seconds": 0.116,
+          "bm25_seconds": 0.0016,
+          "fusion_seconds": 0.0001
+        },
+        "fusion_inputs": [
+          "bm25",
+          "released_full"
+        ],
+        "fusion_input_candidates": {
+          "released_full": 424,
+          "bm25": 424
+        },
+        "fusion_input_ids_equal_shared_pool": true,
         "rrf_k": 60
       }
     }
   },
-  "equal_pool_guarantee": "In Experiment B every ranker scored all 424 documents and drew its results from that same set. This is the condition Phase 5A could not meet."
+  "equal_pool_guarantee": "In Experiment B every ranker scored all 424 documents and drew its results from that same set. This is the condition Phase 5A could not meet.",
+  "fusion_correction": "The hybrid fuses the two complete orderings over all 424 documents and truncates only afterwards. The first Phase 5B run fused two already-truncated top-20 lists, which held the hybrid to the union of those lists instead of the shared pool; those artifacts are kept under superseded/ and the defect is recorded as C22 in benchmarks/phase4/corrections.md. Candidate-ID equality is asserted on the lists that enter the fusion, not on a count beside them. rrf_hybrid reports marginal_fusion_seconds (the fusion step) and standalone_seconds (both complete rankings plus the fusion), because the fusion step alone understates what running the hybrid costs."
 }

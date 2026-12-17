@@ -1,0 +1,795 @@
+{
+  "schema": "perturbevidence.phase5b-annotation/2",
+  "scope": "full",
+  "pairs": 316,
+  "questions": 24,
+  "top_n": 5,
+  "seed": 20261216,
+  "reviewer_facing_files": [
+    "annotation/full_top5.tsv",
+    "annotation/INSTRUCTIONS.md"
+  ],
+  "not_reviewer_facing": [
+    "annotation/full_top5_key.json",
+    "annotation/index_full_top5.json"
+  ],
+  "coverage_of_each_ranker_top5": {
+    "question_only": {
+      "top_n_total": 120,
+      "covered_total": 120,
+      "fraction": 1.0
+    },
+    "question_context": {
+      "top_n_total": 120,
+      "covered_total": 120,
+      "fraction": 1.0
+    },
+    "released_full": {
+      "top_n_total": 120,
+      "covered_total": 120,
+      "fraction": 1.0
+    },
+    "bm25": {
+      "top_n_total": 120,
+      "covered_total": 120,
+      "fraction": 1.0
+    },
+    "rrf_hybrid": {
+      "top_n_total": 120,
+      "covered_total": 120,
+      "fraction": 1.0
+    }
+  },
+  "coverage_per_question": {
+    "B01": {
+      "deduplicated_top_pool": 16,
+      "selected": 16,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B02": {
+      "deduplicated_top_pool": 15,
+      "selected": 15,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B03": {
+      "deduplicated_top_pool": 14,
+      "selected": 14,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B04": {
+      "deduplicated_top_pool": 11,
+      "selected": 11,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B05": {
+      "deduplicated_top_pool": 18,
+      "selected": 18,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B06": {
+      "deduplicated_top_pool": 9,
+      "selected": 9,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B07": {
+      "deduplicated_top_pool": 13,
+      "selected": 13,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B08": {
+      "deduplicated_top_pool": 11,
+      "selected": 11,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B09": {
+      "deduplicated_top_pool": 11,
+      "selected": 11,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B10": {
+      "deduplicated_top_pool": 14,
+      "selected": 14,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B11": {
+      "deduplicated_top_pool": 17,
+      "selected": 17,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B12": {
+      "deduplicated_top_pool": 16,
+      "selected": 16,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B13": {
+      "deduplicated_top_pool": 12,
+      "selected": 12,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B14": {
+      "deduplicated_top_pool": 12,
+      "selected": 12,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B15": {
+      "deduplicated_top_pool": 9,
+      "selected": 9,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B16": {
+      "deduplicated_top_pool": 17,
+      "selected": 17,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B17": {
+      "deduplicated_top_pool": 14,
+      "selected": 14,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B18": {
+      "deduplicated_top_pool": 12,
+      "selected": 12,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B19": {
+      "deduplicated_top_pool": 13,
+      "selected": 13,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B20": {
+      "deduplicated_top_pool": 13,
+      "selected": 13,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B21": {
+      "deduplicated_top_pool": 14,
+      "selected": 14,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B22": {
+      "deduplicated_top_pool": 12,
+      "selected": 12,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B23": {
+      "deduplicated_top_pool": 9,
+      "selected": 9,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    },
+    "B24": {
+      "deduplicated_top_pool": 14,
+      "selected": 14,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 5,
+          "fraction": 1.0
+        }
+      }
+    }
+  },
+  "blinding": {
+    "columns_carry": "question text, paper bibliographic fields, Europe PMC link",
+    "columns_do_not_carry": "ranker, rank position, how many rankers retrieved the paper, any automated relevance label, the question id, the question's split, and the evidence type the question was written to expect",
+    "row_order": "shuffled with the frozen seed, so sheet position carries nothing"
+  },
+  "unjudged": "Pairs outside this scope are unjudged, not irrelevant. Metrics computed from returned labels state pooled recall over the judged pool only and never equate it with exhaustive corpus recall."
+}

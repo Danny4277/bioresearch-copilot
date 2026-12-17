@@ -1,0 +1,1587 @@
+{
+  "what_this_is": "Maps each blinded row back to its question and paper. Kept in a separate file so the annotation sheet carries no question id, no ranker, no rank, no automated label and no statement of expected evidence. This file is not part of the reviewer-facing materials.",
+  "scope": "full",
+  "seed": 20261216,
+  "rows": [
+    {
+      "row_id": "A0001",
+      "question_id": "B13",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0002",
+      "question_id": "B09",
+      "paper_key": "PPR:PPR1338192"
+    },
+    {
+      "row_id": "A0003",
+      "question_id": "B02",
+      "paper_key": "MED:42915689"
+    },
+    {
+      "row_id": "A0004",
+      "question_id": "B08",
+      "paper_key": "MED:36339620"
+    },
+    {
+      "row_id": "A0005",
+      "question_id": "B17",
+      "paper_key": "MED:41761918"
+    },
+    {
+      "row_id": "A0006",
+      "question_id": "B04",
+      "paper_key": "MED:42771288"
+    },
+    {
+      "row_id": "A0007",
+      "question_id": "B19",
+      "paper_key": "PPR:PPR1306931"
+    },
+    {
+      "row_id": "A0008",
+      "question_id": "B18",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0009",
+      "question_id": "B01",
+      "paper_key": "MED:42625328"
+    },
+    {
+      "row_id": "A0010",
+      "question_id": "B12",
+      "paper_key": "MED:42782284"
+    },
+    {
+      "row_id": "A0011",
+      "question_id": "B18",
+      "paper_key": "MED:39038020"
+    },
+    {
+      "row_id": "A0012",
+      "question_id": "B19",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0013",
+      "question_id": "B01",
+      "paper_key": "MED:40650116"
+    },
+    {
+      "row_id": "A0014",
+      "question_id": "B22",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0015",
+      "question_id": "B24",
+      "paper_key": "MED:41650821"
+    },
+    {
+      "row_id": "A0016",
+      "question_id": "B08",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0017",
+      "question_id": "B05",
+      "paper_key": "MED:41777667"
+    },
+    {
+      "row_id": "A0018",
+      "question_id": "B20",
+      "paper_key": "MED:42664970"
+    },
+    {
+      "row_id": "A0019",
+      "question_id": "B11",
+      "paper_key": "MED:41970279"
+    },
+    {
+      "row_id": "A0020",
+      "question_id": "B13",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0021",
+      "question_id": "B22",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0022",
+      "question_id": "B05",
+      "paper_key": "PPR:PPR1309017"
+    },
+    {
+      "row_id": "A0023",
+      "question_id": "B17",
+      "paper_key": "MED:42650789"
+    },
+    {
+      "row_id": "A0024",
+      "question_id": "B23",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0025",
+      "question_id": "B11",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0026",
+      "question_id": "B13",
+      "paper_key": "MED:42754320"
+    },
+    {
+      "row_id": "A0027",
+      "question_id": "B21",
+      "paper_key": "MED:41414671"
+    },
+    {
+      "row_id": "A0028",
+      "question_id": "B18",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0029",
+      "question_id": "B15",
+      "paper_key": "MED:42074203"
+    },
+    {
+      "row_id": "A0030",
+      "question_id": "B03",
+      "paper_key": "MED:43028101"
+    },
+    {
+      "row_id": "A0031",
+      "question_id": "B05",
+      "paper_key": "MED:42245728"
+    },
+    {
+      "row_id": "A0032",
+      "question_id": "B17",
+      "paper_key": "MED:41615750"
+    },
+    {
+      "row_id": "A0033",
+      "question_id": "B08",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0034",
+      "question_id": "B11",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0035",
+      "question_id": "B20",
+      "paper_key": "MED:42230636"
+    },
+    {
+      "row_id": "A0036",
+      "question_id": "B16",
+      "paper_key": "MED:42520198"
+    },
+    {
+      "row_id": "A0037",
+      "question_id": "B09",
+      "paper_key": "MED:39206622"
+    },
+    {
+      "row_id": "A0038",
+      "question_id": "B03",
+      "paper_key": "PPR:PPR1369683"
+    },
+    {
+      "row_id": "A0039",
+      "question_id": "B21",
+      "paper_key": "MED:39206622"
+    },
+    {
+      "row_id": "A0040",
+      "question_id": "B14",
+      "paper_key": "MED:42099806"
+    },
+    {
+      "row_id": "A0041",
+      "question_id": "B16",
+      "paper_key": "MED:42405209"
+    },
+    {
+      "row_id": "A0042",
+      "question_id": "B11",
+      "paper_key": "MED:41353321"
+    },
+    {
+      "row_id": "A0043",
+      "question_id": "B01",
+      "paper_key": "MED:41970279"
+    },
+    {
+      "row_id": "A0044",
+      "question_id": "B18",
+      "paper_key": "MED:42331751"
+    },
+    {
+      "row_id": "A0045",
+      "question_id": "B08",
+      "paper_key": "PPR:PPR1369683"
+    },
+    {
+      "row_id": "A0046",
+      "question_id": "B07",
+      "paper_key": "MED:42218538"
+    },
+    {
+      "row_id": "A0047",
+      "question_id": "B02",
+      "paper_key": "MED:41353321"
+    },
+    {
+      "row_id": "A0048",
+      "question_id": "B24",
+      "paper_key": "MED:41970952"
+    },
+    {
+      "row_id": "A0049",
+      "question_id": "B07",
+      "paper_key": "PPR:PPR1338192"
+    },
+    {
+      "row_id": "A0050",
+      "question_id": "B05",
+      "paper_key": "MED:41854887"
+    },
+    {
+      "row_id": "A0051",
+      "question_id": "B16",
+      "paper_key": "MED:42974393"
+    },
+    {
+      "row_id": "A0052",
+      "question_id": "B07",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0053",
+      "question_id": "B05",
+      "paper_key": "MED:43053181"
+    },
+    {
+      "row_id": "A0054",
+      "question_id": "B01",
+      "paper_key": "MED:41331317"
+    },
+    {
+      "row_id": "A0055",
+      "question_id": "B08",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0056",
+      "question_id": "B01",
+      "paper_key": "MED:42012754"
+    },
+    {
+      "row_id": "A0057",
+      "question_id": "B21",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0058",
+      "question_id": "B14",
+      "paper_key": "MED:42967865"
+    },
+    {
+      "row_id": "A0059",
+      "question_id": "B01",
+      "paper_key": "MED:39948336"
+    },
+    {
+      "row_id": "A0060",
+      "question_id": "B20",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0061",
+      "question_id": "B22",
+      "paper_key": "MED:42263739"
+    },
+    {
+      "row_id": "A0062",
+      "question_id": "B21",
+      "paper_key": "MED:39948336"
+    },
+    {
+      "row_id": "A0063",
+      "question_id": "B10",
+      "paper_key": "MED:39948336"
+    },
+    {
+      "row_id": "A0064",
+      "question_id": "B18",
+      "paper_key": "MED:43047894"
+    },
+    {
+      "row_id": "A0065",
+      "question_id": "B05",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0066",
+      "question_id": "B10",
+      "paper_key": "MED:36339620"
+    },
+    {
+      "row_id": "A0067",
+      "question_id": "B23",
+      "paper_key": "MED:41693617"
+    },
+    {
+      "row_id": "A0068",
+      "question_id": "B22",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0069",
+      "question_id": "B21",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0070",
+      "question_id": "B12",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0071",
+      "question_id": "B07",
+      "paper_key": "MED:42743920"
+    },
+    {
+      "row_id": "A0072",
+      "question_id": "B07",
+      "paper_key": "MED:36339620"
+    },
+    {
+      "row_id": "A0073",
+      "question_id": "B10",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0074",
+      "question_id": "B16",
+      "paper_key": "MED:42985053"
+    },
+    {
+      "row_id": "A0075",
+      "question_id": "B14",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0076",
+      "question_id": "B15",
+      "paper_key": "PPR:PPR1306931"
+    },
+    {
+      "row_id": "A0077",
+      "question_id": "B03",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0078",
+      "question_id": "B01",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0079",
+      "question_id": "B22",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0080",
+      "question_id": "B09",
+      "paper_key": "MED:42691027"
+    },
+    {
+      "row_id": "A0081",
+      "question_id": "B09",
+      "paper_key": "MED:40899647"
+    },
+    {
+      "row_id": "A0082",
+      "question_id": "B20",
+      "paper_key": "MED:36339620"
+    },
+    {
+      "row_id": "A0083",
+      "question_id": "B19",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0084",
+      "question_id": "B10",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0085",
+      "question_id": "B24",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0086",
+      "question_id": "B11",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0087",
+      "question_id": "B09",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0088",
+      "question_id": "B16",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0089",
+      "question_id": "B12",
+      "paper_key": "MED:39948336"
+    },
+    {
+      "row_id": "A0090",
+      "question_id": "B12",
+      "paper_key": "MED:42577687"
+    },
+    {
+      "row_id": "A0091",
+      "question_id": "B15",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0092",
+      "question_id": "B06",
+      "paper_key": "MED:42263739"
+    },
+    {
+      "row_id": "A0093",
+      "question_id": "B12",
+      "paper_key": "MED:42920830"
+    },
+    {
+      "row_id": "A0094",
+      "question_id": "B16",
+      "paper_key": "MED:43040035"
+    },
+    {
+      "row_id": "A0095",
+      "question_id": "B19",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0096",
+      "question_id": "B21",
+      "paper_key": "MED:41860998"
+    },
+    {
+      "row_id": "A0097",
+      "question_id": "B21",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0098",
+      "question_id": "B02",
+      "paper_key": "PPR:PPR1369683"
+    },
+    {
+      "row_id": "A0099",
+      "question_id": "B13",
+      "paper_key": "MED:42331751"
+    },
+    {
+      "row_id": "A0100",
+      "question_id": "B11",
+      "paper_key": "PPR:PPR1296398"
+    },
+    {
+      "row_id": "A0101",
+      "question_id": "B07",
+      "paper_key": "MED:42959341"
+    },
+    {
+      "row_id": "A0102",
+      "question_id": "B24",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0103",
+      "question_id": "B04",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0104",
+      "question_id": "B05",
+      "paper_key": "MED:42780569"
+    },
+    {
+      "row_id": "A0105",
+      "question_id": "B07",
+      "paper_key": "MED:40540751"
+    },
+    {
+      "row_id": "A0106",
+      "question_id": "B24",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0107",
+      "question_id": "B12",
+      "paper_key": "MED:43082768"
+    },
+    {
+      "row_id": "A0108",
+      "question_id": "B24",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0109",
+      "question_id": "B15",
+      "paper_key": "MED:41069986"
+    },
+    {
+      "row_id": "A0110",
+      "question_id": "B05",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0111",
+      "question_id": "B03",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0112",
+      "question_id": "B09",
+      "paper_key": "MED:39571652"
+    },
+    {
+      "row_id": "A0113",
+      "question_id": "B24",
+      "paper_key": "MED:42230398"
+    },
+    {
+      "row_id": "A0114",
+      "question_id": "B03",
+      "paper_key": "MED:42614357"
+    },
+    {
+      "row_id": "A0115",
+      "question_id": "B17",
+      "paper_key": "MED:42975377"
+    },
+    {
+      "row_id": "A0116",
+      "question_id": "B01",
+      "paper_key": "MED:42233780"
+    },
+    {
+      "row_id": "A0117",
+      "question_id": "B20",
+      "paper_key": "MED:41728950"
+    },
+    {
+      "row_id": "A0118",
+      "question_id": "B19",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0119",
+      "question_id": "B21",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0120",
+      "question_id": "B18",
+      "paper_key": "MED:38290102"
+    },
+    {
+      "row_id": "A0121",
+      "question_id": "B16",
+      "paper_key": "MED:41420243"
+    },
+    {
+      "row_id": "A0122",
+      "question_id": "B23",
+      "paper_key": "MED:38876253"
+    },
+    {
+      "row_id": "A0123",
+      "question_id": "B01",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0124",
+      "question_id": "B11",
+      "paper_key": "PPR:PPR1221910"
+    },
+    {
+      "row_id": "A0125",
+      "question_id": "B19",
+      "paper_key": "MED:42915689"
+    },
+    {
+      "row_id": "A0126",
+      "question_id": "B14",
+      "paper_key": "MED:42751195"
+    },
+    {
+      "row_id": "A0127",
+      "question_id": "B01",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0128",
+      "question_id": "B03",
+      "paper_key": "MED:41777667"
+    },
+    {
+      "row_id": "A0129",
+      "question_id": "B10",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0130",
+      "question_id": "B06",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0131",
+      "question_id": "B19",
+      "paper_key": "MED:39206622"
+    },
+    {
+      "row_id": "A0132",
+      "question_id": "B07",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0133",
+      "question_id": "B15",
+      "paper_key": "MED:42528148"
+    },
+    {
+      "row_id": "A0134",
+      "question_id": "B08",
+      "paper_key": "MED:42717539"
+    },
+    {
+      "row_id": "A0135",
+      "question_id": "B17",
+      "paper_key": "MED:41777667"
+    },
+    {
+      "row_id": "A0136",
+      "question_id": "B13",
+      "paper_key": "MED:41168352"
+    },
+    {
+      "row_id": "A0137",
+      "question_id": "B11",
+      "paper_key": "MED:41191529"
+    },
+    {
+      "row_id": "A0138",
+      "question_id": "B20",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0139",
+      "question_id": "B12",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0140",
+      "question_id": "B04",
+      "paper_key": "MED:42277819"
+    },
+    {
+      "row_id": "A0141",
+      "question_id": "B06",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0142",
+      "question_id": "B16",
+      "paper_key": "MED:42882896"
+    },
+    {
+      "row_id": "A0143",
+      "question_id": "B24",
+      "paper_key": "MED:42331751"
+    },
+    {
+      "row_id": "A0144",
+      "question_id": "B11",
+      "paper_key": "MED:41854887"
+    },
+    {
+      "row_id": "A0145",
+      "question_id": "B06",
+      "paper_key": "MED:41650821"
+    },
+    {
+      "row_id": "A0146",
+      "question_id": "B11",
+      "paper_key": "MED:42814835"
+    },
+    {
+      "row_id": "A0147",
+      "question_id": "B21",
+      "paper_key": "MED:42586446"
+    },
+    {
+      "row_id": "A0148",
+      "question_id": "B14",
+      "paper_key": "MED:41824385"
+    },
+    {
+      "row_id": "A0149",
+      "question_id": "B23",
+      "paper_key": "MED:40424086"
+    },
+    {
+      "row_id": "A0150",
+      "question_id": "B14",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0151",
+      "question_id": "B14",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0152",
+      "question_id": "B18",
+      "paper_key": "PPR:PPR1338192"
+    },
+    {
+      "row_id": "A0153",
+      "question_id": "B20",
+      "paper_key": "MED:42062634"
+    },
+    {
+      "row_id": "A0154",
+      "question_id": "B11",
+      "paper_key": "MED:42851411"
+    },
+    {
+      "row_id": "A0155",
+      "question_id": "B17",
+      "paper_key": "MED:42640367"
+    },
+    {
+      "row_id": "A0156",
+      "question_id": "B07",
+      "paper_key": "MED:42803869"
+    },
+    {
+      "row_id": "A0157",
+      "question_id": "B01",
+      "paper_key": "MED:41361183"
+    },
+    {
+      "row_id": "A0158",
+      "question_id": "B16",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0159",
+      "question_id": "B22",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0160",
+      "question_id": "B05",
+      "paper_key": "MED:41970279"
+    },
+    {
+      "row_id": "A0161",
+      "question_id": "B04",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0162",
+      "question_id": "B13",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0163",
+      "question_id": "B09",
+      "paper_key": "MED:42409830"
+    },
+    {
+      "row_id": "A0164",
+      "question_id": "B19",
+      "paper_key": "MED:39948336"
+    },
+    {
+      "row_id": "A0165",
+      "question_id": "B14",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0166",
+      "question_id": "B12",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0167",
+      "question_id": "B22",
+      "paper_key": "MED:39948336"
+    },
+    {
+      "row_id": "A0168",
+      "question_id": "B12",
+      "paper_key": "MED:42601820"
+    },
+    {
+      "row_id": "A0169",
+      "question_id": "B17",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0170",
+      "question_id": "B21",
+      "paper_key": "MED:41970279"
+    },
+    {
+      "row_id": "A0171",
+      "question_id": "B11",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0172",
+      "question_id": "B17",
+      "paper_key": "MED:36695333"
+    },
+    {
+      "row_id": "A0173",
+      "question_id": "B03",
+      "paper_key": "MED:43169686"
+    },
+    {
+      "row_id": "A0174",
+      "question_id": "B20",
+      "paper_key": "MED:41970279"
+    },
+    {
+      "row_id": "A0175",
+      "question_id": "B11",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0176",
+      "question_id": "B24",
+      "paper_key": "MED:42263739"
+    },
+    {
+      "row_id": "A0177",
+      "question_id": "B14",
+      "paper_key": "MED:43151424"
+    },
+    {
+      "row_id": "A0178",
+      "question_id": "B23",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0179",
+      "question_id": "B04",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0180",
+      "question_id": "B04",
+      "paper_key": "MED:42440809"
+    },
+    {
+      "row_id": "A0181",
+      "question_id": "B10",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0182",
+      "question_id": "B11",
+      "paper_key": "MED:42614357"
+    },
+    {
+      "row_id": "A0183",
+      "question_id": "B12",
+      "paper_key": "MED:42520198"
+    },
+    {
+      "row_id": "A0184",
+      "question_id": "B13",
+      "paper_key": "MED:40650116"
+    },
+    {
+      "row_id": "A0185",
+      "question_id": "B16",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0186",
+      "question_id": "B13",
+      "paper_key": "PPR:PPR1338192"
+    },
+    {
+      "row_id": "A0187",
+      "question_id": "B03",
+      "paper_key": "MED:42062634"
+    },
+    {
+      "row_id": "A0188",
+      "question_id": "B24",
+      "paper_key": "MED:41331317"
+    },
+    {
+      "row_id": "A0189",
+      "question_id": "B05",
+      "paper_key": "MED:36695333"
+    },
+    {
+      "row_id": "A0190",
+      "question_id": "B08",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0191",
+      "question_id": "B02",
+      "paper_key": "MED:42754320"
+    },
+    {
+      "row_id": "A0192",
+      "question_id": "B12",
+      "paper_key": "MED:40747882"
+    },
+    {
+      "row_id": "A0193",
+      "question_id": "B02",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0194",
+      "question_id": "B18",
+      "paper_key": "MED:41970952"
+    },
+    {
+      "row_id": "A0195",
+      "question_id": "B08",
+      "paper_key": "MED:36762427"
+    },
+    {
+      "row_id": "A0196",
+      "question_id": "B22",
+      "paper_key": "MED:43169686"
+    },
+    {
+      "row_id": "A0197",
+      "question_id": "B11",
+      "paper_key": "MED:42924439"
+    },
+    {
+      "row_id": "A0198",
+      "question_id": "B09",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0199",
+      "question_id": "B03",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0200",
+      "question_id": "B15",
+      "paper_key": "MED:43040035"
+    },
+    {
+      "row_id": "A0201",
+      "question_id": "B22",
+      "paper_key": "MED:39532094"
+    },
+    {
+      "row_id": "A0202",
+      "question_id": "B13",
+      "paper_key": "MED:42409830"
+    },
+    {
+      "row_id": "A0203",
+      "question_id": "B11",
+      "paper_key": "MED:42406070"
+    },
+    {
+      "row_id": "A0204",
+      "question_id": "B18",
+      "paper_key": "MED:40650116"
+    },
+    {
+      "row_id": "A0205",
+      "question_id": "B02",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0206",
+      "question_id": "B16",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0207",
+      "question_id": "B24",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0208",
+      "question_id": "B05",
+      "paper_key": "MED:42925475"
+    },
+    {
+      "row_id": "A0209",
+      "question_id": "B01",
+      "paper_key": "MED:42666664"
+    },
+    {
+      "row_id": "A0210",
+      "question_id": "B02",
+      "paper_key": "MED:42780569"
+    },
+    {
+      "row_id": "A0211",
+      "question_id": "B10",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0212",
+      "question_id": "B10",
+      "paper_key": "PPR:PPR1369683"
+    },
+    {
+      "row_id": "A0213",
+      "question_id": "B10",
+      "paper_key": "MED:42426296"
+    },
+    {
+      "row_id": "A0214",
+      "question_id": "B10",
+      "paper_key": "PPR:PPR1309017"
+    },
+    {
+      "row_id": "A0215",
+      "question_id": "B24",
+      "paper_key": "MED:41307130"
+    },
+    {
+      "row_id": "A0216",
+      "question_id": "B03",
+      "paper_key": "MED:41869563"
+    },
+    {
+      "row_id": "A0217",
+      "question_id": "B05",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0218",
+      "question_id": "B02",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0219",
+      "question_id": "B10",
+      "paper_key": "MED:42780569"
+    },
+    {
+      "row_id": "A0220",
+      "question_id": "B16",
+      "paper_key": "MED:43089358"
+    },
+    {
+      "row_id": "A0221",
+      "question_id": "B10",
+      "paper_key": "MED:41970279"
+    },
+    {
+      "row_id": "A0222",
+      "question_id": "B24",
+      "paper_key": "MED:39864622"
+    },
+    {
+      "row_id": "A0223",
+      "question_id": "B05",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0224",
+      "question_id": "B06",
+      "paper_key": "MED:42331751"
+    },
+    {
+      "row_id": "A0225",
+      "question_id": "B16",
+      "paper_key": "MED:43011687"
+    },
+    {
+      "row_id": "A0226",
+      "question_id": "B01",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0227",
+      "question_id": "B04",
+      "paper_key": "MED:43053181"
+    },
+    {
+      "row_id": "A0228",
+      "question_id": "B23",
+      "paper_key": "MED:43006783"
+    },
+    {
+      "row_id": "A0229",
+      "question_id": "B15",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0230",
+      "question_id": "B19",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0231",
+      "question_id": "B02",
+      "paper_key": "MED:42743920"
+    },
+    {
+      "row_id": "A0232",
+      "question_id": "B13",
+      "paper_key": "MED:38876253"
+    },
+    {
+      "row_id": "A0233",
+      "question_id": "B11",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0234",
+      "question_id": "B14",
+      "paper_key": "MED:43080681"
+    },
+    {
+      "row_id": "A0235",
+      "question_id": "B01",
+      "paper_key": "MED:41202161"
+    },
+    {
+      "row_id": "A0236",
+      "question_id": "B05",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0237",
+      "question_id": "B19",
+      "paper_key": "MED:43169180"
+    },
+    {
+      "row_id": "A0238",
+      "question_id": "B21",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0239",
+      "question_id": "B12",
+      "paper_key": "PPR:PPR1369683"
+    },
+    {
+      "row_id": "A0240",
+      "question_id": "B10",
+      "paper_key": "MED:42614357"
+    },
+    {
+      "row_id": "A0241",
+      "question_id": "B18",
+      "paper_key": "MED:40612514"
+    },
+    {
+      "row_id": "A0242",
+      "question_id": "B12",
+      "paper_key": "MED:42446929"
+    },
+    {
+      "row_id": "A0243",
+      "question_id": "B16",
+      "paper_key": "MED:43027046"
+    },
+    {
+      "row_id": "A0244",
+      "question_id": "B04",
+      "paper_key": "MED:42589252"
+    },
+    {
+      "row_id": "A0245",
+      "question_id": "B07",
+      "paper_key": "MED:41065956"
+    },
+    {
+      "row_id": "A0246",
+      "question_id": "B03",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0247",
+      "question_id": "B09",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0248",
+      "question_id": "B06",
+      "paper_key": "MED:42409830"
+    },
+    {
+      "row_id": "A0249",
+      "question_id": "B22",
+      "paper_key": "MED:39206622"
+    },
+    {
+      "row_id": "A0250",
+      "question_id": "B20",
+      "paper_key": "MED:42467924"
+    },
+    {
+      "row_id": "A0251",
+      "question_id": "B04",
+      "paper_key": "MED:43102056"
+    },
+    {
+      "row_id": "A0252",
+      "question_id": "B13",
+      "paper_key": "MED:41650821"
+    },
+    {
+      "row_id": "A0253",
+      "question_id": "B03",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0254",
+      "question_id": "B08",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0255",
+      "question_id": "B23",
+      "paper_key": "MED:42331751"
+    },
+    {
+      "row_id": "A0256",
+      "question_id": "B01",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0257",
+      "question_id": "B21",
+      "paper_key": "MED:40697400"
+    },
+    {
+      "row_id": "A0258",
+      "question_id": "B16",
+      "paper_key": "MED:41613532"
+    },
+    {
+      "row_id": "A0259",
+      "question_id": "B17",
+      "paper_key": "MED:39205555"
+    },
+    {
+      "row_id": "A0260",
+      "question_id": "B19",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0261",
+      "question_id": "B20",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0262",
+      "question_id": "B07",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0263",
+      "question_id": "B17",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0264",
+      "question_id": "B17",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0265",
+      "question_id": "B06",
+      "paper_key": "MED:41693617"
+    },
+    {
+      "row_id": "A0266",
+      "question_id": "B07",
+      "paper_key": "MED:39342179"
+    },
+    {
+      "row_id": "A0267",
+      "question_id": "B14",
+      "paper_key": "MED:42097980"
+    },
+    {
+      "row_id": "A0268",
+      "question_id": "B01",
+      "paper_key": "MED:42614357"
+    },
+    {
+      "row_id": "A0269",
+      "question_id": "B05",
+      "paper_key": "MED:41610859"
+    },
+    {
+      "row_id": "A0270",
+      "question_id": "B15",
+      "paper_key": "MED:42664970"
+    },
+    {
+      "row_id": "A0271",
+      "question_id": "B12",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0272",
+      "question_id": "B07",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0273",
+      "question_id": "B22",
+      "paper_key": "MED:42509253"
+    },
+    {
+      "row_id": "A0274",
+      "question_id": "B02",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0275",
+      "question_id": "B02",
+      "paper_key": "MED:42586446"
+    },
+    {
+      "row_id": "A0276",
+      "question_id": "B02",
+      "paper_key": "MED:41826830"
+    },
+    {
+      "row_id": "A0277",
+      "question_id": "B14",
+      "paper_key": "MED:37627237"
+    },
+    {
+      "row_id": "A0278",
+      "question_id": "B04",
+      "paper_key": "MED:41268574"
+    },
+    {
+      "row_id": "A0279",
+      "question_id": "B15",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0280",
+      "question_id": "B20",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0281",
+      "question_id": "B09",
+      "paper_key": "MED:43006783"
+    },
+    {
+      "row_id": "A0282",
+      "question_id": "B09",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0283",
+      "question_id": "B18",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0284",
+      "question_id": "B04",
+      "paper_key": "MED:42310709"
+    },
+    {
+      "row_id": "A0285",
+      "question_id": "B05",
+      "paper_key": "PPR:PPR1369683"
+    },
+    {
+      "row_id": "A0286",
+      "question_id": "B02",
+      "paper_key": "MED:38704454"
+    },
+    {
+      "row_id": "A0287",
+      "question_id": "B16",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0288",
+      "question_id": "B21",
+      "paper_key": "MED:40100582"
+    },
+    {
+      "row_id": "A0289",
+      "question_id": "B08",
+      "paper_key": "MED:41614906"
+    },
+    {
+      "row_id": "A0290",
+      "question_id": "B19",
+      "paper_key": "MED:43040035"
+    },
+    {
+      "row_id": "A0291",
+      "question_id": "B24",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0292",
+      "question_id": "B06",
+      "paper_key": "MED:38876253"
+    },
+    {
+      "row_id": "A0293",
+      "question_id": "B05",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0294",
+      "question_id": "B13",
+      "paper_key": "MED:35832791"
+    },
+    {
+      "row_id": "A0295",
+      "question_id": "B05",
+      "paper_key": "MED:42625328"
+    },
+    {
+      "row_id": "A0296",
+      "question_id": "B17",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0297",
+      "question_id": "B23",
+      "paper_key": "MED:42409830"
+    },
+    {
+      "row_id": "A0298",
+      "question_id": "B17",
+      "paper_key": "MED:40431738"
+    },
+    {
+      "row_id": "A0299",
+      "question_id": "B02",
+      "paper_key": "MED:41970279"
+    },
+    {
+      "row_id": "A0300",
+      "question_id": "B12",
+      "paper_key": "MED:41827688"
+    },
+    {
+      "row_id": "A0301",
+      "question_id": "B16",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0302",
+      "question_id": "B23",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0303",
+      "question_id": "B12",
+      "paper_key": "MED:40154489"
+    },
+    {
+      "row_id": "A0304",
+      "question_id": "B20",
+      "paper_key": "MED:39948336"
+    },
+    {
+      "row_id": "A0305",
+      "question_id": "B18",
+      "paper_key": "MED:41439991"
+    },
+    {
+      "row_id": "A0306",
+      "question_id": "B02",
+      "paper_key": "MED:41331317"
+    },
+    {
+      "row_id": "A0307",
+      "question_id": "B03",
+      "paper_key": "MED:41970279"
+    },
+    {
+      "row_id": "A0308",
+      "question_id": "B10",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0309",
+      "question_id": "B06",
+      "paper_key": "MED:41970952"
+    },
+    {
+      "row_id": "A0310",
+      "question_id": "B19",
+      "paper_key": "PPR:PPR1369683"
+    },
+    {
+      "row_id": "A0311",
+      "question_id": "B20",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0312",
+      "question_id": "B21",
+      "paper_key": "MED:43091864"
+    },
+    {
+      "row_id": "A0313",
+      "question_id": "B22",
+      "paper_key": "MED:42982038"
+    },
+    {
+      "row_id": "A0314",
+      "question_id": "B08",
+      "paper_key": "MED:43117821"
+    },
+    {
+      "row_id": "A0315",
+      "question_id": "B17",
+      "paper_key": "MED:34372874"
+    },
+    {
+      "row_id": "A0316",
+      "question_id": "B03",
+      "paper_key": "MED:42924439"
+    }
+  ]
+}

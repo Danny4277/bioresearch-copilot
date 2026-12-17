@@ -162,7 +162,12 @@ def main(argv: list[str] | None = None) -> int:
         shared_pool = list(keys)
         shared_index = {k: i for i, k in enumerate(shared_pool)}
         per_q_b = {}
-        semantic_rankings: dict[str, list[str]] = {}
+        # Complete orderings over the whole shared pool, kept whole so that fusion sees every
+        # candidate. Truncating a fusion input to the reported depth would silently shrink the
+        # hybrid's candidate set to the union of two top-``DEPTH`` lists -- the very inequality
+        # this experiment exists to remove. C22 in corrections.md.
+        semantic_full: dict[str, list[str]] = {}
+        semantic_seconds: dict[str, float] = {}
         for name in ("question_only", "question_context", "released_full"):
             t = time.perf_counter()
             rtexts = strategy_texts(name, question, up, down)
@@ -171,31 +176,57 @@ def main(argv: list[str] | None = None) -> int:
                 query = np.asarray(embedder.embed_query(text), dtype=np.float32)
                 sims = np.maximum(sims, pool_vectors @ query)
             order = sorted(range(len(shared_pool)), key=lambda i: -float(sims[i]))
-            ranking = [shared_pool[i] for i in order[:DEPTH]]
-            semantic_rankings[name] = ranking
+            full = [shared_pool[i] for i in order]
+            elapsed = time.perf_counter() - t
+            semantic_full[name] = full
+            semantic_seconds[name] = elapsed
             per_q_b[name] = {
-                "ranking": ranking,
+                "ranking": full[:DEPTH],
                 "scored_candidates": len(shared_pool),
-                "returned": len(ranking),
-                "seconds": round(time.perf_counter() - t, 4),
+                "returned": len(full[:DEPTH]),
+                "seconds": round(elapsed, 4),
             }
 
         t = time.perf_counter()
-        bm_ranking = [key for key, _ in bm25.rank(question)[:DEPTH]]
+        bm_full = [key for key, _ in bm25.rank(question)]
+        bm_seconds = time.perf_counter() - t
         per_q_b["bm25"] = {
-            "ranking": bm_ranking,
+            "ranking": bm_full[:DEPTH],
             "scored_candidates": len(shared_pool),
-            "returned": len(bm_ranking),
-            "seconds": round(time.perf_counter() - t, 4),
+            "returned": len(bm_full[:DEPTH]),
+            "seconds": round(bm_seconds, 4),
         }
 
+        # Candidate-ID equality through the fusion inputs, asserted on the actual lists that
+        # enter the fusion rather than on a count recorded beside them.
+        fusion_inputs = {"released_full": semantic_full["released_full"], "bm25": bm_full}
+        for name, ordering in fusion_inputs.items():
+            assert set(ordering) == set(shared_pool), (qid, "fusion input ids", name)
+            assert len(ordering) == len(shared_pool), (qid, "fusion input length", name)
+
         t = time.perf_counter()
-        fused = rrf_fuse(semantic_rankings["released_full"], bm_ranking, k=DEPTH)
+        fused = rrf_fuse(*fusion_inputs.values(), k=DEPTH)
+        fusion_seconds = time.perf_counter() - t
+        standalone = semantic_seconds["released_full"] + bm_seconds + fusion_seconds
         per_q_b["rrf_hybrid"] = {
             "ranking": fused,
             "scored_candidates": len(shared_pool),
             "returned": len(fused),
-            "seconds": round(time.perf_counter() - t, 4),
+            # The fusion step alone. Fusing is cheap; producing its inputs is not, so this
+            # number must not be read as the cost of running the hybrid.
+            "seconds": round(fusion_seconds, 4),
+            "marginal_fusion_seconds": round(fusion_seconds, 4),
+            # What it actually costs to run the hybrid from nothing: both complete rankings
+            # plus the fusion.
+            "standalone_seconds": round(standalone, 4),
+            "standalone_components": {
+                "released_full_seconds": round(semantic_seconds["released_full"], 4),
+                "bm25_seconds": round(bm_seconds, 4),
+                "fusion_seconds": round(fusion_seconds, 4),
+            },
+            "fusion_inputs": sorted(fusion_inputs),
+            "fusion_input_candidates": {k: len(v) for k, v in fusion_inputs.items()},
+            "fusion_input_ids_equal_shared_pool": True,
             "rrf_k": RRF_K,
         }
 
@@ -234,6 +265,17 @@ def main(argv: list[str] | None = None) -> int:
             "In Experiment B every ranker scored all "
             f"{len(keys)} documents and drew its results from that same set. This is the "
             "condition Phase 5A could not meet."
+        ),
+        "fusion_correction": (
+            "The hybrid fuses the two complete orderings over all "
+            f"{len(keys)} documents and truncates only afterwards. The first Phase 5B run fused "
+            "two already-truncated top-20 lists, which held the hybrid to the union of those "
+            "lists instead of the shared pool; those artifacts are kept under superseded/ and "
+            "the defect is recorded as C22 in benchmarks/phase4/corrections.md. Candidate-ID "
+            "equality is asserted on the lists that enter the fusion, not on a count beside "
+            "them. rrf_hybrid reports marginal_fusion_seconds (the fusion step) and "
+            "standalone_seconds (both complete rankings plus the fusion), because the fusion "
+            "step alone understates what running the hybrid costs."
         ),
     }
     path = PHASE5B / f"experiments_{args.split}.json"

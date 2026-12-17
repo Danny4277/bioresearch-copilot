@@ -1,46 +1,64 @@
-# Annotation instructions — Phase 5B relevance pilot
+# Annotation instructions — PerturbEvidence relevance review
 
-**144 question–paper pairs, 6 for each of 24 questions.** Expect roughly 1.5–2.5 hours. The
-sheet is `pilot.tsv`; open it in a spreadsheet, fill the blank columns, save as TSV.
+Each row gives you one biological question and one paper. Judge the paper against the
+question. That is the whole task.
 
-## Why this is being asked
+There are two sheets; you will have been sent one of them.
 
-Phase 5B compared five literature-ranking strategies over an identical pool of 424 papers.
-The engineering question is settled: candidate-pool size makes no difference at the depth the
-system uses. The scientific question is not, and it cannot be settled without you.
+- `pilot.tsv` — 144 rows, 6 per question. Roughly 1.5–2.5 hours.
+- `full_top5.tsv` — 316 rows, the complete set. Roughly 4–6 hours, and best split across
+  sessions or reviewers.
 
-The reason is specific. Two automated graders were used, one matching keywords and one
-comparing embeddings, and **each one ranks first whichever strategy shares its own notion of
-similarity.** The keyword grader puts BM25 first; the embedding grader puts it last. The
-embedding grader scores the question-only strategy at exactly 1.0, which is circular — it is
-scoring by the same function that strategy ranks by. So the automated labels cannot say which
-strategy retrieves better evidence, and nothing in this project will claim they can.
+Open the sheet in a spreadsheet, fill the blank columns, save as TSV, return it. Partial
+returns are useful — send what you have rather than nothing.
 
-Your judgments are the only ones that can. They are not a formality.
+## Why your judgments are needed
 
-## What is hidden from you, and why
+This project ranks literature against a question and needs to know how good those rankings
+are. It has so far measured them only with automated proxies, which judge relevance by
+matching words or comparing embeddings. A proxy of that kind cannot establish that a paper is
+relevant evidence for a biological question; only a reader can. Nothing in this project is
+described as validated until a human has read the papers and said so.
 
-Each row gives you the question and one paper. It does **not** tell you which strategy
-retrieved that paper, what position it was ranked at, how many strategies found it, or what
-any automated grader labelled it. Rows are shuffled with a fixed seed, so position in the
-sheet carries no information either.
+## Reading the abstracts
 
-Please do not try to infer any of that, and do not look at `pilot_key.json` — it exists only
-to map your answers back afterwards.
+Each row carries a Europe PMC link that opens the record. If you were sent a local review
+package, it contains the same sheet with each abstract inline, so you can work without
+opening anything in a browser.
+
+Judge from the title and abstract. If they are not enough, say so — see
+`insufficient_information_to_judge` below. Reading the full text is welcome but not expected.
+
+## Judge the evidence as written
+
+Judge each paper against the question exactly as the question is worded, on the evidence the
+paper itself presents.
+
+The sheet deliberately tells you nothing else. It does not say which method retrieved the
+paper, what position it was ranked at, how many methods found it, what any automated grader
+labelled it, or what sort of answer the question was expected to have. Rows are shuffled, so
+position in the sheet carries nothing either. Please do not try to infer any of it, and
+please do not open the `_key.json` file; it exists only to match your answers up afterwards.
+
+Some questions may have a good answer in this corpus and some may not. Both outcomes are
+ordinary and expected. `no` and "cannot tell" are full answers, not failures, and a sheet
+where every paper under some question is judged irrelevant is a perfectly good result.
 
 ## The two axes, which are deliberately separate
 
 The most common mistake is to collapse these. Please keep them apart.
 
 **`topical_relevance`** — is this paper about the same biology the question asks about?
+
 - `on_topic` — yes, squarely
 - `partly` — adjacent: related pathway, related cell type, related mechanism
 - `off_topic` — no
 
 **`experimental_directness`** — does it contain experimental evidence, and of what kind?
+
 - `direct_experimental_evidence` — reports experiments that bear on the question as asked
 - `indirect_or_review` — a review, a commentary, a model, or experiments in a different
-  system that only bear indirectly
+  system that bear only indirectly
 - `not_evidence` — methods, editorial, or unrelated results
 
 A paper can be `on_topic` and `indirect_or_review`. That combination is informative and is
@@ -48,43 +66,31 @@ exactly what gets lost when the axes are merged, so please record it when you se
 
 ## The remaining columns
 
-**`answers_the_question`** — `yes`, `partly`, or `no`. Judge against the question **as
-written**, not against a more convenient version of it. Several questions in this set were
-written so that the honest answer is `no`; see below.
+**`answers_the_question`** — `yes`, `partly`, or `no`, judged against the question as
+written rather than against a more convenient version of it.
+
+**`question_premise_is_sound`** — `yes`, `no`, or `unsure`. If a question assumes something
+you believe is false, assumes a method can measure something it cannot, or is posed in a way
+you would not accept, mark `no` here and say why in `notes`. You are not obliged to accept a
+question's framing in order to answer it, and disagreement recorded here is a result in its
+own right rather than an objection to be worked around.
 
 **`insufficient_information_to_judge`** — `yes` when the title and abstract do not let you
-decide and you would need the full text. This is a real and useful answer, not a failure.
+decide and you would need the full text. A real and useful answer.
 
 **`uncertain`** — `yes` when you have made a judgment but would not defend it strongly. Use
-it freely. An uncertain `yes` is far more useful than a confident guess, and uncertainty is
-tracked separately in the analysis rather than discarded.
+it freely. An uncertain `yes` is more useful than a confident guess; uncertainty is kept and
+analysed separately rather than discarded.
 
-**`notes`** — anything you want to say. Particularly valuable when you think the question
-itself is badly posed, when a paper is relevant for a reason the question did not anticipate,
-or when you disagree with how the question frames the biology.
+**`notes`** — anything you want to say, particularly where a paper is relevant for a reason
+the question did not anticipate, or where you think the question is badly posed.
 
-## Four questions expect "no"
+## What happens to your labels
 
-Four of the 24 were written so that no paper should answer them: they ask for a quantity no
-study reports at that precision, or they rest on a false premise about the method. They are
-there to test whether the system abstains rather than over-claims.
-
-They are not marked in the sheet, deliberately. If you find yourself answering `no` and
-`insufficient_information_to_judge = yes` for every paper under some question, that may be
-one of them, and that is the correct outcome — not a sign you are being too strict.
-
-## What will and will not be claimed
-
-Your labels will be used to re-score the five strategies and to check whether either
-automated grader tracks human judgment. If they contradict both automated graders, that is
-the result and it will be published as such.
-
-No result from this project is described as human-validated until these are in. Nothing you
-annotate will be attributed to a human reviewer who did not make it.
-
-## Returning the work
-
-Save `pilot.tsv` with your columns filled and return it. Partial returns are useful — please
-send what you have rather than nothing. If a question's wording is wrong or a paper is
-miscategorised, say so in `notes`; the protocol can be corrected, and a correction recorded
-openly is worth more than a clean-looking dataset.
+They will be used to score the retrieval methods and to check whether either automated proxy
+tracks human judgment. If they contradict the automated results, that is the finding and it
+will be reported as such. The procedure for analysing them was written down and committed
+before this sheet was sent out, so it cannot be adjusted after the labels arrive; it is in
+`human_label_analysis_plan.md` beside these instructions if you want to read it. Your labels
+will never be attributed to anyone who did not make them, and pairs nobody judges will be
+reported as unjudged rather than treated as irrelevant.

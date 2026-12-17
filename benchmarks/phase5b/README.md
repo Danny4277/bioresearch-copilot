@@ -15,7 +15,8 @@ settle the question it set out to answer.
 | `metrics_development.json`, `metrics_reserved.json` | Proxy judgments and metrics |
 | `grader_sensitivity_development.json`, `grader_sensitivity_reserved.json` | Lexical vs semantic grader |
 | `locked_prediction.json` | Predictions committed before the reserved split, and how they scored |
-| `annotation/` | 144 blinded pairs, instructions, and the key kept separate |
+| `annotation/` | two blinded sheets (144-pair feasibility pilot, 316-pair full top-5), neutral instructions, the frozen human-label analysis plan, and the unblinding keys kept separate |
+| `superseded/` | the first run's artifacts, preserved so corrections C22-C23 can be audited |
 
 ## Results in one paragraph
 

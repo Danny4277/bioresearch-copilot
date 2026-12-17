@@ -47,25 +47,40 @@ Cost of removing it: ~1 ms per question (115 ms versus 117 ms). Nothing is bough
 All five rankers scored **the same 424 documents** and returned 20 of 20, asserted per
 question rather than assumed.
 
+**This section was corrected after the first Phase 5B run.** In that run four rankers met the
+equal-pool condition and the fifth did not: `rrf_hybrid` fused two rankings that had already
+been truncated to depth 20, so the one arm whose purpose was to combine both signals drew from
+the union of two top-20 lists rather than the shared pool, while the artifact recorded 424
+candidates beside it from the pool's length. The hybrid now fuses two **complete** orderings
+over all 424 documents and truncates afterwards, with set and length equality asserted on the
+lists that enter the fusion. Only `rrf_hybrid` changed; Experiment A and the other four
+rankers reproduce identically, which the diff against `benchmarks/phase5b/superseded/` shows.
+Details in `benchmarks/phase4/corrections.md` (C22).
+
 Development split (16 questions):
 
 | Ranker | nDCG@5 | nDCG@12 | P@5 | P@12 | direct@12 | ms/question |
 |---|---|---|---|---|---|---|
 | `bm25` | 0.8161 | 0.8383 | 0.9375 | 0.8958 | 34 | 1.5 |
-| `question_only` | 0.7466 | 0.7716 | 0.9125 | 0.8698 | 26 | 19.2 |
-| `rrf_hybrid` | 0.7427 | 0.7350 | 0.8625 | 0.7865 | 28 | 0.0 |
-| `question_context` | 0.5460 | 0.5982 | 0.6875 | 0.7135 | 15 | 36.9 |
-| `released_full` | 0.5147 | 0.5681 | 0.6375 | 0.6875 | 11 | 118.1 |
+| `rrf_hybrid` | 0.7889 | 0.8299 | 0.9250 | 0.9063 | 35 | 0.1 (121.5 standalone) |
+| `question_only` | 0.7466 | 0.7716 | 0.9125 | 0.8698 | 26 | 18.9 |
+| `question_context` | 0.5460 | 0.5982 | 0.6875 | 0.7135 | 15 | 36.8 |
+| `released_full` | 0.5147 | 0.5681 | 0.6375 | 0.6875 | 11 | 119.9 |
+
+The hybrid carries two latency figures because one number cannot describe it honestly. The
+fusion step itself is 0.1 ms — a dictionary pass over two rank lists. Producing the two
+rankings it fuses costs 121.5 ms, which is what running the hybrid actually costs. Reporting
+only the fusion step, as the first run of this experiment did, understates it a thousandfold.
 
 Reserved split (8 questions, read once):
 
 | Ranker | nDCG@5 | nDCG@12 | P@5 | P@12 | direct@12 |
 |---|---|---|---|---|---|
-| `question_only` | 0.8114 | 0.8486 | 0.925 | 0.8958 | 12 |
-| `bm25` | 0.8224 | 0.8322 | 0.95 | 0.9063 | 13 |
-| `rrf_hybrid` | 0.8390 | 0.8066 | 0.925 | 0.8125 | 13 |
-| `question_context` | 0.5173 | 0.6362 | 0.625 | 0.7292 | 9 |
-| `released_full` | 0.4892 | 0.5769 | 0.6 | 0.6563 | 7 |
+| `rrf_hybrid` | 0.8724 | 0.8817 | 0.9750 | 0.9167 | 13 |
+| `question_only` | 0.8114 | 0.8486 | 0.9250 | 0.8958 | 12 |
+| `bm25` | 0.8224 | 0.8322 | 0.9500 | 0.9063 | 13 |
+| `question_context` | 0.5173 | 0.6362 | 0.6250 | 0.7292 | 9 |
+| `released_full` | 0.4892 | 0.5769 | 0.6000 | 0.6563 | 7 |
 
 Phase 5A suspected BM25's advantage came from its larger pool. **With pools now exactly equal,
 BM25 still leads the lexical grader.** That hypothesis is withdrawn too.
@@ -78,15 +93,21 @@ label proportions:
 | Ranker | Lexical nDCG@12 | Semantic nDCG@12 | Rank movement |
 |---|---|---|---|
 | `bm25` | 0.8383 | 0.6752 | **1st → 5th (+4)** |
-| `question_only` | 0.7716 | **1.0000** | 2nd → 1st |
-| `rrf_hybrid` | 0.7350 | 0.7331 | 3rd → 2nd |
-| `question_context` | 0.5982 | 0.7253 | 4th → 3rd |
-| `released_full` | 0.5681 | 0.6803 | 5th → 4th |
+| `rrf_hybrid` | 0.8299 | 0.8687 | 2nd → 2nd (0) |
+| `question_only` | 0.7716 | **1.0000** | 3rd → 1st |
+| `question_context` | 0.5982 | 0.7305 | 4th → 3rd |
+| `released_full` | 0.5681 | 0.6875 | 5th → 4th |
+
+Reserved split, the same check: `rrf_hybrid` 0.8817 → 0.9022 (1st → 2nd), `question_only`
+0.8486 → **1.0000** (2nd → 1st), `bm25` 0.8322 → 0.7286 (3rd → 4th), `question_context`
+0.6362 → 0.7317, `released_full` 0.5769 → 0.6685 (5th → 5th).
 
 The pattern is sharper than a disagreement about magnitudes. **Each grader ranks first
 whichever ranker shares its similarity function.**
 
-- The lexical grader matches keywords; BM25 ranks by keyword matching. It wins.
+- The lexical grader matches keywords; BM25 ranks by keyword matching. It wins on the
+  development split, and on the reserved split the two keyword-based entries — the hybrid and
+  BM25 — take 1st and 3rd around `question_only`.
 - The semantic grader compares question and document embeddings; `question_only` ranks by
   question–document embedding similarity. It scores **exactly 1.0** — the same function
   scoring itself.
@@ -107,6 +128,18 @@ It is also the most expensive at 118 ms/question against BM25's 1.5 ms.
 
 That is a claim about ordering, not a licence to change the default.
 
+A second claim survives both graders once the hybrid is fused correctly: **`rrf_hybrid` is the
+least grader-sensitive of the five.** It moves 0 ranks between graders on the development split
+and 1 on the reserved split, where BM25 moves 4 and `question_only` is scored 1.0 by the
+function it ranks by. It is also the only ranker in the top two under both graders on both
+splits.
+
+That is a statement about *stability*, and it is the most interesting thing the corrected run
+produced. It is still not a selection. A ranker that neither circular grader can flatter is a
+ranker worth putting in front of a human reader first — a hypothesis for the annotation review
+to test, written down here so it can fail there. It buys that stability at 121.5 ms per
+question against BM25's 1.5 ms, because it has to compute both inputs.
+
 ## Locked predictions, and the one that missed
 
 Four predictions were committed before the reserved split was read:
@@ -118,10 +151,11 @@ Four predictions were committed before the reserved split was read:
 | BM25 leads lexically, then falls semantically | **Partial miss** |
 | `question_only` at ≈1.0 semantically | **Confirmed** (exactly 1.0) |
 
-**The miss, stated plainly:** BM25 did *not* lead the lexical grader on the reserved split —
-`question_only` edged it, 0.8486 to 0.8322. The second half held: BM25 still fell two ranks
-semantically. The specific claim that BM25 always wins under a lexical grader is falsified by
-my own reserved split. It does not change the conclusion, which was already that no selection
+**The miss, stated plainly:** BM25 did *not* lead the lexical grader on the reserved split. It
+came **3rd** of 5 there, behind `rrf_hybrid` (0.8817) and `question_only` (0.8486) at 0.8322.
+The second half held: BM25 still fell under the semantic grader. The specific claim that BM25
+always wins under a lexical grader is falsified by my own reserved split, and the correction to
+the hybrid made the miss larger rather than smaller. It does not change the conclusion, which was already that no selection
 is defensible, but it is recorded as a miss rather than smoothed over.
 
 ## Negative and conflicting results
@@ -132,8 +166,13 @@ is defensible, but it is recorded as a miss rather than smoothed over.
 - Phase 5A's framing of `per_text` as the dominant effect is **wrong**. Negative.
 - The two graders **conflict** about the winner, and the lexical winner itself changed
   between splits.
-- `rrf_hybrid` is *worse* than BM25 alone lexically and worse than `question_only`
-  semantically: fusing with `released_full` drags it down. Fusion did not help.
+- **A finding of this phase was itself an artifact.** The first run concluded that fusion did
+  not help — that `rrf_hybrid` was worse than BM25 lexically and worse than `question_only`
+  semantically. That conclusion came from fusing two truncated lists. Corrected, fusion helps:
+  the hybrid is 2nd of 5 lexically and 2nd semantically on the development split, and 1st
+  lexically on the reserved split. The withdrawn conclusion is the clearest evidence in this
+  phase that an equal-pool claim has to be asserted on the data that enters each ranker, not
+  recorded beside it.
 
 ## Measured versus hypothesized
 
@@ -145,6 +184,8 @@ is defensible, but it is recorded as a miss rather than smoothed over.
 | BM25 falls to last under the semantic grader | That its advantage is a grader artifact — supported, not proven |
 | `question_only` scores exactly 1.0 semantically | That it is genuinely best — **circular, not supported** |
 | `released_full` last under both graders, both splits | That its extra ranking texts help — **falsified** |
+| `rrf_hybrid` moves 0–1 ranks between graders, versus BM25's 4 | That it is therefore the best ranker — **not supported**; low grader sensitivity is not evidence of relevance |
+| The first run's "fusion did not help" came from truncated fusion inputs | — **withdrawn**, measured wrong |
 
 ## Judgment coverage
 
@@ -167,8 +208,10 @@ rank lists. Per-configuration timings are in `experiments_*.json`.
 ## What this does not show
 
 - **Which strategy actually retrieves better evidence.** The automated labels cannot say, and
-  this is the central open question. 144 blinded pairs across all 24 questions are prepared;
-  **no human has annotated.**
+  this is the central open question. Two blinded sheets are prepared over all 24 questions —
+  144 pairs as a feasibility study, covering 45–50% of each ranker's top five, and 316 pairs
+  covering 100% of it. Only the 316-pair sheet can support a comparative claim; the analysis
+  procedure is frozen in `annotation/human_label_analysis_plan.md`. **No human has annotated.**
 - That improved retrieval would improve the Gemini-generated scientific interpretation.
   Untested; the live pilot remains deferred.
 - That the frozen 424-paper corpus represents the literature. It does not.

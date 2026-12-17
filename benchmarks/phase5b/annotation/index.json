@@ -1,30 +1,40 @@
 {
-  "schema": "perturbevidence.phase5b-annotation/1",
-  "pilot_rows": 144,
-  "questions_covered": 24,
-  "rows_per_question": 6,
-  "blinding": {
-    "hidden": [
-      "which strategy retrieved the paper",
-      "its rank position",
-      "how many strategies found it",
-      "every AI-generated label"
-    ],
-    "shuffled": "fixed seed 20261216, so sheet position carries no information",
-    "columns_with_ranking_information": [],
-    "system_names_found_in_cells": [],
-    "key_file": "pilot_key.json -- maps rows back afterwards; not to be opened while annotating"
+  "schema": "perturbevidence.phase5b-annotation-manifest/1",
+  "what_this_is": "Which annotation files go to a reviewer and which do not.",
+  "send_to_a_reviewer": [
+    "INSTRUCTIONS.md",
+    "human_label_analysis_plan.md",
+    "pilot.tsv -- or --",
+    "full_top5.tsv"
+  ],
+  "do_not_send_to_a_reviewer": [
+    "pilot_key.json",
+    "full_top5_key.json",
+    "index_pilot.json",
+    "index_full_top5.json",
+    "index.json"
+  ],
+  "scopes": {
+    "pilot": {
+      "pairs": 144,
+      "per_question": 6,
+      "purpose": "feasibility study: establishes that the task is workable and how long it takes",
+      "covers_of_each_ranker_top5": "45.0%-50.0%; see index_pilot.json for the exact figures",
+      "supports_a_comparative_claim": false
+    },
+    "full_top5": {
+      "pairs": 316,
+      "per_question": "the complete deduplicated union of every ranker's top five",
+      "purpose": "comparative evaluation",
+      "covers_of_each_ranker_top5": "100% for all five rankers",
+      "supports_a_comparative_claim": true
+    }
   },
-  "axes_kept_separate": [
-    "topical_relevance",
-    "experimental_directness"
-  ],
-  "uncertainty_captured_by": [
-    "insufficient_information_to_judge",
-    "uncertain",
-    "notes"
-  ],
-  "sampling": "Top 5 from each of the five rankers in Experiment B, deduplicated, then an even sample across all 24 questions. The top-5 region is where the two automated graders disagree, so it is where human judgment is decisive.",
-  "status": "BLANK. No human has annotated. No AI-generated label appears in the sheet.",
-  "what_this_decides": "Whether either automated grader tracks human judgment. Each grader currently ranks first whichever strategy shares its similarity function, so the automated labels cannot settle which strategy retrieves better evidence."
+  "abstracts": {
+    "committed": "Europe PMC links only; the corpus text stays out of the repository",
+    "local_review_package": "scripts/phase5b_annotation.py --package-dir <dir outside the repo> writes the same sheet with abstracts inline, for a reviewer who should not have to open 316 records by hand"
+  },
+  "unjudged": "Pairs outside the chosen scope are unjudged, not irrelevant.",
+  "human_labels_received": 0,
+  "analysis_plan_frozen_before_any_label": true
 }

@@ -38,20 +38,20 @@
       "question_only": {
         "lexical_ndcg@12": 0.7716,
         "semantic_ndcg@12": 1.0,
-        "lexical_rank": 2,
+        "lexical_rank": 3,
         "semantic_rank": 1,
-        "rank_movement": -1
+        "rank_movement": -2
       },
       "question_context": {
         "lexical_ndcg@12": 0.5982,
-        "semantic_ndcg@12": 0.7253,
+        "semantic_ndcg@12": 0.7305,
         "lexical_rank": 4,
         "semantic_rank": 3,
         "rank_movement": -1
       },
       "released_full": {
         "lexical_ndcg@12": 0.5681,
-        "semantic_ndcg@12": 0.6803,
+        "semantic_ndcg@12": 0.6875,
         "lexical_rank": 5,
         "semantic_rank": 4,
         "rank_movement": -1
@@ -64,11 +64,11 @@
         "rank_movement": 4
       },
       "rrf_hybrid": {
-        "lexical_ndcg@12": 0.735,
-        "semantic_ndcg@12": 0.7331,
-        "lexical_rank": 3,
+        "lexical_ndcg@12": 0.8299,
+        "semantic_ndcg@12": 0.8687,
+        "lexical_rank": 2,
         "semantic_rank": 2,
-        "rank_movement": -1
+        "rank_movement": 0
       }
     }
   }

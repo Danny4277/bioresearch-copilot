@@ -38,9 +38,9 @@
       "question_only": {
         "lexical_ndcg@12": 0.8486,
         "semantic_ndcg@12": 1.0,
-        "lexical_rank": 1,
+        "lexical_rank": 2,
         "semantic_rank": 1,
-        "rank_movement": 0
+        "rank_movement": -1
       },
       "question_context": {
         "lexical_ndcg@12": 0.6362,
@@ -59,16 +59,16 @@
       "bm25": {
         "lexical_ndcg@12": 0.8322,
         "semantic_ndcg@12": 0.7286,
-        "lexical_rank": 2,
+        "lexical_rank": 3,
         "semantic_rank": 4,
-        "rank_movement": 2
+        "rank_movement": 1
       },
       "rrf_hybrid": {
-        "lexical_ndcg@12": 0.8066,
-        "semantic_ndcg@12": 0.8182,
-        "lexical_rank": 3,
+        "lexical_ndcg@12": 0.8817,
+        "semantic_ndcg@12": 0.9022,
+        "lexical_rank": 1,
         "semantic_rank": 2,
-        "rank_movement": -1
+        "rank_movement": 1
       }
     }
   }
