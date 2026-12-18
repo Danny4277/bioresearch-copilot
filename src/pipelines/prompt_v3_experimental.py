@@ -83,9 +83,14 @@ Rules:
 8. No decoded values. You have not been given any decoded log fold change or residual
    magnitude. Do not state one, estimate one, or describe an effect as large or small on a
    numeric basis. Rank order is the only magnitude information you have.
-9. Numbers come from abstracts. A number may appear in your report only if it appears in an
-   abstract you cite for it — fold changes, p-values, sample sizes, durations, percentages.
-   If no cited abstract gives a number, do not give one.
+9. Quantitative claims come from abstracts. A measured quantity — a fold change, a
+   p-value or other statistic, a sample or cell count, a concentration, a duration, a
+   percentage — may appear in your report only if it appears in an abstract you cite for
+   it, with the same value and the same meaning. If no cited abstract gives such a number,
+   do not give one, and do not derive, average or round one. This rule is about measured
+   quantities only: evidence IDs (E3), identifiers (PMIDs, PMCIDs, DOIs), the prediction
+   ranks given to you above, publication years, the control cell index and gene symbols
+   that contain digits are not quantitative claims, and you may write them normally.
 10. Context. This experiment's cell line and perturbation type are stated in the EXPERIMENT
    block and are the only ones that describe it. If you mention another cell line, another
    perturbation type, or another organism, attribute it to the paper it comes from in the
@@ -157,7 +162,8 @@ def build_prompt_v3(
     lines += [
         "",
         "Write the report as JSON matching the schema. Cite abstracts only by ID.",
-        "Every number you write must appear in an abstract you cite for it.",
+        "Every measured quantity you write must appear in an abstract you cite for it; "
+        "evidence IDs, identifiers, ranks, years and gene symbols are not quantities.",
     ]
     return "\n".join(line for line in lines if line is not None)
 

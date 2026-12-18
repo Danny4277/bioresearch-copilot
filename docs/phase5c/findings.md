@@ -72,11 +72,19 @@ it. This is the one sub-mode the taxonomy calls deterministic that the baseline 
 not run in production, appear in no report, and are not part of `validate_report` — a test
 asserts the production module does not even reference them.
 
-They are not verification and the module says so three times. Measured: they surface **7 of
-the 11** undetected fixtures as candidates, with **0 flags on any control**. The four they
-cannot reach are exactly F01c, F05b, F06 and F07f — the reviewer-only core — and a test
-asserts that set, so a future change that appears to "solve" one of them has to say so
-deliberately.
+They are not verification and the module says so three times. Measured: they flag **all 6
+surface fixtures**, plus the deterministic `f04c` the baseline checker misses, with **0 flags
+on any control** and **0 on any reviewer-only fixture**. The four they cannot reach are
+exactly F01c, F05b, F06 and F07f — the reviewer-only core — and a test asserts that set, so a
+future change that appears to "solve" one of them has to say so deliberately.
+
+The numeric rule was refined to earn that precision honestly. Its first version flagged any
+number absent from the sources, which caught the PMID/PMCID/DOI fixture — a citation defect,
+not a quantitative one. It now fires only on a number carrying a quantity cue (a unit, a
+statistic, a count of something measured), with prediction ranks and the control cell index
+exempt, so evidence ids, identifiers, publication years and digit-bearing gene symbols are
+out of scope by construction rather than by a list of exceptions. The v3 prompt's rule 9 was
+reworded to draw the same line.
 
 A flag firing means a reviewer should read a sentence. It does not mean the sentence is
 wrong, and an absent flag does not mean a report is sound. Word matching does not check
@@ -107,9 +115,13 @@ claiming retrieval quality from a grader that shares the ranker's similarity fun
 
 ## Remaining scientific uncertainties
 
-1. **Whether v3 helps at all.** Untested. The protocol to test it is frozen and unexecuted.
+1. **Whether v3 helps at all.** Untested, and not testable soon: the protocol is a frozen
+   *design*, and executing it needs a question set that does not exist, reviewers who have
+   not been recruited, a budget figure nobody has authorized, and a shared-evidence harness
+   that has not been written and is not permitted under this authorization.
 2. **Whether the triage flags have tolerable precision on real reports.** They are clean on
-   three synthetic controls. Three synthetic controls establish nothing about real prose.
+   three synthetic controls written by the same hand as the rules. That establishes nothing
+   about real prose.
 3. **Whether the eleven reviewer-only modes actually occur** in this system's output, and at
    what rate. No real Gemini report has been scored against this taxonomy by a human.
 4. **Whether better-grounded reports are more scientifically useful.** Not addressed here and

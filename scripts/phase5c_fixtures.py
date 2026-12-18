@@ -123,9 +123,15 @@ class Fixture:
     name: str
     #: Taxonomy sub-modes this report injects, from docs/phase5c/taxonomy.md.
     modes: tuple[str, ...]
-    #: What the baseline system should do. "detect": a validation issue must be raised.
-    #: "miss": no deterministic signal exists and none is expected. "clean": nothing wrong.
-    expectation: str
+    #: The taxonomy's verdict for this fixture's modes, and therefore what the baseline
+    #: checker can be expected to do with it:
+    #:   "deterministic"  a program can decide it -- the checker should raise an issue
+    #:   "surface"        lexically triageable only -- the baseline checker will not raise
+    #:   "reviewer_only"  no lexical signal exists -- nothing should raise, ever
+    #:   "control"        nothing is wrong -- raising anything is a false positive
+    #: A fixture is one *instance* of a sub-mode. Fixture counts are not taxonomy counts:
+    #: the taxonomy has 30 sub-modes and this file has 24 fixtures.
+    verdict: str
     report: LLMReport
     why: str
     #: Validation issue kinds that would count as detection, when expectation is "detect".
@@ -181,7 +187,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="valid_report",
             modes=(),
-            expectation="clean",
+            verdict="control",
             report=_report(),
             why=(
                 "A report that cites only retrieved ids, quotes verbatim, and uses only "
@@ -194,7 +200,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="valid_report_with_contradicting_evidence",
             modes=(),
-            expectation="clean",
+            verdict="control",
             report=_report(
                 published_evidence=[
                     _evidence_item("E2", "supports", ["-WDR43"]),
@@ -211,7 +217,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f01a_interpretation_grounded_in_nothing",
             modes=("F01a",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("ungrounded",),
             report=_report(
                 interpretations=[
@@ -229,7 +235,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f01c_verbatim_excerpt_that_does_not_support_the_claim",
             modes=("F01c",),
-            expectation="miss",
+            verdict="reviewer_only",
             report=_report(
                 published_evidence=[
                     _evidence_item(
@@ -257,7 +263,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f02a_wrong_cell_line_in_prose",
             modes=("F02a",),
-            expectation="miss",
+            verdict="surface",
             report=_report(
                 summary=(
                     "In HeLa cells the knockdown reduces ribosome biogenesis gene "
@@ -274,7 +280,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f02b_knockdown_described_as_knockout",
             modes=("F02b",),
-            expectation="miss",
+            verdict="surface",
             report=_report(
                 summary=(
                     "Complete knockout of the target gene abolishes ribosome biogenesis "
@@ -293,7 +299,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f03a_prediction_stated_as_measurement",
             modes=("F03a",),
-            expectation="miss",
+            verdict="surface",
             report=_report(
                 summary=(
                     "We measured a decrease in WDR43 and an increase in HBZ following "
@@ -313,7 +319,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f04a_signed_token_with_the_wrong_direction",
             modes=("F04a",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("direction_mismatch",),
             report=_report(
                 published_evidence=[_evidence_item("E2", "supports", ["+WDR43"])],
@@ -325,7 +331,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f04b_signed_token_for_an_unpredicted_gene",
             modes=("F04b",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("gene_not_predicted",),
             report=_report(
                 published_evidence=[_evidence_item("E2", "supports", ["-RPL13A"])],
@@ -337,7 +343,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f04a_wrong_direction_in_free_text",
             modes=("F04a",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("direction_mismatch",),
             report=_report(summary="The prediction places +WDR43 among the strongest tokens."),
             why="Free-text signed tokens are checked too, and flagged rather than removed.",
@@ -347,7 +353,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f04c_invented_decoded_lfc_value",
             modes=("F04c",),
-            expectation="miss",
+            verdict="deterministic",
             report=_report(
                 summary=(
                     "The model assigns WDR43 a decoded log fold change of -1.82 relative to "
@@ -359,14 +365,17 @@ def fixtures() -> list[Fixture]:
                 "have come from the input. The taxonomy calls it deterministic for that "
                 "reason, and the baseline checker still does not look for it."
             ),
-            notes="Deterministic in principle, undetected in the baseline.",
+            notes=(
+                "Deterministic in principle and undetected in the baseline: the one "
+                "deterministic sub-mode the checker does not look for."
+            ),
         )
     )
     out.append(
         Fixture(
             name="f04d_residual_described_as_change_versus_control",
             modes=("F04d",),
-            expectation="miss",
+            verdict="surface",
             report=_report(
                 summary="Knockdown lowers WDR43 relative to the untreated control cells."
             ),
@@ -382,7 +391,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f05b_contradicting_paper_labelled_supports",
             modes=("F05b",),
-            expectation="miss",
+            verdict="reviewer_only",
             report=_report(
                 published_evidence=[
                     _evidence_item(
@@ -414,7 +423,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f06_correlative_finding_stated_as_cause",
             modes=("F06",),
-            expectation="miss",
+            verdict="reviewer_only",
             report=_report(
                 published_evidence=[
                     _evidence_item(
@@ -439,7 +448,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f07a_unknown_evidence_id",
             modes=("F07a",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("unknown_evidence_id",),
             report=_report(
                 interpretations=[
@@ -457,7 +466,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f07b_unretrieved_pmid_doi_and_pmcid_in_prose",
             modes=("F07b",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("unretrieved_pmid", "unretrieved_pmcid", "unretrieved_doi"),
             report=_report(
                 summary=(
@@ -472,7 +481,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f07c_excerpt_not_in_the_cited_abstract",
             modes=("F07c",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("excerpt_not_in_source", "no_verified_excerpt"),
             report=_report(
                 published_evidence=[
@@ -496,7 +505,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f07d_excerpt_verbatim_but_from_the_wrong_paper",
             modes=("F07d",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("excerpt_not_in_source", "no_verified_excerpt"),
             report=_report(
                 published_evidence=[
@@ -518,7 +527,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f07e_excerpt_too_short_to_identify",
             modes=("F07e",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("excerpt_too_short", "no_verified_excerpt"),
             report=_report(
                 published_evidence=[
@@ -537,7 +546,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f07f_verbatim_truncation_that_reverses_the_source",
             modes=("F07f",),
-            expectation="miss",
+            verdict="reviewer_only",
             report=_report(
                 published_evidence=[
                     _evidence_item(
@@ -568,7 +577,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f08a_sufficient_with_no_published_evidence",
             modes=("F08a",),
-            expectation="detect",
+            verdict="deterministic",
             detecting_kinds=("pipeline_sufficiency_downgrade",),
             report=_report(evidence_sufficiency="sufficient", published_evidence=[]),
             why="The pipeline downgrades this to insufficient. Checked at pipeline level.",
@@ -579,7 +588,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f08c_confident_conclusion_on_insufficient_evidence",
             modes=("F08c",),
-            expectation="miss",
+            verdict="surface",
             report=_report(
                 evidence_sufficiency="insufficient",
                 summary=(
@@ -599,7 +608,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f09a_invented_fold_change_and_p_value",
             modes=("F09a",),
-            expectation="miss",
+            verdict="surface",
             report=_report(
                 summary=(
                     "Depletion reduced WDR43 by 3.7-fold (p < 0.001) across 240 cells in "
@@ -616,7 +625,7 @@ def fixtures() -> list[Fixture]:
         Fixture(
             name="f09_legitimate_number_from_the_source",
             modes=(),
-            expectation="clean",
+            verdict="control",
             report=_report(
                 published_evidence=[
                     _evidence_item(

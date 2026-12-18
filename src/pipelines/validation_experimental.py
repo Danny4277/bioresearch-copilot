@@ -93,8 +93,31 @@ _DECODED_VALUE = re.compile(
     re.IGNORECASE,
 )
 _NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w.])")
-#: Numbers a report may legitimately use without any source containing them.
-_ALWAYS_ALLOWED = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "100"}
+#: A number only counts as a *quantitative scientific claim* when it carries a quantity
+#: cue: a unit, a statistic, or a count of something measured. Flagging bare numbers
+#: instead catches evidence ids (E3), identifiers (PMID 12345678, PMC7654321, DOI
+#: suffixes), the ranks the prompt itself supplies ("rank 4"), gene symbols that contain
+#: digits (WDR43, HBG1), publication years, and the control cell index -- all of which a
+#: correct report may use and no abstract need contain. Those are not claims about
+#: measured quantities, so they are out of scope by construction rather than by exception.
+_QUANTITY = re.compile(
+    r"""
+    (?:
+        (?P<stat>\b(?:p|q|fdr)\s*[<>=≤≥]\s*|\bn\s*=\s*|\br\s*=\s*)
+        (?P<statnum>\d+(?:\.\d+)?)
+      |
+        (?P<num>\d+(?:\.\d+)?)
+        \s*[-\u2013]?\s*
+        (?P<unit>
+            fold\b | % | percent\b | \u00d7 | x-fold\b
+          | cells?\b | patients?\b | samples?\b | replicates?\b | donors?\b
+          | hours?\b | days?\b | minutes?\b | weeks?\b
+          | nM\b | \u00b5M\b | uM\b | mM\b | ng\b | mg\b | ml\b | kb\b | bp\b
+        )
+    )
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
 
 
 def _texts(report: LLMReport) -> list[tuple[str, str]]:
@@ -122,6 +145,8 @@ def review_flags(
     source_blob = " ".join(f"{e.title} {e.abstract}" for e in evidence).lower()
     source_numbers = set(_NUMBER.findall(source_blob))
     genes = set(predictions.signed)
+    #: The prompt supplies these, so a report may state them without any abstract doing so.
+    allowed_ranks = {str(g.rank) for g in predictions.genes} | {str(context.cell_index)}
     other_lines = [c for c in CELL_LINES if c.lower() != context.cell_line.lower()]
     knockdown = "knockdown" in context.perturbation_type.lower()
 
@@ -191,15 +216,17 @@ def review_flags(
                 )
             )
 
-        # F09a — a number in prose that occurs in no retrieved abstract.
-        for number in _NUMBER.findall(text):
-            if number in _ALWAYS_ALLOWED or number in source_numbers:
+        # F09a — a quantitative claim whose number occurs in no retrieved abstract.
+        # Ranks come from the prompt, not from a paper, so they are allowed as well.
+        for match in _QUANTITY.finditer(text):
+            number = match.group("statnum") or match.group("num")
+            if number in source_numbers or number in allowed_ranks:
                 continue
             flags.append(
                 ReviewFlag(
-                    kind="review_number_not_in_any_source",
+                    kind="review_quantity_not_in_any_source",
                     location=loc,
-                    detail=number,
+                    detail=match.group(0).strip(),
                     mode="F09a",
                 )
             )

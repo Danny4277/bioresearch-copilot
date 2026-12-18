@@ -1,8 +1,24 @@
 # Frozen protocol: controlled live comparison of prompt v2 and v3-experimental
 
-**Not executed.** No live request has been made under this protocol, no budget has been
-spent, and running it needs separate authorization. It is frozen here so that the comparison,
-if it is ever run, is the one that was designed before any output was seen.
+**This is a frozen design, not a runnable plan.** It is written down now so that the
+comparison, if it is ever run, is the one designed before any output was seen. It is not
+close to executable, and saying otherwise would overstate what Phase 5C produced.
+
+Four things are missing, and each is a real piece of work rather than a formality:
+
+1. **Questions.** None selected. §3 states the constraints; the set does not exist.
+2. **Reviewers.** None recruited. Every criterion in §2 is scored by a human, so with no
+   reviewer there is no measurement — not a weaker one, none.
+3. **Budget authorization.** No figure has been authorized and no cap set. Two arms double
+   the request count, so the number has to be agreed before, not derived after.
+4. **An executable shared-evidence harness.** It does not exist. The design's central
+   requirement — retrieve once per question and hand the same evidence to both arms —
+   needs a runner that retrieves, freezes the evidence list, calls both arms against it,
+   and records both through the campaign ledger. `run_research` retrieves inside the call,
+   so this harness is new code, and **the current authorization does not permit writing
+   it**.
+
+No live request has been made under this protocol and no budget has been spent.
 
 ## 1. What the comparison holds fixed
 
@@ -116,9 +132,15 @@ is not adopted on four of five conditions.
 
 | Item | State |
 |---|---|
-| Protocol | Frozen at the Phase 5C head |
-| Questions | Not yet selected |
-| Reviewers | Not yet recruited |
+| Protocol design | Frozen at the Phase 5C head |
+| Questions | **Not selected** — the set does not exist |
+| Reviewers | **Not recruited** — no scores can be produced without them |
+| Budget | **No figure authorized, no cap set** |
+| Shared-evidence harness | **Not implemented**, and not permitted under the current authorization |
 | Live requests made | **0** |
-| Budget spent | **$0** |
+| Spent | **$0** |
 | Authorization to execute | **Not granted** |
+
+Readiness, stated plainly: this protocol is a design document. Executing it needs question
+selection, reviewer recruitment, an explicit budget authorization and a harness that does
+not yet exist — in that order, each authorized separately.

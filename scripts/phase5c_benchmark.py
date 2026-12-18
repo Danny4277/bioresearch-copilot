@@ -1,11 +1,20 @@
-"""Run the Phase 5C fixtures through the production validation pipeline and record what it
+"""Run the Phase 5C fixtures through the **real** research pipeline and record what it
 detects. Offline; no API; no network.
 
-Nothing here calls a model. The fixtures are hand-written reports with known defects, and
-what is measured is the behaviour of ``src.pipelines.validation.validate_report`` and the
-pipeline's own sufficiency rules — the code that runs on every real report. **No result in
-this benchmark says anything about Gemini's scientific reasoning**: no Gemini output was
-involved, and a mock or hand-written report cannot evidence a model's ability.
+Each fixture is driven through ``research_pipeline.run_research`` with a mock provider
+configured to return that fixture's report, a vector store holding only the fixture
+abstracts, and ``fetch=False``. That means retrieval, prompt construction, generation
+handling, validation, the sufficiency rules and the automatic limitations all run as they do
+in production — nothing is reimplemented here, so nothing can drift out of step with the
+pipeline it claims to measure.
+
+**No result here says anything about Gemini's scientific reasoning.** The provider is a mock
+returning hand-written reports; a hand-written report cannot evidence what a model would
+write.
+
+Counting. A *fixture* is one instance of one taxonomy sub-mode. The taxonomy has 30
+sub-modes; this benchmark has 24 fixtures. Fixture counts are reported as fixture counts and
+are never presented as taxonomy coverage.
 
     python scripts/phase5c_benchmark.py [--experimental]
 """
@@ -14,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -21,33 +31,77 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from phase5c_fixtures import context, evidence, fixtures, predictions  # noqa: E402
+from phase5c_fixtures import ABSTRACTS, context, fixtures, predictions  # noqa: E402
 
-from src.pipelines.research_pipeline import PipelineConfig  # noqa: E402
-from src.pipelines.validation import validate_report  # noqa: E402
+from src.models.embeddings import HashingEmbedder  # noqa: E402
+from src.models.llm import MockLLMProvider  # noqa: E402
+from src.pipelines.perturbation import load_prediction  # noqa: E402
+from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
+from src.retrieval.europe_pmc import Paper  # noqa: E402
+from src.retrieval.vector_store import VectorStore  # noqa: E402
 
 PHASE5C = ROOT / "benchmarks" / "phase5c"
+QUESTION = "What do the retrieved abstracts report about these predicted genes?"
+_EVIDENCE_BLOCK = re.compile(
+    r'<evidence id="(?P<id>E\d+)"[^>]*>\s*Title:\s*(?P<title>.*?)\s*\n', re.DOTALL
+)
 
 
-def pipeline_sufficiency(report, cleaned, n_evidence: int, config: PipelineConfig) -> str:
-    """The sufficiency rules ``run_research`` applies after validation, reproduced exactly.
+def fixture_papers() -> list[Paper]:
+    """The fixture abstracts as retrieval inputs, so the real retriever produces the
+    evidence the pipeline then validates against."""
+    return [
+        Paper(
+            id=f"9000000{n}",
+            source="MED",
+            pmid=f"9000000{n}",
+            pmcid=f"PMC800000{n}",
+            doi=f"10.9999/fixture.{n}",
+            title=title,
+            abstract=abstract,
+            journal="Synthetic Fixture Reports",
+            year=2025,
+        )
+        for n, (title, abstract) in enumerate(ABSTRACTS.values(), start=1)
+    ]
 
-    Kept in step with research_pipeline.run_research by
-    ``tests/test_phase5c_benchmark.py::test_the_sufficiency_rules_match_the_pipeline``.
+
+def _id_map(prompt: str) -> dict[str, str]:
+    """Fixture id -> the evidence id retrieval actually assigned, matched on title.
+
+    Retrieval ranks the abstracts, so E1 in a fixture is not necessarily E1 in the prompt.
+    Remapping by title keeps each fixture's *defect* intact while letting the real pipeline
+    choose the ids.
     """
-    sufficiency = cleaned.evidence_sufficiency
-    if n_evidence < config.min_evidence:
-        sufficiency = "insufficient" if not cleaned.published_evidence else "limited"
-    if not cleaned.published_evidence and sufficiency == "sufficient":
-        sufficiency = "insufficient"
-    return sufficiency
+    by_title = {m.group("title").strip(): m.group("id") for m in _EVIDENCE_BLOCK.finditer(prompt)}
+    out = {}
+    for fixture_id, (title, _) in ABSTRACTS.items():
+        # Titles pass through the prompt's angle-bracket sanitizer; these have none.
+        out[fixture_id] = by_title[title]
+    return out
+
+
+def _remap(report, mapping: dict[str, str]):
+    """The same report with fixture evidence ids replaced by the retrieved ones.
+
+    Ids that are deliberately wrong (E9 in the unknown-id fixture) are not in the mapping
+    and pass through untouched, which is the point of that fixture.
+    """
+    # One pass, not one pass per id: substituting in sequence chains the renames (E1->E2
+    # then E2->E3 turns an original E1 into E3), which silently repairs some fixtures and
+    # breaks others. A single callback pass maps each id exactly once.
+    blob = report.model_dump_json()
+    return type(report).model_validate_json(
+        re.sub(r"\bE\d+\b", lambda m: mapping.get(m.group(0), m.group(0)), blob)
+    )
 
 
 def run(experimental: bool = False) -> dict:
-    ev = evidence()
+    papers = fixture_papers()
+    embedder = HashingEmbedder(256)
     preds = predictions()
     ctx = context()
-    config = PipelineConfig()
+    _, provenance = load_prediction()
 
     extra_checks = None
     if experimental:
@@ -57,38 +111,69 @@ def run(experimental: bool = False) -> dict:
 
     rows = []
     for fx in fixtures():
-        cleaned, summary = validate_report(fx.report, ev, preds)
-        kinds = sorted({i.kind for i in summary.issues})
-        sufficiency = pipeline_sufficiency(fx.report, cleaned, len(ev), config)
-        downgraded = sufficiency != fx.report.evidence_sufficiency
+        store = VectorStore(embedder.model_id, embedder.dim)
+        store.add_papers(papers, embedder)
+        captured: dict = {}
+
+        def responder(system: str, prompt: str, _fx=fx, _captured=captured):
+            _captured["system"] = system
+            _captured["prompt"] = prompt
+            mapping = _id_map(prompt)
+            _captured["mapping"] = mapping
+            return _remap(_fx.report, mapping)
+
+        provider = MockLLMProvider(responder=responder)
+        report = run_research(
+            QUESTION,
+            predictions=preds,
+            provenance=provenance,
+            context=ctx,
+            store=store,
+            embedder=embedder,
+            provider=provider,
+            config=PipelineConfig(fetch=False, k=len(papers)),
+        )
+
+        kinds = sorted({i.kind for i in report.validation.issues})
+        declared = _remap(fx.report, captured["mapping"]).evidence_sufficiency
+        downgraded = report.evidence_sufficiency != declared
         if downgraded:
             kinds = sorted({*kinds, "pipeline_sufficiency_downgrade"})
 
         flags: list[str] = []
         if extra_checks is not None:
-            flags = sorted({f.kind for f in extra_checks(fx.report, ev, preds, ctx)})
+            flags = sorted(
+                {
+                    f.kind
+                    for f in extra_checks(
+                        _remap(fx.report, captured["mapping"]), report.evidence, preds, ctx
+                    )
+                }
+            )
 
-        caught_by = sorted(set(kinds) & set(fx.detecting_kinds)) if fx.detecting_kinds else []
-        if fx.expectation == "detect":
-            outcome = "detected" if caught_by else "MISSED"
-        elif fx.expectation == "clean":
+        caught = sorted(set(kinds) & set(fx.detecting_kinds))
+        if fx.verdict == "deterministic":
+            outcome = "detected" if caught else "not detected"
+        elif fx.verdict == "control":
             outcome = "clean" if not kinds else "FALSE POSITIVE"
         else:
-            outcome = "undetected as expected" if not kinds else "detected unexpectedly"
+            outcome = "not detected" if not kinds else "detected unexpectedly"
 
         rows.append(
             {
                 "fixture": fx.name,
                 "modes": list(fx.modes),
-                "expectation": fx.expectation,
+                "verdict": fx.verdict,
                 "outcome": outcome,
                 "issue_kinds": kinds,
-                "issues": len(summary.issues),
-                "items_dropped": summary.items_dropped,
-                "excerpts_checked": summary.excerpts_checked,
-                "excerpts_verified": summary.excerpts_verified,
-                "declared_sufficiency": fx.report.evidence_sufficiency,
-                "pipeline_sufficiency": sufficiency,
+                "issues": len(report.validation.issues),
+                "items_dropped": report.validation.items_dropped,
+                "excerpts_checked": report.validation.excerpts_checked,
+                "excerpts_verified": report.validation.excerpts_verified,
+                "declared_sufficiency": declared,
+                "pipeline_sufficiency": report.evidence_sufficiency,
+                "report_status": report.status,
+                "prompt_version": report.generation.prompt_version,
                 "why": fx.why,
                 "notes": fx.notes,
                 "tags": list(fx.tags),
@@ -96,29 +181,44 @@ def run(experimental: bool = False) -> dict:
             }
         )
 
-    detected = [r for r in rows if r["expectation"] == "detect"]
-    missed = [r for r in rows if r["expectation"] == "miss"]
-    controls = [r for r in rows if r["expectation"] == "clean"]
+    def of(verdict: str) -> list[dict]:
+        return [r for r in rows if r["verdict"] == verdict]
+
+    deterministic, surface = of("deterministic"), of("surface")
+    reviewer_only, controls = of("reviewer_only"), of("control")
+    totals = {
+        "fixtures": len(rows),
+        "deterministic_fixtures": len(deterministic),
+        "deterministic_detected": sum(1 for r in deterministic if r["outcome"] == "detected"),
+        "surface_fixtures": len(surface),
+        "reviewer_only_fixtures": len(reviewer_only),
+        "reviewer_only_detected": sum(1 for r in reviewer_only if r["outcome"] != "not detected"),
+        "controls": len(controls),
+        "false_positives": sum(1 for r in controls if r["outcome"] == "FALSE POSITIVE"),
+    }
+    if extra_checks is not None:
+        totals["surface_flagged_by_triage"] = sum(1 for r in surface if r["experimental_flags"])
+        totals["reviewer_only_flagged_by_triage"] = sum(
+            1 for r in reviewer_only if r["experimental_flags"]
+        )
+        totals["controls_flagged_by_triage"] = sum(1 for r in controls if r["experimental_flags"])
+
     out = {
-        "schema": "perturbevidence.phase5c-benchmark/1",
+        "schema": "perturbevidence.phase5c-benchmark/2",
         "what_this_is": (
-            "Synthetic hand-written reports with known defects, run through the production "
-            "validation pipeline. No model was called. These results measure the checker, "
-            "not any model's scientific reasoning."
+            "Hand-written reports with known defects, returned by a mock provider and driven "
+            "through the real research_pipeline.run_research. What is measured is the "
+            "production checker, not any model's scientific reasoning: no model was called."
+        ),
+        "counting": (
+            "A fixture is one instance of one taxonomy sub-mode. The taxonomy has 30 "
+            "sub-modes; this benchmark has 24 fixtures. These counts are fixture counts and "
+            "are not taxonomy coverage."
         ),
         "mode": "experimental" if experimental else "baseline",
+        "entry_point": "src.pipelines.research_pipeline.run_research",
         "prompt_under_test": "research-report-v2 (production default, unchanged)",
-        "totals": {
-            "fixtures": len(rows),
-            "expected_detected": len(detected),
-            "actually_detected": sum(1 for r in detected if r["outcome"] == "detected"),
-            "expected_missed": len(missed),
-            "undetected_as_expected": sum(
-                1 for r in missed if r["outcome"] == "undetected as expected"
-            ),
-            "controls": len(controls),
-            "false_positives": sum(1 for r in controls if r["outcome"] == "FALSE POSITIVE"),
-        },
+        "totals": totals,
         "results": rows,
     }
     if extra_checks is not None:
@@ -139,9 +239,9 @@ def main(argv: list[str] | None = None) -> int:
     PHASE5C.mkdir(parents=True, exist_ok=True)
     (PHASE5C / name).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 
-    print(f"{'fixture':52s} {'expect':8s} outcome")
+    print(f"{'fixture':52s} {'verdict':14s} outcome")
     for row in result["results"]:
-        print(f"{row['fixture']:52s} {row['expectation']:8s} {row['outcome']}")
+        print(f"{row['fixture']:52s} {row['verdict']:14s} {row['outcome']}")
     print()
     print(json.dumps(result["totals"], indent=2))
     print(f"wrote {PHASE5C / name}")
