@@ -1,0 +1,79 @@
+{
+  "schema": "perturbevidence.phase5b-locked-prediction/1",
+  "locked_utc": "2026-12-16",
+  "written_before": "the reserved split was examined. Committed before reading it.",
+  "no_candidate_is_selected": {
+    "why": "The pre-registered selection rule cannot be applied honestly, because the two graders do not merely disagree about magnitudes -- each one perfectly favours the ranker that shares its similarity function. The lexical grader ranks BM25 first (0.8383); the semantic grader ranks it LAST (0.6752, +4 ranks). The semantic grader ranks question_only first at exactly 1.0, which is tautological: it scores documents by embedding similarity to the question, and question_only ranks documents by embedding similarity to the question. They are the same function. BM25's lexical score is circular in precisely the same way.",
+    "consequence": "With automated proxy judgments, the grader chooses the winner. No selection among question_only, question_context and rrf_hybrid is defensible on this evidence, and none is made. This is the result, not an obstacle to it."
+  },
+  "what_survives_both_graders": "released_full ranks last under the lexical grader (5th of 5) and 4th of 5 under the semantic grader, and question_context beats it under both. That the released strategy's six ranking texts are not an advantage is the one ordering claim that does not depend on which grader is used, and it agrees with Phase 5A.",
+  "prediction_for_the_reserved_split": {
+    "stated_before_reading": true,
+    "p1": "Experiment A: all four per_text configurations will again score identically at k=12.",
+    "p2": "Experiment B: released_full will again be last or next-to-last under the lexical grader.",
+    "p3": "Experiment B: BM25 will again lead under the lexical grader and fall under the semantic one.",
+    "p4": "question_only will again score at or near 1.0 under the semantic grader, tautologically.",
+    "how_to_read_a_miss": "A failed prediction here is informative and will be reported as a miss, not explained away. These are stated so they can fail."
+  },
+  "production_default": "Unchanged, and no change is proposed. The authorization forbids moving it on provisional automated labels, and this phase demonstrates concretely why that rule is right.",
+  "reserved_split_status": "SPENT. Read once on 2026-12-16 after this file was committed. Not reusable for selection.",
+  "prediction_outcomes": {
+    "p1_experiment_a_identical": {
+      "verdict": "CONFIRMED",
+      "evidence": "all four configurations: nDCG@12 0.6109, identical on every metric, direct@12 7 each"
+    },
+    "p2_released_full_last_lexically": {
+      "verdict": "CONFIRMED",
+      "evidence": "released_full nDCG@12 0.5769, last of five"
+    },
+    "p3_bm25_leads_lexically_then_falls": {
+      "verdict": "MISS (first half)",
+      "evidence": "BM25 did NOT lead the lexical grader on the reserved split. After correction C22 it is 3rd of five at 0.8322, behind rrf_hybrid 0.8817 and question_only 0.8486. The second half held: BM25 fell under the semantic grader, 0.8322 to 0.7286.",
+      "reported_as": "A miss, not explained away. The C22 correction made this miss larger, not smaller: before it, BM25 was 2nd lexically on this split."
+    },
+    "p4_question_only_tautological_1_0": {
+      "verdict": "CONFIRMED",
+      "evidence": "question_only semantic nDCG@12 = 1.0 exactly"
+    }
+  },
+  "reserved_results_experiment_b": {
+    "rrf_hybrid": {
+      "ndcg@5": 0.8724,
+      "ndcg@12": 0.8817,
+      "semantic_ndcg@12": 0.9022,
+      "direct@12": 13
+    },
+    "question_only": {
+      "ndcg@5": 0.8114,
+      "ndcg@12": 0.8486,
+      "semantic_ndcg@12": 1.0,
+      "direct@12": 12
+    },
+    "bm25": {
+      "ndcg@5": 0.8224,
+      "ndcg@12": 0.8322,
+      "semantic_ndcg@12": 0.7286,
+      "direct@12": 13
+    },
+    "question_context": {
+      "ndcg@5": 0.5173,
+      "ndcg@12": 0.6362,
+      "semantic_ndcg@12": 0.7317,
+      "direct@12": 9
+    },
+    "released_full": {
+      "ndcg@5": 0.4892,
+      "ndcg@12": 0.5769,
+      "semantic_ndcg@12": 0.6685,
+      "direct@12": 7
+    }
+  },
+  "conclusion_after_reserved": "Unchanged and reinforced. No candidate is selected. The two graders disagree about the winner on both splits, each favouring the ranker that shares its similarity function, and on the reserved split the lexical winner changed as well. The production default stays released_v0_1_4 and no change is proposed.",
+  "correction_c22": {
+    "what": "rrf_hybrid fused two already-truncated top-20 lists instead of two complete orderings over the 424-document shared pool, so the hybrid alone did not meet Experiment B's equal-pool condition.",
+    "when": "Found and corrected after the reserved split had been read.",
+    "effect_on_this_file": "The reserved hybrid figures below are restated from the corrected run. Nothing in the pre-registered predictions p1-p4 was altered; they stand exactly as locked, and p3's verdict moved further from confirmation.",
+    "effect_on_the_conclusion": "Unchanged. No candidate is selected, and the production default does not move. The corrected run adds one measured observation: rrf_hybrid is the least grader-sensitive of the five (0-1 ranks of movement against BM25's 4), which is a hypothesis for the human review to test, not a selection.",
+    "not_a_second_look": "Recomputing the reserved split repairs a defect in an arm already reported. The split remains SPENT and was not used to tune or choose anything."
+  }
+}

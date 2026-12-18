@@ -273,3 +273,50 @@ the Phase 5A branch: four reports `complete`, all four matching the frozen ranki
 excerpts verified each, 4 of 8 requests. The earlier dry-run artifacts are preserved.
 
 No live request was made for any of this.
+
+## Phase 5B targeted corrections (C22-C24)
+
+**C22 — the hybrid was not in the equal pool it was reported in.** Experiment B's stated
+guarantee was that all five rankers scored the same 424 candidates. Four did. `rrf_hybrid`
+fused two rankings that had already been truncated to depth 20, so its effective candidate set
+was the union of two top-20 lists — at most 40 of 424 — and a document outside both could not
+be fused in however the fusion scored it. `scored_candidates: 424` was recorded beside it from
+the shared pool's length rather than measured on the lists entering the fusion, so the artifact
+asserted an equality the code did not have. The reported hybrid latency (≈0.0 ms) was the
+fusion step alone and omitted the cost of producing both inputs.
+
+Corrected: fuse the two complete orderings over all 424 documents and truncate afterwards;
+assert set and length equality against the shared pool on each fusion input, per question;
+report `marginal_fusion_seconds` and `standalone_seconds` separately. Only `rrf_hybrid`
+changed — Experiment A and the other four rankers reproduce identically, which the diff
+against `benchmarks/phase5b/superseded/` shows rather than assumes. The correction moves the
+hybrid up under both graders on both splits; no production default change follows, and the
+reserved split remains spent.
+
+**C23 — the annotation sheet disclosed what it was meant to hide.** The first sheet was
+verified blind against *ranking* information and passed. It carried a `biological_context`
+column copied from the question set whose values included "Expected insufficient by
+construction." and "Contradictory evidence for the central down-regulated signature.", which
+told a reviewer per row what evidence the question was written to expect. The reviewer
+instructions additionally named which ranker each grader favoured and stated how many
+questions were built to have no answer.
+
+Corrected: the column is gone, the instructions are neutral, a `question_premise_is_sound`
+column lets a reviewer reject a question's framing, and `tests/test_phase5b_annotation.py`
+checks each sheet against *every* field of the question record except the question text, so a
+field added later cannot quietly reappear. The original sheet and instructions are kept under
+`benchmarks/phase5b/superseded/`.
+
+**C24 — "byte-for-byte unchanged" was wrong about three files.** The Phase 5B verification
+reported Phase 4 and Phase 5A artifacts byte-for-byte unchanged. Three files in the PR diff
+are regenerated: `live/dry_run_campaign/campaign.json`, `live/dry_run_campaign/ledger.jsonl`
+and `live/pilot_dry_run.json`. They were rewritten by re-running the mock pilot to verify the
+harness fixes, which is what the authorization asked for.
+
+The diff is entirely run-stamp fields — `created_utc`, `started_utc`, `finished_utc`, per-event
+`utc`, `pid`, and the timestamped `output_path`. Normalizing those fields makes all three files
+identical to their merged-main versions, so no report content, score, verified excerpt, request
+count or prompt hash changed. Every other file under `benchmarks/phase4/` and
+`benchmarks/phase5a/` is unchanged. The accurate claim is: the frozen evaluation artifacts are
+unchanged, and the three mock-campaign artifacts differ only in when and in which process the
+dry run was executed.

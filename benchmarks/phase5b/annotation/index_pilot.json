@@ -1,0 +1,797 @@
+{
+  "schema": "perturbevidence.phase5b-annotation/2",
+  "scope": "pilot",
+  "pairs": 144,
+  "questions": 24,
+  "top_n": 5,
+  "seed": 20261216,
+  "reviewer_facing_files": [
+    "annotation/pilot.tsv",
+    "annotation/INSTRUCTIONS.md"
+  ],
+  "not_reviewer_facing": [
+    "annotation/pilot_key.json",
+    "annotation/index_pilot.json",
+    "human_label_analysis_plan.md"
+  ],
+  "row_ids_are_scope_local": "row_id is unique within this sheet only. The pilot and full sheets both number from A0001 and no shared id refers to the same question-paper pair. Join the two sheets on (question_id, paper_key), never on row_id.",
+  "coverage_of_each_ranker_top5": {
+    "question_only": {
+      "top_n_total": 120,
+      "covered_total": 57,
+      "fraction": 0.475
+    },
+    "question_context": {
+      "top_n_total": 120,
+      "covered_total": 58,
+      "fraction": 0.4833
+    },
+    "released_full": {
+      "top_n_total": 120,
+      "covered_total": 57,
+      "fraction": 0.475
+    },
+    "bm25": {
+      "top_n_total": 120,
+      "covered_total": 60,
+      "fraction": 0.5
+    },
+    "rrf_hybrid": {
+      "top_n_total": 120,
+      "covered_total": 54,
+      "fraction": 0.45
+    }
+  },
+  "coverage_per_question": {
+    "B01": {
+      "deduplicated_top_pool": 16,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        }
+      }
+    },
+    "B02": {
+      "deduplicated_top_pool": 15,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        }
+      }
+    },
+    "B03": {
+      "deduplicated_top_pool": 14,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B04": {
+      "deduplicated_top_pool": 11,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B05": {
+      "deduplicated_top_pool": 18,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B06": {
+      "deduplicated_top_pool": 9,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B07": {
+      "deduplicated_top_pool": 13,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 0,
+          "fraction": 0.0
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B08": {
+      "deduplicated_top_pool": 11,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        }
+      }
+    },
+    "B09": {
+      "deduplicated_top_pool": 11,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        }
+      }
+    },
+    "B10": {
+      "deduplicated_top_pool": 14,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B11": {
+      "deduplicated_top_pool": 17,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 0,
+          "fraction": 0.0
+        }
+      }
+    },
+    "B12": {
+      "deduplicated_top_pool": 16,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        }
+      }
+    },
+    "B13": {
+      "deduplicated_top_pool": 12,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        }
+      }
+    },
+    "B14": {
+      "deduplicated_top_pool": 12,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B15": {
+      "deduplicated_top_pool": 9,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        }
+      }
+    },
+    "B16": {
+      "deduplicated_top_pool": 17,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 0,
+          "fraction": 0.0
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        }
+      }
+    },
+    "B17": {
+      "deduplicated_top_pool": 14,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        }
+      }
+    },
+    "B18": {
+      "deduplicated_top_pool": 12,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B19": {
+      "deduplicated_top_pool": 13,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B20": {
+      "deduplicated_top_pool": 13,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    },
+    "B21": {
+      "deduplicated_top_pool": 14,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 1,
+          "fraction": 0.2
+        }
+      }
+    },
+    "B22": {
+      "deduplicated_top_pool": 12,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        }
+      }
+    },
+    "B23": {
+      "deduplicated_top_pool": 9,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 4,
+          "fraction": 0.8
+        }
+      }
+    },
+    "B24": {
+      "deduplicated_top_pool": 14,
+      "selected": 6,
+      "per_ranker": {
+        "question_only": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "question_context": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        },
+        "released_full": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "bm25": {
+          "top_n": 5,
+          "covered": 3,
+          "fraction": 0.6
+        },
+        "rrf_hybrid": {
+          "top_n": 5,
+          "covered": 2,
+          "fraction": 0.4
+        }
+      }
+    }
+  },
+  "blinding": {
+    "columns_carry": "question text, paper bibliographic fields, Europe PMC link",
+    "columns_do_not_carry": "ranker, rank position, how many rankers retrieved the paper, any automated relevance label, the question id, the question's split, and the evidence type the question was written to expect",
+    "row_order": "shuffled with the frozen seed, so sheet position carries nothing"
+  },
+  "unjudged": "Pairs outside this scope are unjudged, not irrelevant. Metrics computed from returned labels state pooled recall over the judged pool only and never equate it with exhaustive corpus recall."
+}
