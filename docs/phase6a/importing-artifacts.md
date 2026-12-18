@@ -26,9 +26,17 @@ nothing and writes nothing into the artifact.
   usually means "nobody wrote it down".
 - **`decoded_values_available`.** Set it to `false` if you have only signed tokens. The loader
   then returns genes with `lfc=None`, and nothing estimates a magnitude from a rank.
-- **Gene arrays.** `np.save(path, np.array(genes, dtype="<U16"))`. An object array needs
-  pickling to load, pickling executes code, and the loader refuses it rather than making an
-  exception for a file you say is fine.
+- **`decoded_values_representation`.** If you do ship values, say what they are:
+  `log2_fold_change`, `expression` or `residual`. There is no default, because guessing wrong
+  turns an absolute expression level into a reported fold change. A baseline is subtracted
+  only when the values and the baseline are both `expression`, and only then does `residual`
+  get filled.
+- **The organism.** It has no default either. State it, or list `organism` in
+  `metadata_not_recorded`.
+- **Gene arrays.** `np.save(path, np.array(genes, dtype="<U16"))`, one-dimensional. An object
+  array needs pickling to load, pickling executes code, and the loader refuses it rather than
+  making an exception for a file you say is fine. `|S` bytes work too and are decoded as
+  UTF-8.
 
 Checksums, for every file you list:
 
@@ -47,14 +55,16 @@ predictions, provenance, context, manifest = registry.load("my-prediction")
 ```
 
 `context` comes from your manifest. There is no `context` argument to pass and no default to
-fall back to.
+fall back to. `register` **loads** the artifact before writing anything, so a malformed array
+is refused at registration rather than at first use.
 
 ## 4. What will reject your artifact
 
 Every check and its message is in the spec's last section. In short: a digest that does not
-match, a file that is missing, a path that leaves the folder, an object array, a gene list of
-the wrong length, an undeclared gap in the metadata, a dose without units, or a manifest you
-edited after registering it.
+match, a file that is missing, a path that leaves the folder, an object array, a string array
+where numbers belong, a gene list of the wrong length or shape, an undeclared gap in the
+metadata, a dose without units, a blank identifier, decoded values with no declared
+representation, or a manifest you edited after registering it.
 
 The guiding assumption is that an imported artifact is **untrusted data**. It is validated
 before it is believed, and a failure says what failed rather than falling back to something

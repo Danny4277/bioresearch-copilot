@@ -27,8 +27,8 @@ named here, deferred to 6B; **intentional** — correct to keep.
 | Assumption | Status |
 |---|---|
 | `DIRECTION_REFERENCE` names "the dataset-wide mean-shift baseline" as *the* reference | **documented**: true of this decoder; an artifact may have another baseline or none |
-| `ExperimentContext` has no fields for a drug: no concentration, exposure, units | **removed** at the artifact layer (the manifest carries them); `ExperimentContext` itself is unchanged, and 6B must decide whether to extend it or render from the manifest |
-| `ModelPredictions.top_abs_lfc` assumes decoded values exist | **documented**: empty for a signed-token-only artifact, which the loader now produces honestly rather than filling in |
+| `ExperimentContext` has no fields for a drug: no concentration, exposure, units | **removed** at the artifact layer: the manifest carries them and the loader renders them, the organism, the decoded representation and the artifact's limitations into `notes`, which is what a report shows. `ExperimentContext` itself is unchanged, and 6B must decide whether to extend it or keep rendering |
+| `ModelPredictions.top_abs_lfc` assumes decoded values exist **and that they are fold changes** | **removed** for artifacts: filled only when the manifest declares `log2_fold_change`, and empty for signed-token-only, residual or expression artifacts rather than filled with numbers of another kind |
 | `PredictedGene.lfc` / `.residual` optional | **intentional**, and the reason signed-token-only artifacts work at all |
 
 ## 3. Retrieval planner — `src/pipelines/evidence.py`
