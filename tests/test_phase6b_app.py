@@ -108,9 +108,21 @@ class Doubles:
 
 @pytest.fixture
 def doubles(monkeypatch):
+    import dataclasses
+
     from app import hosting_mode, resources
 
     d = Doubles()
+
+    real_status = resources.live_status
+
+    def status_with_an_sdk():
+        # The app refuses live mode when the Gemini SDK is absent, and CI's test job does
+        # not install it. The provider here is a double, so the SDK's presence is exactly
+        # the thing that is irrelevant: everything else about the status is left real.
+        return dataclasses.replace(real_status(), sdk_installed=True)
+
+    monkeypatch.setattr(resources, "live_status", status_with_an_sdk)
     monkeypatch.setattr(resources, "provider", d.provider)
     monkeypatch.setattr(resources, "embedder", lambda *a, **k: HashingEmbedder(256))
     monkeypatch.setattr(hosting_mode, "bounded_search", d.search_fn)
