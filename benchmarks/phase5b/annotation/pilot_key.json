@@ -2,6 +2,7 @@
   "what_this_is": "Maps each blinded row back to its question and paper. Kept in a separate file so the annotation sheet carries no question id, no ranker, no rank, no automated label and no statement of expected evidence. This file is not part of the reviewer-facing materials.",
   "scope": "pilot",
   "seed": 20261216,
+  "row_ids_are_scope_local": "row_id is unique within this sheet only. The pilot and full sheets both number from A0001 and the same id means a different question-paper pair in each. Transfer labels between sheets by matching (question_id, paper_key) from these key files, never by row_id.",
   "rows": [
     {
       "row_id": "A0001",

@@ -11,8 +11,10 @@
   ],
   "not_reviewer_facing": [
     "annotation/full_top5_key.json",
-    "annotation/index_full_top5.json"
+    "annotation/index_full_top5.json",
+    "human_label_analysis_plan.md"
   ],
+  "row_ids_are_scope_local": "row_id is unique within this sheet only. The pilot and full sheets both number from A0001 and no shared id refers to the same question-paper pair. Join the two sheets on (question_id, paper_key), never on row_id.",
   "coverage_of_each_ranker_top5": {
     "question_only": {
       "top_n_total": 120,

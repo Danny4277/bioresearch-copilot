@@ -3,14 +3,12 @@
 Each row gives you one biological question and one paper. Judge the paper against the
 question. That is the whole task.
 
-There are two sheets; you will have been sent one of them.
+Your sheet is `pilot.tsv`: **144 rows, 6 for each of 24 questions.** Roughly 1.5–2.5 hours,
+and fine to do across several sittings.
 
-- `pilot.tsv` — 144 rows, 6 per question. Roughly 1.5–2.5 hours.
-- `full_top5.tsv` — 316 rows, the complete set. Roughly 4–6 hours, and best split across
-  sessions or reviewers.
-
-Open the sheet in a spreadsheet, fill the blank columns, save as TSV, return it. Partial
-returns are useful — send what you have rather than nothing.
+Open it in a spreadsheet, fill the blank columns, save as TSV, return it. Partial returns are
+useful — send what you have rather than nothing, and leave a row blank rather than guessing at
+it. A blank row is recorded as unjudged and is never filled in on your behalf.
 
 ## Why your judgments are needed
 
@@ -22,9 +20,9 @@ described as validated until a human has read the papers and said so.
 
 ## Reading the abstracts
 
-Each row carries a Europe PMC link that opens the record. If you were sent a local review
-package, it contains the same sheet with each abstract inline, so you can work without
-opening anything in a browser.
+Each row carries a Europe PMC link that opens the record. If you were also sent a local review
+package, it contains the same sheet with each abstract inline, so you can work without opening
+anything in a browser. Ask for it if you would prefer to work that way.
 
 Judge from the title and abstract. If they are not enough, say so — see
 `insufficient_information_to_judge` below. Reading the full text is welcome but not expected.
@@ -89,8 +87,12 @@ the question did not anticipate, or where you think the question is badly posed.
 
 They will be used to score the retrieval methods and to check whether either automated proxy
 tracks human judgment. If they contradict the automated results, that is the finding and it
-will be reported as such. The procedure for analysing them was written down and committed
-before this sheet was sent out, so it cannot be adjusted after the labels arrive; it is in
-`human_label_analysis_plan.md` beside these instructions if you want to read it. Your labels
-will never be attributed to anyone who did not make them, and pairs nobody judges will be
-reported as unjudged rather than treated as irrelevant.
+will be reported as such.
+
+The procedure for analysing them was written down and committed **before this sheet was sent
+out**, so it cannot be adjusted once the labels arrive — including how blank rows, "cannot
+tell" rows and disagreement between reviewers are handled. It is a working document for
+whoever does the analysis rather than part of your task, and you are welcome to ask for it.
+
+Your labels will never be attributed to anyone who did not make them, and pairs nobody judges
+will be reported as unjudged rather than treated as irrelevant.

@@ -194,6 +194,12 @@ def main(argv: list[str] | None = None) -> int:
                 ),
                 "scope": args.scope,
                 "seed": SEED,
+                "row_ids_are_scope_local": (
+                    "row_id is unique within this sheet only. The pilot and full sheets both "
+                    "number from A0001 and the same id means a different question-paper pair "
+                    "in each. Transfer labels between sheets by matching (question_id, "
+                    "paper_key) from these key files, never by row_id."
+                ),
                 "rows": key_rows,
             },
             indent=2,
@@ -209,8 +215,19 @@ def main(argv: list[str] | None = None) -> int:
         "questions": len(questions),
         "top_n": TOP_N,
         "seed": SEED,
+        # The reviewer package is the sheet and the instructions, and nothing else. The frozen
+        # analysis plan lives outside annotation/ and is analyst-facing.
         "reviewer_facing_files": [f"annotation/{stem}.tsv", "annotation/INSTRUCTIONS.md"],
-        "not_reviewer_facing": [f"annotation/{stem}_key.json", f"annotation/index_{stem}.json"],
+        "not_reviewer_facing": [
+            f"annotation/{stem}_key.json",
+            f"annotation/index_{stem}.json",
+            "human_label_analysis_plan.md",
+        ],
+        "row_ids_are_scope_local": (
+            "row_id is unique within this sheet only. The pilot and full sheets both number "
+            "from A0001 and no shared id refers to the same question-paper pair. Join the two "
+            "sheets on (question_id, paper_key), never on row_id."
+        ),
         "coverage_of_each_ranker_top5": aggregate,
         "coverage_per_question": coverage,
         "blinding": {

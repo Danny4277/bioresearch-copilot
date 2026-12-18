@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -90,6 +91,66 @@ def test_row_ids_are_unique_and_the_key_covers_them(sheet):
     assert {r["row_id"] for r in key["rows"]} == set(ids)
 
 
+def test_the_reviewer_package_is_the_instructions_and_the_pilot_sheet_and_nothing_else():
+    manifest = json.loads((ANNOTATION / "index.json").read_text(encoding="utf-8"))
+    assert manifest["reviewer_package"] == ["INSTRUCTIONS.md", "pilot.tsv"]
+    for name in ("pilot_key.json", "full_top5_key.json", "index.json"):
+        assert name in manifest["do_not_send_to_a_reviewer"]
+    assert "full_top5.tsv" in manifest["not_being_distributed_now"]
+    assert "full_top5.tsv" not in manifest["reviewer_package"]
+
+
+def test_the_frozen_plan_is_analyst_facing_and_lives_outside_the_annotation_folder():
+    plan = PHASE5B / "human_label_analysis_plan.md"
+    assert plan.exists()
+    assert not (ANNOTATION / "human_label_analysis_plan.md").exists()
+    text = plan.read_text(encoding="utf-8")
+    assert "Analyst-facing. Not part of the reviewer package." in text
+    manifest = json.loads((ANNOTATION / "index.json").read_text(encoding="utf-8"))
+    analyst = manifest["analyst_facing_not_in_the_reviewer_package"]
+    assert "../human_label_analysis_plan.md" in analyst
+
+
+def test_the_instructions_name_only_the_pilot_sheet():
+    text = (ANNOTATION / "INSTRUCTIONS.md").read_text(encoding="utf-8")
+    assert "pilot.tsv" in text
+    assert "full_top5" not in text
+
+
+def test_the_pre_annotation_clarification_is_dated_and_covers_all_four_points():
+    text = (PHASE5B / "human_label_analysis_plan.md").read_text(encoding="utf-8")
+    assert "Amendment 1 — 2026-12-17, before any annotation sheet was distributed" in text
+    for heading in (
+        "### 1.1 Missing judgments",
+        "### 1.2 Insufficient-information rows",
+        "### 1.3 Aggregating multiple reviewers",
+        "### 1.4 Tied agreement scores",
+    ):
+        assert heading in text, heading
+    assert "## Amendments after the first label arrives" in text
+
+
+def test_row_ids_are_not_interchangeable_between_the_two_sheets():
+    """Both sheets number from A0001. Transferring a label by row_id would mislabel it."""
+    keys = {}
+    for stem in ("pilot", "full_top5"):
+        data = json.loads((ANNOTATION / f"{stem}_key.json").read_text(encoding="utf-8"))
+        keys[stem] = {r["row_id"]: (r["question_id"], r["paper_key"]) for r in data["rows"]}
+        assert "never by row_id" in data["row_ids_are_scope_local"]
+    shared = set(keys["pilot"]) & set(keys["full_top5"])
+    assert shared, "if the id spaces ever stop overlapping this test is the wrong guard"
+    collisions = [r for r in shared if keys["pilot"][r] == keys["full_top5"][r]]
+    assert not collisions, f"row_id agreement would make a row_id join look correct: {collisions}"
+
+
+def test_every_pilot_pair_is_in_the_full_sheet_so_matched_transfer_is_possible():
+    pairs = {}
+    for stem in ("pilot", "full_top5"):
+        data = json.loads((ANNOTATION / f"{stem}_key.json").read_text(encoding="utf-8"))
+        pairs[stem] = {(r["question_id"], r["paper_key"]) for r in data["rows"]}
+    assert pairs["pilot"] <= pairs["full_top5"]
+
+
 def test_the_unblinding_key_is_not_listed_as_reviewer_facing():
     for stem in ("pilot", "full_top5"):
         index = json.loads((ANNOTATION / f"index_{stem}.json").read_text(encoding="utf-8"))
@@ -111,13 +172,16 @@ def test_the_instructions_disclose_neither_the_grader_outcome_nor_the_insufficie
     text = (ANNOTATION / "INSTRUCTIONS.md").read_text(encoding="utf-8").lower()
     for banned in ("bm25", "puts it last", "scores the question-only", "four of the 24"):
         assert banned not in text, f"instructions disclose {banned!r}"
-    counts = [q["evidence_type"] for q in questions()].count("insufficient")
-    assert str(counts) + " questions" not in text
+    # The count of questions written to have no answer must not appear as a count. Matched on
+    # a word boundary: "24 questions" is the sheet's own size and legitimately contains "4".
+    count = [q["evidence_type"] for q in questions()].count("insufficient")
+    assert not re.search(rf"\b{count} (of the )?\d*\s*questions", text)
+    assert not re.search(rf"\b{count} questions\b", text)
     assert "judge each paper against the question exactly as the question is worded" in text
 
 
 def test_the_human_label_analysis_plan_is_frozen_and_forbids_a_default_change():
-    text = (ANNOTATION / "human_label_analysis_plan.md").read_text(encoding="utf-8")
+    text = (PHASE5B / "human_label_analysis_plan.md").read_text(encoding="utf-8")
     assert "before any human label" in text
     assert "No production default change follows from this review" in text
     assert "unjudged, not irrelevant" in text

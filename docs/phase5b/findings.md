@@ -208,10 +208,15 @@ rank lists. Per-configuration timings are in `experiments_*.json`.
 ## What this does not show
 
 - **Which strategy actually retrieves better evidence.** The automated labels cannot say, and
-  this is the central open question. Two blinded sheets are prepared over all 24 questions —
-  144 pairs as a feasibility study, covering 45–50% of each ranker's top five, and 316 pairs
-  covering 100% of it. Only the 316-pair sheet can support a comparative claim; the analysis
-  procedure is frozen in `annotation/human_label_analysis_plan.md`. **No human has annotated.**
+  this is the central open question. The 144-pair pilot is what goes out for annotation: a
+  feasibility study covering 45–50% of each ranker's top five, which **cannot** support a
+  comparative claim. The 316-pair sheet that covers 100% of it is prepared and reproducible but
+  is not being distributed. The analysis procedure is frozen in
+  `benchmarks/phase5b/human_label_analysis_plan.md`, with a dated pre-annotation clarification
+  covering missing judgments, insufficient-information rows, multi-reviewer aggregation and
+  tied agreement scores. The two sheets' row identifiers are **not interchangeable**: both
+  number from A0001 and no shared id means the same pair, so labels transfer by
+  `(question_id, paper_key)` only. **No human has annotated.**
 - That improved retrieval would improve the Gemini-generated scientific interpretation.
   Untested; the live pilot remains deferred.
 - That the frozen 424-paper corpus represents the literature. It does not.

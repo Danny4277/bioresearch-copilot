@@ -1,12 +1,15 @@
 {
-  "schema": "perturbevidence.phase5b-annotation-manifest/1",
+  "schema": "perturbevidence.phase5b-annotation-manifest/2",
   "what_this_is": "Which annotation files go to a reviewer and which do not.",
-  "send_to_a_reviewer": [
+  "reviewer_package": [
     "INSTRUCTIONS.md",
-    "human_label_analysis_plan.md",
-    "pilot.tsv -- or --",
-    "full_top5.tsv"
+    "pilot.tsv"
   ],
+  "reviewer_package_note": "Exactly these two files. A reviewer needs nothing else to do the task, and anything else sent with them is either an unblinding risk or a distraction.",
+  "analyst_facing_not_in_the_reviewer_package": [
+    "../human_label_analysis_plan.md"
+  ],
+  "analyst_facing_note": "The frozen analysis plan is kept outside annotation/ so it cannot be swept into a reviewer's folder by accident. It is not withheld: a reviewer who asks for it may be sent it.",
   "do_not_send_to_a_reviewer": [
     "pilot_key.json",
     "full_top5_key.json",
@@ -14,10 +17,14 @@
     "index_full_top5.json",
     "index.json"
   ],
+  "not_being_distributed_now": [
+    "full_top5.tsv"
+  ],
   "scopes": {
     "pilot": {
       "pairs": 144,
       "per_question": 6,
+      "status": "the sheet being distributed",
       "purpose": "feasibility study: establishes that the task is workable and how long it takes",
       "covers_of_each_ranker_top5": "45.0%-50.0%; see index_pilot.json for the exact figures",
       "supports_a_comparative_claim": false
@@ -25,16 +32,23 @@
     "full_top5": {
       "pairs": 316,
       "per_question": "the complete deduplicated union of every ranker's top five",
+      "status": "prepared and reproducible; not distributed under the current authorization",
       "purpose": "comparative evaluation",
       "covers_of_each_ranker_top5": "100% for all five rankers",
       "supports_a_comparative_claim": true
     }
   },
+  "row_ids_are_scope_local": {
+    "rule": "row_id is unique within one sheet only. Both sheets number from A0001, and of the 144 ids the two share, none refers to the same question-paper pair.",
+    "transferring_pilot_labels": "Every pilot pair also appears in the full sheet, so eligible pilot labels may be carried over -- matched on (question_id, paper_key) from the key files, never on row_id. An analysis that joins the sheets on row_id is wrong and its output is discarded, not patched.",
+    "verified_by": "tests/test_phase5b_annotation.py"
+  },
   "abstracts": {
     "committed": "Europe PMC links only; the corpus text stays out of the repository",
-    "local_review_package": "scripts/phase5b_annotation.py --package-dir <dir outside the repo> writes the same sheet with abstracts inline, for a reviewer who should not have to open 316 records by hand"
+    "local_review_package": "scripts/phase5b_annotation.py --package-dir <dir outside the repo> writes the same sheet with abstracts inline, for a reviewer who would rather not open 144 records by hand"
   },
-  "unjudged": "Pairs outside the chosen scope are unjudged, not irrelevant.",
+  "unjudged": "Pairs outside the distributed sheet are unjudged, not irrelevant. A blank row in a returned sheet is a missing judgment and is never imputed.",
   "human_labels_received": 0,
-  "analysis_plan_frozen_before_any_label": true
+  "analysis_plan_frozen_before_any_label": true,
+  "analysis_plan_amendments_before_distribution": 1
 }
