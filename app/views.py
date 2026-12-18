@@ -200,7 +200,7 @@ def prediction_banner(
 
 
 def prediction_selector(
-    entries: list[dict[str, str]], current_id: str, describe: dict[str, str]
+    entries: list[dict[str, str]], current_id: str | None, describe: dict[str, str]
 ) -> str | None:
     """Local-only prediction picker. Returns the chosen id, or ``None`` for no change.
 
@@ -210,7 +210,7 @@ def prediction_selector(
     """
     available = [e for e in entries if e["status"] == "available"]
     broken = [e for e in entries if e["status"] != "available"]
-    with st.expander("Prediction", expanded=False):
+    with st.expander("Prediction", expanded=not describe):
         labels = {e["prediction_id"]: e["label"] for e in available}
         ids = list(labels)
         index = ids.index(current_id) if current_id in ids else 0
@@ -221,6 +221,10 @@ def prediction_selector(
             format_func=lambda pid: labels.get(pid, pid),
             key="prediction_choice",
         )
+        if not describe:  # the current selection failed to verify: nothing to describe
+            for entry in broken:
+                st.caption(f":material/error: `{entry['prediction_id']}` — {entry['status']}")
+            return chosen
         rows = [
             ("Prediction", describe["label"]),
             (
@@ -240,6 +244,39 @@ def prediction_selector(
         for entry in broken:
             st.caption(f":material/error: `{entry['prediction_id']}` — {entry['status']}")
     return chosen
+
+
+def prediction_recovery_selector(
+    entries: list[dict[str, str]], failed_id: str | None
+) -> str | None:
+    """The picker shown when the selected prediction failed to verify.
+
+    Deliberately not the ordinary selector. That one is a plain list, and a list whose
+    current value has just disappeared silently falls back to its first entry — which is
+    the reference prediction, which would be the very substitution this page exists to
+    refuse. This one starts on a placeholder, so nothing is selected until somebody
+    actually selects it.
+    """
+    available = [e for e in entries if e["status"] == "available"]
+    labels = {e["prediction_id"]: e["label"] for e in available}
+    placeholder = "— choose a prediction —"
+    chosen = st.selectbox(
+        "Choose a prediction to continue with",
+        ["", *labels],
+        index=0,
+        format_func=lambda pid: placeholder if pid == "" else labels.get(pid, pid),
+        key="prediction_recovery",
+    )
+    for entry in entries:
+        if entry["status"] != "available":
+            st.caption(f":material/error: `{entry['prediction_id']}` — {entry['status']}")
+    listed = {e["prediction_id"] for e in entries}
+    if failed_id and failed_id not in labels and failed_id not in listed:
+        # Only when the registry does not list it at all: an artifact the registry lists as
+        # unavailable has already printed its reason just above, and saying it twice reads
+        # like two different problems.
+        st.caption(f":material/error: `{failed_id}` — not in this registry")
+    return chosen or None
 
 
 def example_banner(example: HistoricalExample) -> None:
@@ -465,7 +502,14 @@ def _signed_bars(df: pd.DataFrame, field: str, title: str, domain: list[float]) 
     return (bars + labels).properties(height=22 * len(df) + 30)
 
 
-def prediction_tab(predictions: ModelPredictions) -> None:
+def _reference_prediction_tab(predictions: ModelPredictions) -> None:
+    """The released presentation of the committed MYC/K562 prediction, unchanged.
+
+    Every sentence here is a statement about *that* run: its decoder, its mean-shift
+    baseline, its untreated control, its documented sign disagreement. None of it is true
+    of an arbitrary imported artifact, which is why an imported one is drawn separately
+    rather than by parameterising this.
+    """
     st.caption(content.TAB_HELP["Prediction"])
     st.subheader("Ranked CellGemma tokens (primary prediction)")
     st.info(predictions.direction_reference, icon=":material/info:")
@@ -520,6 +564,100 @@ def prediction_tab(predictions: ModelPredictions) -> None:
         st.dataframe(df, hide_index=True)
     st.markdown("**Largest absolute decoded LFC (any gene, not CellGemma's ranking)**")
     st.dataframe(pd.DataFrame(vm.top_lfc_rows(predictions)), hide_index=True)
+
+
+def _artifact_prediction_tab(predictions: ModelPredictions, selection) -> None:
+    """An imported artifact, drawn from what its manifest actually records.
+
+    Nothing here is inferred. There is no decoder discrepancy unless the artifact's own
+    decoder and signs disagree, no untreated control and no mean-shift baseline unless the
+    artifact's decoder says so, and no magnitude chart where no magnitude was recorded.
+    """
+    m = selection.manifest
+    st.caption(content.TAB_HELP["Prediction"])
+    if selection.synthetic:
+        st.warning(
+            "**SYNTHETIC TEST FIXTURE.** These numbers are invented. Nothing on this tab "
+            "is a measurement, a prediction of anything, or evidence about any gene.",
+            icon=":material/science:",
+        )
+    st.subheader(f"Ranked signed tokens — {m.model.name}")
+    if selection.direction_reference_known:
+        st.info(predictions.direction_reference, icon=":material/info:")
+    else:
+        st.warning(
+            "This artifact records no decoder, so a token's sign has **no stated numeric "
+            "reference**. The signs order the genes and separate them into positive and "
+            "negative tokens; they are not up- or downregulation, and no baseline is "
+            "implied.",
+            icon=":material/help:",
+        )
+    left, right = st.columns([3, 2])
+    with left:
+        st.altair_chart(_ranked_chart(predictions), width="stretch")
+    with right:
+        st.markdown("**Signed tokens as recorded**")
+        st.code(predictions.generated_text, language=None, wrap_lines=True)
+        st.dataframe(pd.DataFrame(vm.token_rows(predictions)), hide_index=True, height=300)
+    st.caption(predictions.source)
+
+    st.divider()
+    if not selection.decoded_values_available:
+        st.subheader("Decoded magnitudes")
+        st.info(
+            "**No decoded magnitudes are available for this artifact.** It records signed "
+            "gene tokens only. No magnitude chart, table or ranking is shown, because "
+            "there is no magnitude to show — not because one failed to load.",
+            icon=":material/data_alert:",
+        )
+        return
+
+    representation = (m.decoded_values_representation or "value").replace("_", " ")
+    st.subheader(f"Decoded {representation}")
+    decoder = m.decoder
+    if decoder is not None:
+        st.caption(
+            f"Decoder: {decoder.name} rev {decoder.revision[:12]}. "
+            f"Baseline: {decoder.baseline_description}"
+        )
+    else:
+        st.caption("No decoder is recorded for this artifact; the values are as supplied.")
+    rows = []
+    for gene in predictions.genes:
+        value = gene.lfc if gene.lfc is not None else gene.residual
+        rows.append(
+            {
+                "rank": gene.rank,
+                "token": gene.signed,
+                "gene": gene.symbol,
+                representation: value,
+            }
+        )
+    df = pd.DataFrame(rows)
+    values = df[representation]
+    if values.notna().any():
+        limit = float(values.abs().max() or 0.1) * 1.1
+        plot = df.rename(columns={representation: "value"})
+        st.altair_chart(
+            _signed_bars(plot, "value", representation.title(), [-limit, limit]),
+            width="stretch",
+        )
+    else:
+        st.caption("Recorded as available, but no value was present for any ranked gene.")
+    with st.expander(f"Table: decoded {representation}"):
+        st.dataframe(df, hide_index=True)
+
+
+def prediction_tab(predictions: ModelPredictions, selection=None) -> None:
+    """What the selected prediction actually is.
+
+    The reference prediction keeps its released presentation exactly; an imported artifact
+    gets one built from its own recorded metadata.
+    """
+    if selection is None or selection.origin == "reference" or selection.manifest is None:
+        _reference_prediction_tab(predictions)
+    else:
+        _artifact_prediction_tab(predictions, selection)
 
 
 # ----------------------------------------------------------------------------- provenance

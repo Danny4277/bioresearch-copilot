@@ -120,6 +120,9 @@ def _run(selection, *, provider=None, question=QUESTION):
         config=config,
         vocabulary=selection.vocabulary,
         prediction_limitations=(None if selection.origin == "reference" else selection.limitations),
+        # The same guard the app and the CLI run under: these fixtures may run here only
+        # because the provider, the embedder and the store are all offline.
+        synthetic=selection.synthetic,
     )
 
 
@@ -285,10 +288,21 @@ def test_the_reference_prompt_still_states_its_own_baseline():
 
 
 def test_identical_tokens_in_two_contexts_do_not_share_a_cache_key(tmp_path):
-    registry, (a, b) = _registry(tmp_path, "signed_tokens_only", "other_cell_line_same_tokens")
+    # These two doubles are byte-identical in every respect the version-3 key looked at:
+    # the same model, the same decoding, the same arrays with the same checksums, the same
+    # signed tokens. They differ only in the biology. That is the collision, built on
+    # purpose. (The pair matters: an earlier version of this test used two fixtures whose
+    # tokens differ, and a vacuous assertion hid it.)
+    registry, (a, b) = _registry(tmp_path, "import_double_a", "import_double_b")
     first = ps.artifact_selection(registry, a, allow_synthetic=True)
     second = ps.artifact_selection(registry, b, allow_synthetic=True)
-    assert first.predictions.generated_text != second.predictions.generated_text or True
+    # The premise of the test: byte-identical signed tokens.
+    assert first.predictions.generated_text == second.predictions.generated_text
+    assert [g.signed for g in first.predictions.genes] == [
+        g.signed for g in second.predictions.genes
+    ]
+    assert first.context.cell_line != second.context.cell_line
+    assert first.provenance.file_sha256 == second.provenance.file_sha256
     assert first.identity != second.identity
     assert first.cache_fields() != second.cache_fields()
 
@@ -319,10 +333,10 @@ def test_identical_tokens_in_two_contexts_do_not_share_a_cache_key(tmp_path):
 
 
 def test_identical_tokens_in_two_contexts_produce_isolated_reports(tmp_path):
-    registry, (a, b) = _registry(tmp_path, "signed_tokens_only", "other_cell_line_same_tokens")
+    registry, (a, b) = _registry(tmp_path, "genetic_perturbation", "other_cell_line_same_tokens")
     first = _run(ps.artifact_selection(registry, a, allow_synthetic=True))
     second = _run(ps.artifact_selection(registry, b, allow_synthetic=True))
-    assert first.context.cell_line == "HUDEP-2"
+    assert first.context.cell_line == "K562"
     assert second.context.cell_line == "HepG2"
     assert first.context.notes != second.context.notes
 
@@ -461,22 +475,23 @@ def test_an_unavailable_artifact_is_listed_with_its_reason(tmp_path):
     assert broken and broken[0]["status"].startswith("unavailable:")
 
 
-def test_the_hosted_app_has_no_registry_and_so_no_selector(monkeypatch):
+def test_the_registry_root_is_read_from_the_legacy_environment_name(monkeypatch):
+    """The only configuration this adds. Whether the app then shows a selector, and what
+    switching does to an existing report, are behavioural questions answered by
+    ``tests/test_phase6b_app.py`` through Streamlit's AppTest, not by reading source."""
     monkeypatch.setenv("BIOCOPILOT_REGISTRY", "/tmp/whatever")
     assert resources.registry_root() == "/tmp/whatever"
-    app = (Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py").read_text("utf-8")
-    # The selector exists only when a registry is configured, and HOSTED forces it off.
-    assert "REGISTRY_ROOT = None if HOSTED else resources.registry_root()" in app
-    assert "if REGISTRY_ROOT:" in app
+    monkeypatch.delenv("BIOCOPILOT_REGISTRY")
+    assert resources.registry_root() is None
 
 
-def test_switching_predictions_drops_the_current_report_rather_than_relabelling_it():
-    app = (Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py").read_text("utf-8")
-    block = app.split("chosen = views.prediction_selector")[1][:700]
-    assert "state.prediction_id = chosen" in block
-    assert "state.current = {}" in block
-    # The stored reports themselves are kept: each carries its own experiment context.
-    assert "state.reports.clear()" not in block
+def test_the_synthetic_opt_in_is_off_unless_set(monkeypatch):
+    monkeypatch.delenv("BIOCOPILOT_ALLOW_SYNTHETIC_PREDICTIONS", raising=False)
+    assert resources.allow_synthetic_predictions() is False
+    monkeypatch.setenv("BIOCOPILOT_ALLOW_SYNTHETIC_PREDICTIONS", "0")
+    assert resources.allow_synthetic_predictions() is False
+    monkeypatch.setenv("BIOCOPILOT_ALLOW_SYNTHETIC_PREDICTIONS", "1")
+    assert resources.allow_synthetic_predictions() is True
 
 
 # --------------------------------------------------------- compatibility

@@ -163,6 +163,16 @@ class PredictionSelection:
         }
         return tuple(sorted((k, str(v)) for k, v in fields.items()))
 
+    def cache_digest(self) -> str:
+        """One short string standing for every report-affecting field.
+
+        The session's per-request key and the shared cache identity both need "which
+        prediction is this report about", and they must agree. Deriving both from
+        ``cache_fields()`` means a field added there cannot be forgotten in one of them.
+        """
+        blob = json.dumps(self.cache_fields(), sort_keys=True)
+        return hashlib.sha256(blob.encode()).hexdigest()[:32]
+
     def describe(self) -> dict[str, str]:
         """What a selector shows. Unknown stays "not recorded", never blank and never
         guessed."""

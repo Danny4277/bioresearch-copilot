@@ -180,6 +180,7 @@ def main(argv: list[str] | None = None) -> int:
         config=config,
         vocabulary=selection.vocabulary,
         prediction_limitations=(None if selection.origin == "reference" else selection.limitations),
+        synthetic=selection.synthetic,
         **({"search_fn": search_fn} if search_fn else {}),
     )
     if retrieval == "index" and report.retrieval.added_to_index and not args.no_save_index:

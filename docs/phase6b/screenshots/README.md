@@ -1,6 +1,7 @@
 # Phase 6B — local application screenshots
 
-Taken on 2026-12-17 against the local Streamlit app at commit
+Taken against the local Streamlit app on this branch (01–03 on 2026-12-17, 04 on
+2026-12-18), at commit
 `23f7c6dbc83aa781f5e72b9cdcfb53327b3260f4` plus this branch's changes, with no API key,
 no network and no model download. The reference states and the engineering-test states
 are two different runs of the app, listed separately below.
@@ -40,3 +41,17 @@ GATA1, HepG2 or HUDEP-2.
   limitations say the prediction is invented and supports no scientific claim.
   The offline historical example — a real report about the reference prediction — is
   withheld rather than shown under this heading, with a line saying why.
+
+## Fail-closed selection — 2026-12-18
+
+`04-fail-closed-modified-artifact.jpg` — the synthetic drug fixture was selected and
+loading normally; four bytes of its `decoded_values.npy` were then changed on disk, and the
+page was re-run. The page refuses to continue: it names the artifact, gives the exact
+mismatch (`manifest says 6a68b6461f0c…, file is c8eb041cfdb0…`), says plainly that nothing
+has been substituted, and offers a picker that starts on a placeholder so that nothing is
+selected until somebody selects it. There is no report, no tab and no way to generate one
+until a prediction that verifies is chosen.
+
+The ordinary selector is deliberately not reused here: a list whose current value has just
+disappeared falls back to its first entry, which is the reference prediction — the exact
+substitution this page exists to refuse.

@@ -71,18 +71,34 @@ def prediction() -> tuple[ModelPredictions, PredictionProvenance]:
 
 
 @st.cache_resource(show_spinner=False)
+def _reference_selection():
+    """The committed reference prediction. Cached: it is read from files in this repository
+    that the running process cannot change."""
+    from src.pipelines.prediction_selection import reference_selection
+
+    return reference_selection()
+
+
 def selection(
     prediction_id: str | None = None,
     registry_root: str | None = None,
     allow_synthetic: bool = False,
 ):
-    """The selected prediction, as one object. Cached per (id, registry) pair.
+    """The selected prediction, as one object, re-verified on every run.
 
-    Errors are not cached as a fallback: ``select_prediction`` raises, the caller shows the
-    reason and keeps the previous selection, and nothing silently becomes MYC/K562.
+    **Not cached for an imported artifact.** ``st.cache_resource`` would hand back an
+    artifact that passed its checksums once and has since been deleted, edited or
+    unregistered, which is precisely the integrity check the registry exists to perform.
+    Re-running it costs a few file hashes and is what makes a later modification fail
+    closed. The reference prediction is cached, because its files ship with the app.
+
+    Errors are never cached and never answered with a fallback: ``select_prediction``
+    raises, and the caller shows the reason rather than quietly selecting MYC/K562.
     """
     from src.pipelines.prediction_selection import select_prediction
 
+    if not prediction_id:
+        return _reference_selection()
     return select_prediction(
         prediction_id, registry_root=registry_root, allow_synthetic=allow_synthetic
     )

@@ -42,11 +42,21 @@
   someone who already has shell access to the machine. Nothing in this branch accepts a file
   from a browser.
 * **The shared cache starts empty.** See `cache-migration.md`.
-* **Registration is the only validation point, and it is a point in time.** An artifact is
+* **Synthetic fixtures cannot produce a report at all.** The execution path refuses a
+  synthetic selection against anything that reaches outside — a non-mock provider, a real
+  embedder, or literature fetching — so in the application, where the provider is Gemini
+  and fetching is on, a fixture can be inspected but never reported on. That is deliberate:
+  a report about invented numbers would cost a real request and read like a finding. The
+  consequence is that the imported-artifact *reporting* path is exercised by tests and by
+  the CLI with mocked providers, not by clicking through the app with a fixture.
+* **Registration is validated at selection, not continuously.** An artifact is
   fully loaded and checksummed before it enters the index, and re-verified on every
   selection, so a later modification fails closed rather than being served. But an artifact
   that was valid and is now gone, moved or changed simply becomes unavailable; the registry
-  does not repair or re-locate it.
+  does not repair or re-locate it. Re-verification happens on every run of the page rather
+  than once per session, so an artifact edited underneath a live session fails on its next
+  interaction — but an interaction is needed; a session sitting idle on a page is not
+  watching the file.
 * **Multi-prediction behaviour outside the app and CLI is untested.** Scripts other than
   `scripts/research_report.py` still load the reference prediction directly. That is
   deliberate — the benchmark and evaluation scripts are pinned to the reference run — but it

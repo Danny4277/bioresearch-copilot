@@ -644,6 +644,84 @@ def undeclared_representation(root: Path) -> Path:
     return _manifest(folder, data)
 
 
+def _import_double(root: Path, name: str, pid: str, cell_line: str, control: str) -> Path:
+    """A stand-in for somebody's genuinely imported artifact, for tests only.
+
+    Every other builder here is marked ``synthetic: True``, which the application treats as
+    a fixture: it is labelled everywhere, kept out of the genuine prediction list, and
+    refused by the execution path before it can reach a provider. That protection is exactly
+    what makes those builders useless for testing the *imported real artifact* path — the
+    path a researcher's own prediction would take.
+
+    These two doubles fill that gap. Their numbers are still invented and their
+    ``scientific_limitations`` say so. They are written into a caller-supplied temporary
+    directory by tests, never committed, and never registered in a registry a person uses.
+    Nothing in the repository ships one. They are not predictions of anything.
+    """
+    folder = root / name
+    folder.mkdir(parents=True)
+    values = np.array([0.9, 0.7, 0.5, -0.6, -0.8, 0.1, 0.0, 0.2])
+    files = _write_arrays(folder, values=values, baseline=np.full(len(GENES), 0.0))
+    data = _base(pid, "unused")
+    data.update(
+        {
+            "synthetic": False,
+            "synthetic_note": "",
+            "model": {
+                "name": "test-double/not-a-real-model",
+                "revision": "d" * 40,
+                "decoding": "greedy",
+                "generation_settings": {"max_new_tokens": 50},
+            },
+            "perturbation": {"kind": "genetic", "type": "CRISPRi knockdown", "target": "MYC"},
+            "context": {
+                "cell_line": cell_line,
+                "dataset": "test-double dataset",
+                "control_cell_id": control,
+                "organism": "human",
+                "notes": f"Test double in {cell_line}; the numbers are invented.",
+            },
+            "decoder": {
+                "name": "test-double/decoder",
+                "revision": "e" * 40,
+                "files_sha256": {},
+                "baseline_description": "Invented zero baseline.",
+            },
+            # Identical signed tokens in both doubles: that is the point of them.
+            "signed_tokens": _tokens(
+                [
+                    ("HBZ", "up"),
+                    ("HBG1", "up"),
+                    ("GATA1", "up"),
+                    ("WDR43", "down"),
+                    ("NOP56", "down"),
+                ]
+            ),
+            "decoded_values_available": True,
+            "decoded_values_representation": "log2_fold_change",
+            "baseline_representation": "log2_fold_change",
+            "files": files,
+            "source": {"operator": "scripts/phase6a_fixtures.py (test double)"},
+            "scientific_limitations": [
+                "Test double: the numbers are invented and support no scientific claim. "
+                "This artifact exists only to exercise the imported-artifact code path."
+            ],
+            "metadata_not_recorded": [],
+        }
+    )
+    return _manifest(folder, data)
+
+
+def import_double_a(root: Path) -> Path:
+    """An imported-artifact test double in K562. See ``_import_double``."""
+    return _import_double(root, "import_double_a", "double-k562", "K562", "11")
+
+
+def import_double_b(root: Path) -> Path:
+    """The same signed tokens as ``import_double_a``, in another cell line."""
+    return _import_double(root, "import_double_b", "double-hepg2", "HepG2", "12")
+
+
 BUILDERS = {
     "genetic_perturbation": genetic_perturbation,
     "lfc_perturbation": lfc_perturbation,
@@ -657,13 +735,15 @@ BUILDERS = {
     "drug_perturbation": drug_perturbation,
     "signed_tokens_only": signed_tokens_only,
     "other_cell_line_same_tokens": other_cell_line_same_tokens,
+    "import_double_a": import_double_a,
+    "import_double_b": import_double_b,
     "corrupted_checksum": corrupted_checksum,
     "incompatible_dimensions": incompatible_dimensions,
     "pickled_gene_array": pickled_gene_array,
     "escaping_path": escaping_path,
     "undeclared_missing_metadata": undeclared_missing_metadata,
 }
-VALID = (
+VALID_FIXTURES = (
     "genetic_perturbation",
     "lfc_perturbation",
     "expression_without_baseline",
@@ -672,6 +752,11 @@ VALID = (
     "signed_tokens_only",
     "other_cell_line_same_tokens",
 )
+#: Valid artifacts that are *not* marked synthetic: stand-ins for a genuinely imported
+#: artifact, used only by tests that need the imported-real-artifact path. See
+#: ``_import_double`` for why they exist and what they are not.
+DOUBLES = ("import_double_a", "import_double_b")
+VALID = VALID_FIXTURES + DOUBLES
 INVALID = tuple(k for k in BUILDERS if k not in VALID)
 
 

@@ -45,6 +45,24 @@ to a question the key failed to ask. Bumping `CACHE_VERSION` from `"3"` to `"4"`
 all of them at once, which is the only safe migration. Nothing reads, rewrites or
 revalidates a version-3 entry.
 
+## The session's own keys
+
+The shared cache is not the only place a report is kept. Each browser session holds its
+reports, its failure records and its "served from cache" markers in a dictionary keyed by
+`request_key(question, settings)` — which, through v0.1.4, also had no idea which
+prediction a report was about. Two experiments asked the same question with the same
+settings therefore shared one session slot, and switching predictions would have shown the
+first one's report under the second one's banner without any cache being involved at all.
+
+`request_key` now takes the selection's `cache_digest()`: the same `cache_fields()` the
+shared identity uses, hashed. Both keys are derived from one list, so a field added to
+`cache_fields()` cannot be remembered in one place and forgotten in the other.
+`tests/test_phase6b_app.py` drives the real application through Streamlit's AppTest to
+prove it: generate a report for one artifact, switch to another whose signed tokens, files
+and model are byte-identical, ask the same question, and a second report is generated
+rather than the first being relabelled — then switching back finds the first again without
+regenerating it.
+
 ## What this costs
 
 The shared hosted cache starts empty after the bump. The first visitor to ask each question

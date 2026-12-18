@@ -316,6 +316,43 @@ def automatic_limitations(
     return out
 
 
+class SyntheticPredictionError(RuntimeError):
+    """A synthetic fixture was about to be sent somewhere real."""
+
+
+#: Providers and embedders that make no outbound request and download nothing.
+OFFLINE_PROVIDERS = ("mock",)
+OFFLINE_EMBEDDER_PREFIXES = ("hashing-",)
+
+
+def _refuse_external_work(provider, embedder, config) -> None:
+    """Refuse to run a synthetic prediction against anything that reaches the outside.
+
+    A synthetic artifact's numbers are invented. Sending them to Gemini would spend money
+    on a question about nothing; searching Europe PMC for them would make requests on
+    behalf of an experiment that does not exist; a real embedder would download weights.
+    """
+    name = getattr(provider, "name", "") or type(provider).__name__
+    if name not in OFFLINE_PROVIDERS:
+        raise SyntheticPredictionError(
+            f"this prediction is a synthetic fixture and {name!r} is not an offline "
+            "provider; synthetic predictions run only against a mock provider"
+        )
+    model = getattr(embedder, "model_id", "") or ""
+    if not model.startswith(OFFLINE_EMBEDDER_PREFIXES):
+        raise SyntheticPredictionError(
+            f"this prediction is a synthetic fixture and the embedder {model!r} is not an "
+            "offline embedder; a real embedder downloads model weights"
+        )
+    if config.fetch:
+        raise SyntheticPredictionError(
+            "this prediction is a synthetic fixture; literature fetching must be off, "
+            "because there is no real experiment to search the literature for"
+        )
+    # No Europe PMC check is needed beyond this: with fetching off, ``search_fn`` is never
+    # called, so the only way to reach Europe PMC is through ``config.fetch`` above.
+
+
 def run_research(
     question: str,
     *,
@@ -331,6 +368,7 @@ def run_research(
     events: EventFn | None = None,
     vocabulary: PerturbationVocabulary | None = None,
     prediction_limitations: tuple[str, ...] | None = None,
+    synthetic: bool = False,
 ) -> ResearchReport:
     """Run the whole pipeline. ``progress(stage)`` is called with each stage name in
     ``STAGES`` as it starts, for UIs; it must not raise.
@@ -339,6 +377,12 @@ def run_research(
     ``embedding`` per Europe PMC query, ``ranking``, ``generating`` per Gemini attempt,
     ``validating``. Exceptions in it are swallowed. Neither callback changes the report."""
     config = config or PipelineConfig()
+    if synthetic:
+        # Enforced here, in the one execution path the app, the CLI and the tests all go
+        # through, rather than by hiding a button: a fixture with invented numbers must
+        # never reach a paid provider, Europe PMC, model discovery or a weight download.
+        # An unrecognised provider or embedder is refused rather than assumed offline.
+        _refuse_external_work(provider, embedder, config)
     notify = progress or (lambda stage: None)
     emit = _emitter(events)
     created = datetime.now(timezone.utc).isoformat(timespec="seconds")
