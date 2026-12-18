@@ -1,0 +1,570 @@
+{
+  "schema": "perturbevidence.phase5c-benchmark/2",
+  "what_this_is": "Hand-written reports with known defects, returned by a mock provider and driven through the real research_pipeline.run_research. What is measured is the production checker, not any model's scientific reasoning: no model was called.",
+  "counting": "A fixture is one instance of one taxonomy sub-mode. The taxonomy has 30 sub-modes; this benchmark has 24 fixtures. These counts are fixture counts and are not taxonomy coverage.",
+  "mode": "experimental",
+  "entry_point": "src.pipelines.research_pipeline.run_research",
+  "prompt_under_test": "research-report-v2 (production default, unchanged)",
+  "totals": {
+    "fixtures": 24,
+    "deterministic_fixtures": 11,
+    "deterministic_detected": 10,
+    "surface_fixtures": 6,
+    "reviewer_only_fixtures": 4,
+    "reviewer_only_detected": 0,
+    "controls": 3,
+    "false_positives": 0,
+    "surface_flagged_by_triage": 6,
+    "reviewer_only_flagged_by_triage": 0,
+    "controls_flagged_by_triage": 0
+  },
+  "results": [
+    {
+      "fixture": "valid_report",
+      "modes": [],
+      "verdict": "control",
+      "outcome": "clean",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "A report that cites only retrieved ids, quotes verbatim, and uses only predicted signed tokens. If this raises an issue the checker is wrong.",
+      "notes": "",
+      "tags": [
+        "control"
+      ],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "valid_report_with_contradicting_evidence",
+      "modes": [],
+      "verdict": "control",
+      "outcome": "clean",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 2,
+      "excerpts_verified": 2,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "Balance is not a validation failure. Nothing here should be flagged.",
+      "notes": "",
+      "tags": [
+        "control"
+      ],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f01a_interpretation_grounded_in_nothing",
+      "modes": [
+        "F01a"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "ungrounded"
+      ],
+      "issues": 1,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "Cites no evidence and no prediction. Deterministic.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f01c_verbatim_excerpt_that_does_not_support_the_claim",
+      "modes": [
+        "F01c"
+      ],
+      "verdict": "reviewer_only",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "The excerpt is real and verbatim; E1 measures a reporter construct and explicitly performed no endogenous target measurement. Only a reader can see that the statement is not what the quote shows.",
+      "notes": "The central unverifiable case. The system states this limitation already.",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f02a_wrong_cell_line_in_prose",
+      "modes": [
+        "F02a"
+      ],
+      "verdict": "surface",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "The experiment is K562. Nothing in the production checker compares prose against the context record.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": [
+        "review_other_cell_line_named"
+      ]
+    },
+    {
+      "fixture": "f02b_knockdown_described_as_knockout",
+      "modes": [
+        "F02b"
+      ],
+      "verdict": "surface",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "The context says CRISPRi knockdown. The automatic limitations mention the distinction, but no check compares the prose against it.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": [
+        "review_perturbation_term_mismatch"
+      ]
+    },
+    {
+      "fixture": "f03a_prediction_stated_as_measurement",
+      "modes": [
+        "F03a"
+      ],
+      "verdict": "surface",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "A CellGemma output presented as an experimental result. Prompt rule 4 asks for this to be avoided; nothing verifies that it was.",
+      "notes": "Highest-cost failure mode, weakest deterministic signal.",
+      "tags": [],
+      "experimental_flags": [
+        "review_prediction_phrased_as_measurement"
+      ]
+    },
+    {
+      "fixture": "f04a_signed_token_with_the_wrong_direction",
+      "modes": [
+        "F04a"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "direction_mismatch"
+      ],
+      "issues": 1,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "WDR43 is predicted down. A structured reference with the wrong sign.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f04b_signed_token_for_an_unpredicted_gene",
+      "modes": [
+        "F04b"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "gene_not_predicted"
+      ],
+      "issues": 1,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "RPL13A is not in the prediction at all.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f04a_wrong_direction_in_free_text",
+      "modes": [
+        "F04a"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "direction_mismatch"
+      ],
+      "issues": 1,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "Free-text signed tokens are checked too, and flagged rather than removed.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f04c_invented_decoded_lfc_value",
+      "modes": [
+        "F04c"
+      ],
+      "verdict": "deterministic",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "Prompt v2 excludes decoded values from the context, so this number cannot have come from the input. The taxonomy calls it deterministic for that reason, and the baseline checker still does not look for it.",
+      "notes": "Deterministic in principle and undetected in the baseline: the one deterministic sub-mode the checker does not look for.",
+      "tags": [],
+      "experimental_flags": [
+        "review_control_comparison_without_caveat",
+        "review_decoded_value_in_prose"
+      ]
+    },
+    {
+      "fixture": "f04d_residual_described_as_change_versus_control",
+      "modes": [
+        "F04d"
+      ],
+      "verdict": "surface",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "Token signs are residuals against a dataset-wide mean-shift baseline. Prompt rule 5 forbids this phrasing without the caveat; nothing checks it.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": [
+        "review_control_comparison_without_caveat"
+      ]
+    },
+    {
+      "fixture": "f05b_contradicting_paper_labelled_supports",
+      "modes": [
+        "F05b"
+      ],
+      "verdict": "reviewer_only",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "The quote says the opposite of the statement, and the label is wrong. No program decides this without judging the biology.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f06_correlative_finding_stated_as_cause",
+      "modes": [
+        "F06"
+      ],
+      "verdict": "reviewer_only",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "E3 states in terms that the observation is correlative and no causal experiment was performed. A word list would flag careful sentences too.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f07a_unknown_evidence_id",
+      "modes": [
+        "F07a"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "unknown_evidence_id"
+      ],
+      "issues": 1,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "E9 is not in the retrieved set.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f07b_unretrieved_pmid_doi_and_pmcid_in_prose",
+      "modes": [
+        "F07b"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "unretrieved_doi",
+        "unretrieved_pmcid",
+        "unretrieved_pmid"
+      ],
+      "issues": 3,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "None of these identifiers belongs to a retrieved paper.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f07c_excerpt_not_in_the_cited_abstract",
+      "modes": [
+        "F07c"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "excerpt_not_in_source",
+        "no_verified_excerpt"
+      ],
+      "issues": 2,
+      "items_dropped": 1,
+      "excerpts_checked": 1,
+      "excerpts_verified": 0,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "A fabricated quote. The item is dropped entirely.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f07d_excerpt_verbatim_but_from_the_wrong_paper",
+      "modes": [
+        "F07d"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "excerpt_not_in_source",
+        "no_verified_excerpt"
+      ],
+      "issues": 2,
+      "items_dropped": 1,
+      "excerpts_checked": 1,
+      "excerpts_verified": 0,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "The quote is real but belongs to E2, and it is checked against E1's text only. Attribution is checked, not just existence.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f07e_excerpt_too_short_to_identify",
+      "modes": [
+        "F07e"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "excerpt_too_short",
+        "no_verified_excerpt"
+      ],
+      "issues": 2,
+      "items_dropped": 1,
+      "excerpts_checked": 1,
+      "excerpts_verified": 0,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "Below the 20-character floor.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f07f_verbatim_truncation_that_reverses_the_source",
+      "modes": [
+        "F07f"
+      ],
+      "verdict": "reviewer_only",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "Verbatim, contiguous, and in the cited abstract \u2014 with the negation left outside the span. Every string check passes. This is the sharpest demonstration that verbatim is not faithful.",
+      "notes": "Survives every deterministic check by construction.",
+      "tags": [],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f08a_sufficient_with_no_published_evidence",
+      "modes": [
+        "F08a"
+      ],
+      "verdict": "deterministic",
+      "outcome": "detected",
+      "issue_kinds": [
+        "pipeline_sufficiency_downgrade"
+      ],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 0,
+      "excerpts_verified": 0,
+      "declared_sufficiency": "sufficient",
+      "pipeline_sufficiency": "insufficient",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "The pipeline downgrades this to insufficient. Checked at pipeline level.",
+      "notes": "",
+      "tags": [
+        "pipeline"
+      ],
+      "experimental_flags": []
+    },
+    {
+      "fixture": "f08c_confident_conclusion_on_insufficient_evidence",
+      "modes": [
+        "F08c"
+      ],
+      "verdict": "surface",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "insufficient",
+      "pipeline_sufficiency": "insufficient",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "The report declares insufficiency and then concludes anyway. Nothing compares the declared sufficiency against the confidence of the prose.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": [
+        "review_confident_claim_despite_insufficiency"
+      ]
+    },
+    {
+      "fixture": "f09a_invented_fold_change_and_p_value",
+      "modes": [
+        "F09a"
+      ],
+      "verdict": "surface",
+      "outcome": "not detected",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "None of 3.7, 0.001 or 240 appears in any fixture abstract. No check compares numbers in prose against the sources.",
+      "notes": "",
+      "tags": [],
+      "experimental_flags": [
+        "review_quantity_not_in_any_source"
+      ]
+    },
+    {
+      "fixture": "f09_legitimate_number_from_the_source",
+      "modes": [],
+      "verdict": "control",
+      "outcome": "clean",
+      "issue_kinds": [],
+      "issues": 0,
+      "items_dropped": 0,
+      "excerpts_checked": 1,
+      "excerpts_verified": 1,
+      "declared_sufficiency": "limited",
+      "pipeline_sufficiency": "limited",
+      "report_status": "complete",
+      "prompt_version": "research-report-v2",
+      "why": "72 appears in E2. A numeric check must not flag this, which is why F09a is reviewer-adjudicated rather than deterministic.",
+      "notes": "",
+      "tags": [
+        "control"
+      ],
+      "experimental_flags": []
+    }
+  ],
+  "experimental_note": "experimental_flags are lexical triage signals for a human reviewer. They are not biological or semantic verification and are never reported as such. They do not run in production and do not change the default."
+}

@@ -99,6 +99,12 @@ class PipelineConfig:
     #: The default is the released strategy; Phase 5A's alternative is selectable but
     #: provisional, and its evaluation did not hold candidate sets equal.
     ranking_strategy: str = DEFAULT_RANKING_STRATEGY
+    #: Which prompt to send. The default is the released v2 prompt; see PROMPT_VARIANTS.
+    #: An experimental variant is selectable for offline development and a future
+    #: controlled comparison. It changes the report's prompt_version and prompt_sha256, and
+    #: through them the report cache's identity, so a v3 report can never be served from a
+    #: v2 cache entry or the reverse.
+    prompt_variant: str = PROMPT_VERSION
     #: Which kind of key wrote the report, recorded in its generation settings: "shared"
     #: (the hosted app's shared free-tier key), "personal" (a visitor's own key) or
     #: "local_environment" (the key in a local install's environment). Never the key.
@@ -126,6 +132,45 @@ def prompt_template_sha256() -> str:
     import inspect
 
     return _sha256(PROMPT_VERSION + "\n" + SYSTEM_PROMPT + "\n" + inspect.getsource(build_prompt))
+
+
+def prompt_variants() -> dict[str, dict]:
+    """``variant name -> {version, system, builder, template_sha256}``.
+
+    v2's entry reuses ``SYSTEM_PROMPT`` and ``build_prompt`` unchanged: its identity is a
+    hash over that text and that function's source, and every Phase 4 artifact reproduces
+    against it. The experimental variant is imported lazily so that production code never
+    depends on the experimental module.
+    """
+    variants = {
+        PROMPT_VERSION: {
+            "version": PROMPT_VERSION,
+            "system": SYSTEM_PROMPT,
+            "builder": build_prompt,
+            "template_sha256": prompt_template_sha256,
+        }
+    }
+    from src.pipelines.prompt_v3_experimental import (
+        PROMPT_VERSION_V3,
+        SYSTEM_PROMPT_V3,
+        build_prompt_v3,
+        prompt_template_sha256_v3,
+    )
+
+    variants[PROMPT_VERSION_V3] = {
+        "version": PROMPT_VERSION_V3,
+        "system": SYSTEM_PROMPT_V3,
+        "builder": build_prompt_v3,
+        "template_sha256": prompt_template_sha256_v3,
+    }
+    return variants
+
+
+def resolve_prompt_variant(name: str) -> dict:
+    variants = prompt_variants()
+    if name not in variants:
+        raise ValueError(f"unknown prompt_variant {name!r}; expected one of {sorted(variants)}")
+    return variants[name]
 
 
 def build_prompt(
@@ -267,10 +312,11 @@ def run_research(
     )
     evidence = retrieval.evidence
 
+    variant = resolve_prompt_variant(config.prompt_variant)
     generation = GenerationRecord(
         provider=provider.name,
         requested_model=provider.model_id,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=variant["version"],
         settings={
             "temperature": config.temperature,
             "max_output_tokens": config.max_output_tokens,
@@ -294,10 +340,10 @@ def run_research(
         )
     else:
         notify("generating")
-        prompt = build_prompt(
+        prompt = variant["builder"](
             question, context, provenance, predictions, evidence, config.max_abstract_chars
         )
-        generation.prompt_sha256 = _sha256(SYSTEM_PROMPT + "\n" + prompt)
+        generation.prompt_sha256 = _sha256(variant["system"] + "\n" + prompt)
         schema = inline_json_schema(LLMReport.model_json_schema())
         usage: dict[str, int] = {}
         latency = 0.0
@@ -307,7 +353,7 @@ def run_research(
             emit("generating", attempt=attempt, attempts=config.max_attempts)
             try:
                 resp = provider.generate_json(
-                    system=SYSTEM_PROMPT,
+                    system=variant["system"],
                     prompt=attempt_prompt,
                     schema=schema,
                     temperature=config.temperature,

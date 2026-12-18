@@ -34,13 +34,9 @@ from app import (  # noqa: E402
 from app import view_models as vm  # noqa: E402
 from src.models.api_errors import redact  # noqa: E402
 from src.models.llm import GENERATION_DEADLINE_S, LLMError  # noqa: E402
+from src.pipelines import research_pipeline  # noqa: E402
 from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
-from src.pipelines.research_pipeline import (  # noqa: E402
-    PROMPT_VERSION,
-    PipelineConfig,
-    prompt_template_sha256,
-    run_research,
-)
+from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
 
 EXAMPLE, LIVE, PERSONAL, LOCAL = access.EXAMPLE, access.LIVE, access.PERSONAL, access.LOCAL
 GENERATING = (LIVE, PERSONAL)  # the modes that call Gemini, each with its own quota scope
@@ -255,9 +251,6 @@ views.how_it_works(expanded=not showing_report and mode not in (PERSONAL, LOCAL)
 views.prediction_banner(MYC_K562_CONTEXT, provenance)
 
 
-PROMPT_SHA256 = prompt_template_sha256()
-
-
 def pipeline_config(settings: dict) -> PipelineConfig:
     return PipelineConfig(
         k=settings["k"],
@@ -270,14 +263,19 @@ def pipeline_config(settings: dict) -> PipelineConfig:
 def identity_for(question: str, settings: dict) -> limits.CacheIdentity | None:
     """The cache identity of this request, or ``None`` when it may not be cached: only a
     predefined suggested question, with the approved settings, on the hosted shared key."""
+    config = pipeline_config(settings)
+    # Read the prompt identity off the config's own variant rather than the module default,
+    # so a cached report can never be served across prompt versions. The app always runs the
+    # released v2 prompt; this keeps that an observation about the config, not an assumption.
+    variant = research_pipeline.resolve_prompt_variant(config.prompt_variant)
     return limits.cache_identity(
         question=question,
         settings=settings,
         suggestions=content.SUGGESTED_QUESTIONS,
         provenance=provenance,
-        prompt_version=PROMPT_VERSION,
-        prompt_sha256=PROMPT_SHA256,
-        pipeline_config=pipeline_config(settings),
+        prompt_version=variant["version"],
+        prompt_sha256=variant["template_sha256"](),
+        pipeline_config=config,
         embedding_model=status.index_model,
         index_version=resources.index_version(status.index_path, status.runtime),
         gemini_model=settings["model"],
