@@ -127,6 +127,9 @@ def doubles(monkeypatch):
     monkeypatch.setattr(resources, "embedder", lambda *a, **k: HashingEmbedder(256))
     monkeypatch.setattr(hosting_mode, "bounded_search", d.search_fn)
     monkeypatch.setenv("BIOCOPILOT_RETRIEVAL", "runtime")
+    # The hashing embedder is the one these tests actually use, and naming it keeps the
+    # app from requiring sentence-transformers, which CI's test job does not install.
+    monkeypatch.setenv("BIOCOPILOT_EMBEDDING_MODEL", "hashing-256")
     monkeypatch.setenv("GEMINI_API_KEY", "offline-test-double-not-a-credential")
     monkeypatch.delenv("BIOCOPILOT_HOSTED", raising=False)
     monkeypatch.chdir(ROOT)
