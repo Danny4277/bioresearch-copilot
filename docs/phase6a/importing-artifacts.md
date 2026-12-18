@@ -70,10 +70,37 @@ The guiding assumption is that an imported artifact is **untrusted data**. It is
 before it is believed, and a failure says what failed rather than falling back to something
 that loads.
 
-## What this does not yet do
+## 5. Using a registered artifact (Phase 6B)
 
-Loading an artifact does not make the rest of the system use it. Retrieval still builds
-knockdown-shaped queries, the prompt still describes a knockdown, the cache key still ignores
-biology, and the application still shows the one committed reference prediction and offers no
-picker. `docs/phase6a/context-assumption-audit.md` lists each of those, and
-`docs/phase6a/phase6b-plan.md` says what Phase 6B would have to change.
+An artifact in a registry is selectable in the CLI and in the locally run application. The
+registry is a local folder you name; there is no upload path, and the hosted application has
+no registry at all.
+
+```
+python scripts/research_report.py --registry ~/predictions --list-predictions
+python scripts/research_report.py --registry ~/predictions --prediction my-artifact-id \
+    --question "What does this prediction suggest?"
+```
+
+```
+BIOCOPILOT_REGISTRY=~/predictions streamlit run app/streamlit_app.py
+```
+
+With `BIOCOPILOT_REGISTRY` set, a **Prediction** panel appears above the report with a
+selector; without it the application behaves exactly as released. The reference prediction is
+always the default and always listed first. Selecting an artifact re-verifies it: a modified,
+missing or invalid artifact is refused with its reason and never silently replaced by the
+reference prediction. Switching predictions clears the current report rather than relabelling
+it; reports you already have keep their own experiment context.
+
+Synthetic fixtures are hidden from both lists unless you also set
+`BIOCOPILOT_ALLOW_SYNTHETIC_PREDICTIONS=1`, which exists for engineering tests. When it is
+set, every synthetic prediction is prefixed `SYNTHETIC —` in the selector and its banner says,
+before anything else, that it is not a model prediction of anything.
+
+An imported artifact is reported with the `research-report-v2-context` prompt, not the frozen
+`research-report-v2` used for the reference prediction, and its retrieval queries are built
+from its own perturbation kind, type, target and cell line. A chemical perturbation is never
+described as a knockdown, and the compound's molecular target is never asserted unless the
+manifest states it. See `docs/phase6b/limitations.md` for what that does and does not
+establish, and `docs/phase6b/cache-migration.md` for why the cache version changed.

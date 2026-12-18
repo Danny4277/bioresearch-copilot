@@ -71,6 +71,45 @@ def prediction() -> tuple[ModelPredictions, PredictionProvenance]:
 
 
 @st.cache_resource(show_spinner=False)
+def selection(
+    prediction_id: str | None = None,
+    registry_root: str | None = None,
+    allow_synthetic: bool = False,
+):
+    """The selected prediction, as one object. Cached per (id, registry) pair.
+
+    Errors are not cached as a fallback: ``select_prediction`` raises, the caller shows the
+    reason and keeps the previous selection, and nothing silently becomes MYC/K562.
+    """
+    from src.pipelines.prediction_selection import select_prediction
+
+    return select_prediction(
+        prediction_id, registry_root=registry_root, allow_synthetic=allow_synthetic
+    )
+
+
+def registry_root() -> str | None:
+    """The local artifact registry, from the environment. Unset in the hosted app, which
+    serves only its approved reference prediction and offers no selector at all."""
+    # The legacy BIOCOPILOT_ prefix is the project's convention for every environment
+    # variable and is kept deliberately; a second spelling would be a second thing to get
+    # wrong, and a test asserts the names are unchanged.
+    return os.environ.get("BIOCOPILOT_REGISTRY") or None
+
+
+def allow_synthetic_predictions() -> bool:
+    """Whether synthetic fixtures may be listed, for an engineering-test state only.
+
+    Off unless explicitly set, and unreachable in the hosted app, which has no registry at
+    all. When it is on, every synthetic prediction is labelled as a fixture in the selector
+    and the page banner says, before anything else, that it is not a model prediction of
+    anything. It exists so that the integration can be *shown* working on a second
+    prediction without a second real prediction existing.
+    """
+    return os.environ.get("BIOCOPILOT_ALLOW_SYNTHETIC_PREDICTIONS") == "1"
+
+
+@st.cache_resource(show_spinner=False)
 def example(path: str = str(DEFAULT_EXAMPLE)) -> HistoricalExample:
     return load_example(path)
 

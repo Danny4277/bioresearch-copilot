@@ -49,12 +49,93 @@ RANKING_STRATEGIES = ("released_v0_1_4", "question_context")
 DEFAULT_RANKING_STRATEGY = "released_v0_1_4"
 
 
+@dataclass(frozen=True)
+class PerturbationVocabulary:
+    """How retrieval should speak about one perturbation.
+
+    The released path hardcodes loss-of-function language: the context ranking text is
+    literally ``Transcriptional effects of {target} knockdown in {cell} cells`` whatever the
+    perturbation is, and the second Europe PMC query is a list of knockdown synonyms. For a
+    chemical perturbation that is simply wrong -- it would rank evidence for a drug exposure
+    by how well it matches a knockdown.
+
+    A vocabulary carries the phrasing instead of assuming it. ``None`` everywhere means the
+    released phrasing, unchanged.
+    """
+
+    kind: str
+    #: Europe PMC terms for the kind of intervention, as an OR group.
+    intervention_terms: tuple[str, ...]
+    #: "Transcriptional effects of <effect_phrase> in <cell> cells".
+    effect_phrase: str
+    #: "Regulation of <genes> <by_phrase> in <cell> cells".
+    by_phrase: str
+    #: "<contrary_subject> <increases|decreases> expression of <genes>".
+    contrary_subject: str
+    #: Quoted for Europe PMC when the target is a compound name with spaces or punctuation.
+    query_target: str
+
+
+def vocabulary_for(
+    *, kind: str, perturbation_type: str, target: str, cell_line: str
+) -> PerturbationVocabulary:
+    """Phrasing derived from the perturbation itself.
+
+    For a chemical perturbation the compound's **molecular target is not assumed**: the
+    queries and probes name the compound as recorded and say "treatment with" it. Writing
+    "inhibition of BRD4" from a compound called "JQ1 (BRD4 inhibitor)" would assert a
+    mechanism the manifest only names in passing, and retrieval built on that assertion would
+    look like evidence for it.
+    """
+    quoted = f'"{target}"' if (" " in target or "(" in target) else target
+    if kind == "chemical":
+        return PerturbationVocabulary(
+            kind=kind,
+            intervention_terms=(
+                "treatment",
+                "exposure",
+                "compound",
+                "inhibitor",
+                '"small molecule"',
+            ),
+            effect_phrase=f"treatment with {target}",
+            by_phrase=f"after treatment with {target}",
+            contrary_subject=f"Treatment with {target}",
+            query_target=quoted,
+        )
+    if kind == "genetic":
+        return PerturbationVocabulary(
+            kind=kind,
+            intervention_terms=(
+                "knockdown",
+                "CRISPRi",
+                "depletion",
+                '"loss of function"',
+                "inhibition",
+            ),
+            effect_phrase=f"{perturbation_type} of {target}",
+            by_phrase=f"by {target} {perturbation_type}",
+            contrary_subject=f"{perturbation_type} of {target}",
+            query_target=quoted,
+        )
+    # Unknown kind: say only what is recorded, and claim no mechanism at all.
+    return PerturbationVocabulary(
+        kind=kind or "other",
+        intervention_terms=("perturbation", "treatment"),
+        effect_phrase=f"{perturbation_type} of {target}",
+        by_phrase=f"after {perturbation_type} of {target}",
+        contrary_subject=f"{perturbation_type} of {target}",
+        query_target=quoted,
+    )
+
+
 def build_retrieval_plan(
     question: str,
     predictions: ModelPredictions,
     context: ExperimentContext,
     genes_per_group: int = 8,
     ranking_strategy: str = DEFAULT_RANKING_STRATEGY,
+    vocabulary: PerturbationVocabulary | None = None,
 ) -> RetrievalPlan:
     """Europe PMC queries and ranking texts for one question and prediction.
 
@@ -88,22 +169,33 @@ def build_retrieval_plan(
     up = [g.symbol for g in predictions.up[:genes_per_group]]
     down = [g.symbol for g in predictions.down[:genes_per_group]]
 
-    queries = [
-        f"{target} AND {cell}",
-        f'{target} AND (knockdown OR CRISPRi OR depletion OR "loss of function" OR inhibition)',
-    ]
+    if vocabulary is None:
+        # The released MYC/K562 path, unchanged. Written out rather than derived so that it
+        # cannot drift: a test asserts these exact strings.
+        queries = [
+            f"{target} AND {cell}",
+            f'{target} AND (knockdown OR CRISPRi OR depletion OR "loss of function" OR inhibition)',
+        ]
+        query_target = target
+    else:
+        query_target = vocabulary.query_target
+        queries = [
+            f"{query_target} AND {cell}",
+            f"{query_target} AND ({' OR '.join(vocabulary.intervention_terms)})",
+        ]
     for genes in (up, down):
         if genes:
-            queries.append(f"{target} AND ({' OR '.join(genes)})")
+            queries.append(f"{query_target} AND ({' OR '.join(genes)})")
 
     texts: list[RankingText] = []
     if question.strip():
         texts.append(RankingText(label="question", purpose="question", text=question.strip()))
+    effect = f"{target} knockdown" if vocabulary is None else vocabulary.effect_phrase
     texts.append(
         RankingText(
             label="context",
             purpose="context",
-            text=f"Transcriptional effects of {target} knockdown in {cell} cells",
+            text=f"Transcriptional effects of {effect} in {cell} cells",
         )
     )
     if ranking_strategy != "released_v0_1_4":
@@ -111,18 +203,20 @@ def build_retrieval_plan(
     for label, genes, contrary in (("up", up, "decreases"), ("down", down, "increases")):
         if not genes:
             continue
+        by_phrase = f"by {target}" if vocabulary is None else vocabulary.by_phrase
         texts.append(
             RankingText(
                 label=f"neutral:{label}",
                 purpose="neutral",
-                text=f"Regulation of {_join(genes)} by {target} in {cell} cells",
+                text=f"Regulation of {_join(genes)} {by_phrase} in {cell} cells",
             )
         )
+        subject = f"Loss of {target}" if vocabulary is None else vocabulary.contrary_subject
         texts.append(
             RankingText(
                 label=f"contrary:{label}",
                 purpose="contrary_probe",
-                text=f"Loss of {target} {contrary} expression of {_join(genes)}",
+                text=f"{subject} {contrary} expression of {_join(genes)}",
             )
         )
     return RetrievalPlan(europe_pmc_queries=queries, ranking_texts=texts)

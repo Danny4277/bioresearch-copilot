@@ -74,3 +74,11 @@ Cache migration and the context schema first (they are mechanical and they gate 
 then retrieval generalization with its own fresh evaluation, then the prompt variant, then the
 app. Retrieval before prompt, because a prompt measured against the wrong evidence tells you
 nothing.
+
+---
+
+**Status (2026-12-17).** Implemented on the `phase6b-context-aware-research` branch: the
+three mandatory gates, the prediction-selection abstraction, context-aware retrieval, the
+`research-report-v2-context` prompt, and app and CLI integration. See
+`docs/phase6b/cache-migration.md`, `docs/phase6b/limitations.md` and
+`tests/test_phase6b_integration.py`.

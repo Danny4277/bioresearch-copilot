@@ -25,11 +25,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app import hosting_mode  # noqa: E402  (no Streamlit import)
 from src.models.embeddings import get_embedder  # noqa: E402
 from src.models.llm import LLMError, get_provider  # noqa: E402
-from src.pipelines.perturbation import (  # noqa: E402
-    DEMO_RUN_DIR,
-    PredictionContextError,
-    context_for_run,
-    load_prediction,
+from src.pipelines.perturbation import DEMO_RUN_DIR  # noqa: E402
+from src.pipelines.prediction_selection import (  # noqa: E402
+    PredictionSelectionError,
+    available_selections,
+    select_prediction,
 )
 from src.pipelines.render import render_markdown  # noqa: E402
 from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
@@ -58,6 +58,24 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     p.add_argument(
+        "--prediction",
+        help=(
+            "a registered artifact's prediction_id (default: the committed MYC/K562 "
+            "reference run). Requires --registry; an artifact that is missing, invalid or "
+            "changed since registration is an error, never a fall back to the reference"
+        ),
+    )
+    p.add_argument(
+        "--registry",
+        type=Path,
+        help="folder holding registry.json and its artifacts, for --prediction",
+    )
+    p.add_argument(
+        "--list-predictions",
+        action="store_true",
+        help="print the predictions available from --registry and exit",
+    )
+    p.add_argument(
         "--index", type=Path, help="index folder (default: $BIOCOPILOT_INDEX, else data/index)"
     )
     p.add_argument(
@@ -81,11 +99,19 @@ def main(argv: list[str] | None = None) -> int:
         "masked) to stderr. Local diagnostics only: it is never written to the report.",
     )
     args = p.parse_args(argv)
-    try:  # before anything slow: only a run whose context is on record can be reported
-        context = context_for_run(args.run_dir)
-    except PredictionContextError as e:
+    if args.list_predictions:
+        for entry in available_selections(args.registry):
+            print(f"{entry['prediction_id']}\t{entry['origin']}\t{entry['status']}")
+            print(f"  {entry['label']}")
+        return 0
+    try:  # before anything slow: only a prediction whose context is on record is reported
+        selection = select_prediction(
+            args.prediction, registry_root=args.registry, run_dir=args.run_dir
+        )
+    except PredictionSelectionError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    context = selection.context
     index_configured = args.index is not None or bool(os.environ.get("BIOCOPILOT_INDEX"))
     if args.index is None:
         args.index = Path(os.environ.get("BIOCOPILOT_INDEX") or "data/index")
@@ -119,7 +145,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    predictions, provenance = load_prediction(args.run_dir)
+    predictions, provenance = selection.predictions, selection.provenance
+    print(f"prediction: {selection.prediction_id} ({selection.label})")
     search_fn = None
     if retrieval == "runtime":
         embedder = get_embedder(
@@ -138,6 +165,9 @@ def main(argv: list[str] | None = None) -> int:
         temperature=args.temperature,
         # The CLI always uses the key in this machine's environment, never the hosted one.
         key_source="local_environment" if provider.name == "gemini" else None,
+        # The reference run keeps v2; an artifact gets the context-aware variant, because
+        # v2's wording asserts a knockdown and a mean-shift baseline.
+        prompt_variant=selection.prompt_variant,
     )
     report = run_research(
         args.question,
@@ -148,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
         embedder=embedder,
         provider=provider,
         config=config,
+        vocabulary=selection.vocabulary,
+        prediction_limitations=(None if selection.origin == "reference" else selection.limitations),
         **({"search_fn": search_fn} if search_fn else {}),
     )
     if retrieval == "index" and report.retrieval.added_to_index and not args.no_save_index:

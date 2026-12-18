@@ -35,7 +35,10 @@ from app import view_models as vm  # noqa: E402
 from src.models.api_errors import redact  # noqa: E402
 from src.models.llm import GENERATION_DEADLINE_S, LLMError  # noqa: E402
 from src.pipelines import research_pipeline  # noqa: E402
-from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
+from src.pipelines.prediction_selection import (  # noqa: E402
+    PredictionSelectionError,
+    available_selections,
+)
 from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
 
 EXAMPLE, LIVE, PERSONAL, LOCAL = access.EXAMPLE, access.LIVE, access.PERSONAL, access.LOCAL
@@ -57,6 +60,9 @@ state.setdefault("generation_count", 0)  # LLM pipeline runs started in this ses
 state.setdefault("question_text", DEFAULT_QUESTION)
 state.setdefault("question_nonce", 0)  # bumped to re-seed the input with a suggestion
 state.setdefault("show_intro", True)
+# Which prediction this session is about: None means the committed reference prediction.
+# Only a local install with a registry can change it; the hosted app never reads it.
+state.setdefault("prediction_id", None)
 state.setdefault("failures", {})  # request key -> (ApiFailure | None, allowlisted message)
 # The visitor's own key: an access.PersonalKey, in this session's memory and nowhere else.
 state.setdefault("personal_key", None)
@@ -210,7 +216,23 @@ with st.sidebar:
         st.rerun()
 
 # ----------------------------------------------------------------------------- header
-predictions, provenance = resources.prediction()
+# Which prediction this page is about. The hosted app is fixed to its approved reference
+# prediction and shows no selector; a local install may point BIOCOPILOT_REGISTRY at a
+# registry of its own artifacts. A selection that fails to load is reported and the page
+# stays on the prediction it already had: it never becomes MYC/K562 by default.
+REGISTRY_ROOT = None if HOSTED else resources.registry_root()
+# Engineering-test state only, and impossible while hosted: lets a synthetic fixture be
+# selected so the integration can be shown working on a second prediction. Every such
+# prediction is labelled a fixture wherever it appears.
+ALLOW_SYNTHETIC = bool(REGISTRY_ROOT) and resources.allow_synthetic_predictions()
+_wanted = state.prediction_id if REGISTRY_ROOT else None
+try:
+    selection = resources.selection(_wanted, REGISTRY_ROOT, ALLOW_SYNTHETIC)
+except PredictionSelectionError as e:
+    st.error(f"That prediction could not be loaded, so it was not selected: {e}")
+    state.prediction_id = None
+    selection = resources.selection(None, REGISTRY_ROOT, ALLOW_SYNTHETIC)
+predictions, provenance = selection.predictions, selection.provenance
 views.header()
 
 report = state.reports.get(state.current.get(mode))
@@ -248,7 +270,21 @@ elif not showing_report or state.show_intro:
     views.intro()
     views.mode_cards(HOSTED)
 views.how_it_works(expanded=not showing_report and mode not in (PERSONAL, LOCAL))
-views.prediction_banner(MYC_K562_CONTEXT, provenance)
+if REGISTRY_ROOT:
+    chosen = views.prediction_selector(
+        available_selections(REGISTRY_ROOT, allow_synthetic=ALLOW_SYNTHETIC),
+        selection.prediction_id,
+        selection.describe(),
+    )
+    if chosen is not None and chosen != selection.prediction_id:
+        # A new prediction is a new subject. Reports already generated keep their own
+        # context and stay in the session, but none of them is shown under the new
+        # prediction's banner: the current pointer is dropped rather than relabelled.
+        state.prediction_id = chosen
+        state.current = {}
+        state.show_intro = True
+        st.rerun()
+views.prediction_banner(selection.context, provenance, selection=selection)
 
 
 def pipeline_config(settings: dict) -> PipelineConfig:
@@ -257,6 +293,9 @@ def pipeline_config(settings: dict) -> PipelineConfig:
         fetch=settings["fetch"],
         key_source=settings["key_source"],
         max_output_tokens=CFG.max_output_tokens,
+        # The reference prediction keeps the released v2 prompt; an imported artifact gets
+        # the context-aware variant, which also changes the cache identity.
+        prompt_variant=selection.prompt_variant,
     )
 
 
@@ -273,6 +312,7 @@ def identity_for(question: str, settings: dict) -> limits.CacheIdentity | None:
         settings=settings,
         suggestions=content.SUGGESTED_QUESTIONS,
         provenance=provenance,
+        selection=selection,
         prompt_version=variant["version"],
         prompt_sha256=variant["template_sha256"](),
         pipeline_config=config,
@@ -497,7 +537,11 @@ def _run(
                     question,
                     predictions=predictions,
                     provenance=provenance,
-                    context=MYC_K562_CONTEXT,
+                    context=selection.context,
+                    vocabulary=selection.vocabulary,
+                    prediction_limitations=(
+                        None if selection.origin == "reference" else selection.limitations
+                    ),
                     store=hosting_mode.runtime_store(emb),
                     embedder=emb,
                     provider=llm,
@@ -514,7 +558,11 @@ def _run(
                         question,
                         predictions=predictions,
                         provenance=provenance,
-                        context=MYC_K562_CONTEXT,
+                        context=selection.context,
+                        vocabulary=selection.vocabulary,
+                        prediction_limitations=(
+                            None if selection.origin == "reference" else selection.limitations
+                        ),
                         store=store,
                         embedder=emb,
                         provider=llm,
@@ -591,7 +639,19 @@ def _offer_cached_reports() -> None:
 
 # ----------------------------------------------------------------------------- body
 extra_md = ""
-if mode == EXAMPLE:
+if mode == EXAMPLE and selection.origin != "reference":
+    # The historical example is a real report about the reference prediction. Showing it
+    # under another prediction's banner would put one experiment's report beside another
+    # experiment's heading, which is the relabelling this phase exists to prevent. It is
+    # not re-captioned and not hidden from history: it is simply not this prediction's.
+    report = None
+    st.info(
+        "The offline historical example is a recorded report about the reference "
+        f"prediction. It is not shown while **{selection.label}** is selected; switch back "
+        "to the reference prediction to read it.",
+        icon=":material/history:",
+    )
+elif mode == EXAMPLE:
     example = resources.example()
     views.example_banner(example)
     st.text_area("Research question (as recorded)", example.report.question, disabled=True)

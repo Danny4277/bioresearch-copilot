@@ -155,18 +155,91 @@ def explain(term: str, label: str | None = None) -> None:
 # ----------------------------------------------------------------------------- banners
 
 
-def prediction_banner(context: ExperimentContext, provenance: PredictionProvenance) -> None:
+def prediction_banner(
+    context: ExperimentContext, provenance: PredictionProvenance, selection=None
+) -> None:
+    """What this report is about. For an imported artifact the heading says so, and a
+    synthetic fixture says that first, before anything else."""
     commit = (provenance.source_commit or "unknown")[:12]
-    st.info(
-        f"**Precomputed CellGemma prediction** · {context.perturbation_type} of "
-        f"**{context.perturbation_target}** · {context.cell_line} control cell "
-        f"{context.cell_index} · {provenance.decoding} decoding on {provenance.accelerator} · "
-        f"files at commit `{commit}`\n\n"
+    if selection is None or selection.origin == "reference":
+        st.info(
+            f"**Precomputed CellGemma prediction** · {context.perturbation_type} of "
+            f"**{context.perturbation_target}** · {context.cell_line} control cell "
+            f"{context.cell_index} · {provenance.decoding} decoding on "
+            f"{provenance.accelerator} · files at commit `{commit}`\n\n"
+            "Your question changes which papers are retrieved and how the report is "
+            "written. It does **not** run CellGemma or create a new cellular prediction; "
+            "live CellGemma inference is not available in this version.",
+            icon=":material/science:",
+        )
+        return
+    d = selection.describe()
+    cell = f"{context.cell_line} control cell {d['control_cell']}"
+    dose = ""
+    if d["drug_concentration"] != "not applicable":
+        dose = f" · {d['drug_concentration']} for {d['exposure_duration']}"
+    banner = st.warning if selection.synthetic else st.info
+    prefix = (
+        "**SYNTHETIC TEST FIXTURE — not a model prediction of anything.** "
+        if selection.synthetic
+        else ""
+    )
+    banner(
+        f"{prefix}**Imported prediction artifact** `{d['prediction_id']}` · "
+        f"{context.perturbation_type} of **{context.perturbation_target}** · {cell}{dose} · "
+        f"{d['model']} rev `{d['model_revision'][:12]}` · {provenance.decoding} decoding\n\n"
+        f"Data available: {d['available_data']}. Dataset: {d['dataset']}.\n\n"
         "Your question changes which papers are retrieved and how the report is written. "
-        "It does **not** run CellGemma or create a new cellular prediction; live CellGemma "
-        "inference is not available in this version.",
+        "It does **not** run any model on this prediction.",
         icon=":material/science:",
     )
+    if selection.limitations:
+        with st.expander("Recorded scientific limitations for this prediction"):
+            for limitation in selection.limitations:
+                st.caption(f":material/warning: {limitation}")
+
+
+def prediction_selector(
+    entries: list[dict[str, str]], current_id: str, describe: dict[str, str]
+) -> str | None:
+    """Local-only prediction picker. Returns the chosen id, or ``None`` for no change.
+
+    Unavailable artifacts are listed with their reason rather than hidden, so a registry
+    whose artifact stopped loading says so instead of appearing to hold one prediction
+    fewer.
+    """
+    available = [e for e in entries if e["status"] == "available"]
+    broken = [e for e in entries if e["status"] != "available"]
+    with st.expander("Prediction", expanded=False):
+        labels = {e["prediction_id"]: e["label"] for e in available}
+        ids = list(labels)
+        index = ids.index(current_id) if current_id in ids else 0
+        chosen = st.selectbox(
+            "Which prediction this report is about",
+            ids,
+            index=index,
+            format_func=lambda pid: labels.get(pid, pid),
+            key="prediction_choice",
+        )
+        rows = [
+            ("Prediction", describe["label"]),
+            (
+                "Perturbation",
+                f"{describe['perturbation_type']} of {describe['perturbation_target']}",
+            ),
+            ("Cell line", f"{describe['cell_line']} (control cell {describe['control_cell']})"),
+            ("Dataset", describe["dataset"]),
+            ("Concentration", describe["drug_concentration"]),
+            ("Exposure", describe["exposure_duration"]),
+            ("Model", f"{describe['model']} rev {describe['model_revision'][:12]}"),
+            ("Generation", describe["decoding"]),
+            ("Available data", describe["available_data"]),
+            ("Identity", describe["identity"]),
+        ]
+        st.markdown("\n".join(f"- **{name}:** {value}" for name, value in rows))
+        for entry in broken:
+            st.caption(f":material/error: `{entry['prediction_id']}` — {entry['status']}")
+    return chosen
 
 
 def example_banner(example: HistoricalExample) -> None:

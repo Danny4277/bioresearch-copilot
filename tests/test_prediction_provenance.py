@@ -204,7 +204,10 @@ def test_the_cli_stops_before_any_work_when_a_shared_file_changed(tmp_path, monk
     def no_work(*args, **kwargs):
         raise AssertionError("retrieval or a model call was attempted")
 
-    for name in ("get_provider", "get_embedder", "load_prediction", "run_research"):
+    # Phase 6B: the CLI resolves the prediction through select_prediction, which runs
+    # context_for_run first, so the refusal still happens before any provider, embedder or
+    # pipeline call. Those three are the work this test forbids.
+    for name in ("get_provider", "get_embedder", "run_research"):
         monkeypatch.setattr(cli, name, no_work)
     out = tmp_path / "out"
     code = cli.main(["q", "--provider", "mock", "--run-dir", str(run), "--out", str(out)])
