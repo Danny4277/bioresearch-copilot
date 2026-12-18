@@ -42,6 +42,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import tempfile
 from pathlib import Path
 from typing import Literal
 
@@ -545,6 +546,20 @@ def _load_raw(path: Path, relative: str) -> np.ndarray:
         raise ArtifactError(f"{relative!r} is not a readable .npy file ({e})") from e
 
 
+def _as_float64(array: np.ndarray) -> np.ndarray:
+    """Widen to float64 before any arithmetic or ranking.
+
+    Decoded values may legitimately be stored as integers, and integer arithmetic here is a
+    trap in both directions. ``uint8(2) - uint8(5)`` **wraps** to 253, turning a decrease
+    into a large increase; ``int8(-128)`` has no positive counterpart, so ``abs`` of it is
+    still ``-128`` and ranking by magnitude puts the largest decrease last. Neither raises.
+    Both produce a plausible wrong number, which is the worst failure shape for a pipeline
+    whose output is read as biology, so no subtraction or ``abs`` in this module runs in the
+    stored dtype.
+    """
+    return array.astype("float64", copy=False)
+
+
 def _load_values(path: Path, relative: str) -> np.ndarray:
     """A one-dimensional numeric array, dtype and finiteness checked.
 
@@ -563,7 +578,7 @@ def _load_values(path: Path, relative: str) -> np.ndarray:
         )
     if array.size == 0:
         raise ArtifactError(f"{relative!r} is empty")
-    if not np.isfinite(array.astype("float64", copy=False)).all():
+    if not np.isfinite(_as_float64(array)).all():
         raise ArtifactError(f"{relative!r} contains NaN or infinity")
     return array
 
@@ -678,7 +693,9 @@ def load_artifact(
             )
         if len(set(genes)) != len(genes):
             raise ArtifactError("the gene list repeats a symbol")
-        by_symbol = dict(zip(genes, (float(v) for v in values.tolist()), strict=True))
+        # Widened once, here: every magnitude, subtraction and ranking below is float64.
+        wide = _as_float64(values)
+        by_symbol = dict(zip(genes, (float(v) for v in wide.tolist()), strict=True))
 
         # The numbers are what the manifest says they are. Nothing is converted unless the
         # manifest states both representations, and an unconverted magnitude is left absent
@@ -687,8 +704,8 @@ def load_artifact(
         representation = manifest.decoded_values_representation
         if representation == "log2_fold_change":
             lfc_by_symbol = by_symbol
-            order = np.argsort(-np.abs(values), kind="stable")[:top_lfc]
-            top = [GeneLFC(symbol=genes[i], lfc=float(values[i])) for i in order]
+            order = np.argsort(-np.abs(wide), kind="stable")[:top_lfc]
+            top = [GeneLFC(symbol=genes[i], lfc=float(wide[i])) for i in order]
         elif representation == "residual":
             residual_by_symbol = by_symbol
         elif representation == "expression" and "baseline" in files:
@@ -703,8 +720,15 @@ def load_artifact(
                 raise ArtifactError(
                     f"baseline shape {baseline.shape} does not match decoded_values {values.shape}"
                 )
+            # float64 on both sides: unsigned subtraction must go negative, not wrap.
+            residuals = wide - _as_float64(baseline)
+            if not np.isfinite(residuals).all():
+                raise ArtifactError(
+                    "subtracting the baseline produced a non-finite residual; the values and "
+                    "the baseline are not usable together"
+                )
             residual_by_symbol = dict(
-                zip(genes, (float(v) for v in (values - baseline).tolist()), strict=True)
+                zip(genes, (float(v) for v in residuals.tolist()), strict=True)
             )
         # Expression with no baseline: an absolute level, so no residual and no fold change.
 
@@ -793,12 +817,27 @@ class PredictionRegistry:
         self.root = Path(root).resolve()
         self.index_path = self.root / self.INDEX_NAME
 
+    def _checked_index_path(self) -> Path:
+        """The index path, or ``ArtifactError`` if it is a symlink leaving the registry.
+
+        The artifact's files and its manifest are contained; the index was not. A symlinked
+        ``registry.json`` would have the atomic replace land on a path the registry does not
+        own -- a write outside the root by way of a file the root appears to hold.
+        """
+        if self.index_path.is_symlink() and not self.index_path.resolve().is_relative_to(self.root):
+            raise ArtifactError(
+                f"{self.INDEX_NAME} is a symlink pointing outside the registry root; refusing "
+                "to read or replace it"
+            )
+        return self.index_path
+
     # -- index ------------------------------------------------------------------
     def _read_index(self) -> dict[str, RegistryEntry]:
-        if not self.index_path.is_file():
+        index_path = self._checked_index_path()
+        if not index_path.is_file():
             return {}
         try:
-            data = json.loads(self.index_path.read_text(encoding="utf-8"))
+            data = json.loads(index_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
             raise ArtifactError(f"{self.index_path} is not readable JSON: {e}") from e
         entries: dict[str, RegistryEntry] = {}
@@ -824,9 +863,23 @@ class PredictionRegistry:
             ),
             "artifacts": [entries[k].model_dump() for k in sorted(entries)],
         }
-        tmp = self.index_path.with_name(self.index_path.name + ".tmp")
-        tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, self.index_path)
+        index_path = self._checked_index_path()
+        # A securely created temporary file in the registry root: mkstemp opens with
+        # O_CREAT|O_EXCL, so a pre-planted symlink at a predictable ".tmp" name is refused
+        # rather than followed, and the name cannot be guessed and raced.
+        handle, tmp_name = tempfile.mkstemp(
+            dir=self.root, prefix=self.INDEX_NAME + ".", suffix=".tmp"
+        )
+        tmp = Path(tmp_name)
+        try:
+            with os.fdopen(handle, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(payload, indent=2) + "\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, index_path)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
 
     # -- operations -------------------------------------------------------------
     def list_artifacts(self) -> list[RegistryEntry]:

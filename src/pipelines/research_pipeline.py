@@ -22,6 +22,7 @@ from src.models.llm import LLMError, LLMProvider, inline_json_schema
 from src.pipelines.evidence import (
     DEFAULT_RANKING_STRATEGY,
     EventFn,
+    PerturbationVocabulary,
     SearchFn,
     _emitter,
     build_retrieval_plan,
@@ -163,6 +164,23 @@ def prompt_variants() -> dict[str, dict]:
         "builder": build_prompt_v3,
         "template_sha256": prompt_template_sha256_v3,
     }
+    # Phase 6B: the context-aware variant for imported artifacts. v2 says things that are
+    # only true of the committed reference run, so an artifact gets its own version rather
+    # than an edited v2, and v3-experimental stays what it was: a separate, unvalidated
+    # candidate that this variant neither replaces nor builds on.
+    from src.pipelines.prompt_context import (
+        PROMPT_VERSION_CONTEXT,
+        SYSTEM_PROMPT_CONTEXT,
+        build_prompt_context,
+        prompt_template_sha256_context,
+    )
+
+    variants[PROMPT_VERSION_CONTEXT] = {
+        "version": PROMPT_VERSION_CONTEXT,
+        "system": SYSTEM_PROMPT_CONTEXT,
+        "builder": build_prompt_context,
+        "template_sha256": prompt_template_sha256_context,
+    }
     return variants
 
 
@@ -226,15 +244,47 @@ def automatic_limitations(
     evidence: list[RetrievedEvidence],
     validation: ValidationSummary,
     retrieval: RetrievalRecord | None = None,
+    prediction_limitations: tuple[str, ...] | None = None,
 ) -> list[str]:
-    """Limitations stated by code, independent of the LLM."""
+    """Limitations stated by code, independent of the LLM.
+
+    ``prediction_limitations`` are the selected prediction's own: the reference run's decoder
+    caveat, or an imported artifact's recorded ``scientific_limitations``. Defaulting to the
+    reference run's caveat is what makes an artifact's report describe the k562 decoder's
+    25-gene problem as if it were its own, so a caller that knows the prediction passes its
+    limitations and a caller that does not gets the reference's -- which is correct only
+    because the reference is the default prediction everywhere.
+    """
+    if prediction_limitations is None:
+        # The reference prediction: the released wording, unchanged to the byte, including
+        # "CellGemma run" and the knockdown-shaped comparison clause. A caller that knows it
+        # has an artifact passes that artifact's limitations and gets the generalized
+        # wording below; nothing else may change what the reference run has always said.
+        prediction_limitations = (DECODER_CAVEAT,)
+        head = [
+            f"The prediction is for a single {context.cell_line} control cell (index "
+            f"{context.cell_index}) from one {provenance.decoding} CellGemma run "
+            f"({provenance.source}, {provenance.accelerator}); it is a model output, not a "
+            "measurement.",
+            f"The perturbation is a {context.perturbation_type}; findings from knockout or "
+            "overexpression studies may not transfer.",
+        ]
+    else:
+        cell = (
+            f"a single {context.cell_line} control cell (index {context.cell_index})"
+            if context.cell_index >= 0
+            else f"a single {context.cell_line} control cell"
+        )
+        head = [
+            f"The prediction is for {cell} from one {provenance.decoding} run "
+            f"({provenance.source}, {provenance.accelerator}); it is a model output, not a "
+            "measurement.",
+            f"The perturbation is recorded as {context.perturbation_type} of "
+            f"{context.perturbation_target}; findings from other perturbation types may not "
+            "transfer.",
+        ]
     out = [
-        f"The prediction is for a single {context.cell_line} control cell (index "
-        f"{context.cell_index}) from one {provenance.decoding} CellGemma run "
-        f"({provenance.source}, {provenance.accelerator}); it is a model output, not a "
-        "measurement.",
-        f"The perturbation is a {context.perturbation_type}; findings from knockout or "
-        "overexpression studies may not transfer.",
+        *head,
         "Evidence is limited to Europe PMC titles and abstracts in the search index used for "
         "ranking: those retrieved by this report's queries and, when an existing persistent "
         "index is used, papers saved there for earlier questions. Full texts and papers not "
@@ -243,7 +293,7 @@ def automatic_limitations(
         "confirms that each excerpt supports the claim it is attached to.",
         "Evidence relationship labels (supports, contradicts, contextual, inconclusive) "
         "are the LLM's judgment and are not independently verified.",
-        DECODER_CAVEAT,
+        *prediction_limitations,
     ]
     if retrieval is not None and retrieval.literature_coverage == "incomplete":
         n = len(retrieval.incomplete_queries)
@@ -266,6 +316,43 @@ def automatic_limitations(
     return out
 
 
+class SyntheticPredictionError(RuntimeError):
+    """A synthetic fixture was about to be sent somewhere real."""
+
+
+#: Providers and embedders that make no outbound request and download nothing.
+OFFLINE_PROVIDERS = ("mock",)
+OFFLINE_EMBEDDER_PREFIXES = ("hashing-",)
+
+
+def _refuse_external_work(provider, embedder, config) -> None:
+    """Refuse to run a synthetic prediction against anything that reaches the outside.
+
+    A synthetic artifact's numbers are invented. Sending them to Gemini would spend money
+    on a question about nothing; searching Europe PMC for them would make requests on
+    behalf of an experiment that does not exist; a real embedder would download weights.
+    """
+    name = getattr(provider, "name", "") or type(provider).__name__
+    if name not in OFFLINE_PROVIDERS:
+        raise SyntheticPredictionError(
+            f"this prediction is a synthetic fixture and {name!r} is not an offline "
+            "provider; synthetic predictions run only against a mock provider"
+        )
+    model = getattr(embedder, "model_id", "") or ""
+    if not model.startswith(OFFLINE_EMBEDDER_PREFIXES):
+        raise SyntheticPredictionError(
+            f"this prediction is a synthetic fixture and the embedder {model!r} is not an "
+            "offline embedder; a real embedder downloads model weights"
+        )
+    if config.fetch:
+        raise SyntheticPredictionError(
+            "this prediction is a synthetic fixture; literature fetching must be off, "
+            "because there is no real experiment to search the literature for"
+        )
+    # No Europe PMC check is needed beyond this: with fetching off, ``search_fn`` is never
+    # called, so the only way to reach Europe PMC is through ``config.fetch`` above.
+
+
 def run_research(
     question: str,
     *,
@@ -279,6 +366,9 @@ def run_research(
     search_fn: SearchFn = europe_pmc.search,
     progress: Callable[[str], None] | None = None,
     events: EventFn | None = None,
+    vocabulary: PerturbationVocabulary | None = None,
+    prediction_limitations: tuple[str, ...] | None = None,
+    synthetic: bool = False,
 ) -> ResearchReport:
     """Run the whole pipeline. ``progress(stage)`` is called with each stage name in
     ``STAGES`` as it starts, for UIs; it must not raise.
@@ -287,6 +377,12 @@ def run_research(
     ``embedding`` per Europe PMC query, ``ranking``, ``generating`` per Gemini attempt,
     ``validating``. Exceptions in it are swallowed. Neither callback changes the report."""
     config = config or PipelineConfig()
+    if synthetic:
+        # Enforced here, in the one execution path the app, the CLI and the tests all go
+        # through, rather than by hiding a button: a fixture with invented numbers must
+        # never reach a paid provider, Europe PMC, model discovery or a weight download.
+        # An unrecognised provider or embedder is refused rather than assumed offline.
+        _refuse_external_work(provider, embedder, config)
     notify = progress or (lambda stage: None)
     emit = _emitter(events)
     created = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -298,6 +394,7 @@ def run_research(
         context,
         config.genes_per_group,
         ranking_strategy=config.ranking_strategy,
+        vocabulary=vocabulary,
     )
     retrieval = retrieve_evidence(
         plan,
@@ -422,7 +519,12 @@ def run_research(
         hypotheses=cleaned.hypotheses,
         limitations=cleaned.limitations,
         automatic_limitations=automatic_limitations(
-            context, provenance, evidence, validation, retrieval.record
+            context,
+            provenance,
+            evidence,
+            validation,
+            retrieval.record,
+            prediction_limitations=prediction_limitations,
         ),
         evidence=evidence,
         retrieval=retrieval.record,

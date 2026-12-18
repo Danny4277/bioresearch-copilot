@@ -262,9 +262,18 @@ def relationship_counts(report: ResearchReport) -> dict[str, int]:
 # ----------------------------------------------------------------------------- session
 
 
-def request_key(question: str, settings: dict) -> str:
-    """Identifies a generation request, so the same request is not sent twice."""
-    payload = json.dumps({"q": " ".join(question.split()), **settings}, sort_keys=True)
+def request_key(question: str, settings: dict, prediction: str = "") -> str:
+    """Identifies a generation request, so the same request is not sent twice.
+
+    ``prediction`` is the selected prediction's ``cache_digest()``: the verified artifact
+    identity plus every other field that can change the report. Without it the same
+    question and settings would key one session slot for two different experiments, and
+    switching predictions would show the first one's report under the second one's banner.
+    An empty value is the reference prediction's key as it was before imports existed.
+    """
+    payload = json.dumps(
+        {"q": " ".join(question.split()), **settings, "prediction": prediction}, sort_keys=True
+    )
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 

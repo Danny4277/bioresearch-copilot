@@ -324,6 +324,7 @@ def identity(**changes):
     base = dict(
         question_id="Erythroid differentiation",
         prediction_version="p1",
+        prediction_identity=(("cell_line", "K562"), ("identity", "a")),
         prompt_version="research-report-v2",
         prompt_sha256="h1",
         retrieval=(("k", 12), ("fetch", True)),
@@ -381,6 +382,7 @@ def test_a_cached_report_is_served_unchanged_as_a_copy_with_its_label():
     [
         ("question_id", "Ribosome biogenesis"),
         ("prediction_version", "p2"),
+        ("prediction_identity", (("cell_line", "HepG2"), ("identity", "b"))),
         ("prompt_version", "research-report-v3"),
         ("prompt_sha256", "h2"),
         ("retrieval", (("k", 8), ("fetch", True))),
@@ -708,7 +710,7 @@ def test_entries_from_the_previous_cache_version_are_not_served():
     cache = ReportCache(20, timedelta(hours=24))
     old = identity(cache_version="1")
     assert cache.put(old, report())
-    assert limits.CACHE_VERSION == "3"
+    assert limits.CACHE_VERSION == "4"
     assert cache.get(identity(cache_version=limits.CACHE_VERSION)) is None
     assert old.digest() != identity(cache_version=limits.CACHE_VERSION).digest()
 

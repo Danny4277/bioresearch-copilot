@@ -67,7 +67,12 @@ ENV_CACHE_SIZE = "BIOCOPILOT_CACHE_MAX_REPORTS"
 #: under v1, which accepted reports with failed Europe PMC queries, are never served.
 # Bumped for Phase 5A: the default ranking strategy changed, so entries cached under the
 # released strategy must not be reused.
-CACHE_VERSION = "3"
+# 4 (Phase 6B): the identity now carries the selected prediction's whole biology, its model
+# revision, its decoder metadata and what its decoded numbers represent. Every key written
+# under version 3 is wrong rather than stale -- a version-3 key cannot distinguish two
+# artifacts whose files match and whose cell lines differ -- so the version is bumped and
+# nothing cached before this change is ever served again.
+CACHE_VERSION = "4"
 ENV_CACHE_TTL_HOURS = "BIOCOPILOT_CACHE_TTL_HOURS"
 
 #: Output tokens: the pipeline's long-standing 8192, never below what a full report needs
@@ -306,6 +311,12 @@ class CacheIdentity:
 
     question_id: str
     prediction_version: str
+    #: The selected prediction's report-affecting provenance, from
+    #: ``PredictionSelection.cache_fields``: its verified identity, biological context, model
+    #: revision, decoder metadata, direction reference and declared limitations.
+    #: ``prediction_version`` alone cannot separate two artifacts whose files are identical
+    #: and whose biology is not.
+    prediction_identity: tuple[tuple[str, str], ...]
     prompt_version: str
     prompt_sha256: str
     retrieval: tuple[tuple[str, Any], ...]
@@ -552,6 +563,8 @@ def suggested_question_id(question: str, suggestions: tuple[tuple[str, str], ...
 
 
 def prediction_version(provenance: Any) -> str:
+    """The files-and-model digest. Kept for continuity, and **not** sufficient on its own:
+    it contains no biology, so ``CacheIdentity`` also carries ``prediction_identity``."""
     fields = {
         "model_id": provenance.model_id,
         "decoding": provenance.decoding,
@@ -573,9 +586,16 @@ def cache_identity(
     embedding_model: str,
     index_version: str,
     gemini_model: str,
+    selection: Any = None,
 ) -> CacheIdentity | None:
     """The identity a report would be cached under, or ``None`` if it is not eligible:
-    only a predefined suggested question, with the approved settings, on the shared key."""
+    only a predefined suggested question, with the approved settings, on the shared key.
+
+    ``selection`` is the ``PredictionSelection`` the report is about. Pass it: without it the
+    identity falls back to ``prediction_version``, which carries the model id, the decoding,
+    the commit and the file digests and **no biology at all**, so two predictions with
+    matching files and different declared cell lines would share a key.
+    """
     if settings.get("key_source") != "shared":
         return None
     if any(settings.get(k) != v for k, v in APPROVED_SETTINGS.items()):
@@ -587,6 +607,7 @@ def cache_identity(
     return CacheIdentity(
         question_id=question_id,
         prediction_version=prediction_version(provenance),
+        prediction_identity=selection.cache_fields() if selection is not None else (),
         prompt_version=prompt_version,
         prompt_sha256=prompt_sha256,
         retrieval=(

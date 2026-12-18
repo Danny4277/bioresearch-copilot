@@ -826,15 +826,21 @@ def test_the_loader_takes_no_context_argument():
 
 
 def test_every_valid_fixture_is_marked_synthetic(tmp_path):
-    for name in fx.VALID:
+    for name in fx.VALID_FIXTURES:
         manifest = read_manifest(fx.BUILDERS[name](tmp_path / name))
         assert manifest.synthetic is True
         assert manifest.synthetic_note.strip()
         assert any("ynthetic" in line for line in manifest.scientific_limitations)
 
 
-def test_the_application_cannot_reach_an_artifact():
-    """The app loads one committed run; it must not have grown an artifact path in 6A."""
-    app = (Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py").read_text("utf-8")
-    assert "prediction_artifacts" not in app
-    assert "PredictionRegistry" not in app
+def test_the_import_doubles_are_not_marked_synthetic_and_say_what_they_are(tmp_path):
+    """They exist to exercise the imported-real-artifact path, so they cannot carry the
+    synthetic flag that path refuses. Their limitations must still say the numbers are
+    invented, and nothing may ship one."""
+    for name in fx.DOUBLES:
+        manifest = read_manifest(fx.BUILDERS[name](tmp_path / name))
+        assert manifest.synthetic is False
+        assert any("invented" in line for line in manifest.scientific_limitations)
+        assert "test double" in " ".join(manifest.scientific_limitations).lower()
+    root = Path(__file__).resolve().parents[1]
+    assert not list(root.glob("data/**/manifest.json"))

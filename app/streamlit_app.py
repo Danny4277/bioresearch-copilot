@@ -35,7 +35,11 @@ from app import view_models as vm  # noqa: E402
 from src.models.api_errors import redact  # noqa: E402
 from src.models.llm import GENERATION_DEADLINE_S, LLMError  # noqa: E402
 from src.pipelines import research_pipeline  # noqa: E402
-from src.pipelines.perturbation import MYC_K562_CONTEXT  # noqa: E402
+from src.pipelines.prediction_selection import (  # noqa: E402
+    REFERENCE_ID,
+    PredictionSelectionError,
+    available_selections,
+)
 from src.pipelines.research_pipeline import PipelineConfig, run_research  # noqa: E402
 
 EXAMPLE, LIVE, PERSONAL, LOCAL = access.EXAMPLE, access.LIVE, access.PERSONAL, access.LOCAL
@@ -57,6 +61,9 @@ state.setdefault("generation_count", 0)  # LLM pipeline runs started in this ses
 state.setdefault("question_text", DEFAULT_QUESTION)
 state.setdefault("question_nonce", 0)  # bumped to re-seed the input with a suggestion
 state.setdefault("show_intro", True)
+# Which prediction this session is about: None means the committed reference prediction.
+# Only a local install with a registry can change it; the hosted app never reads it.
+state.setdefault("prediction_id", None)
 state.setdefault("failures", {})  # request key -> (ApiFailure | None, allowlisted message)
 # The visitor's own key: an access.PersonalKey, in this session's memory and nowhere else.
 state.setdefault("personal_key", None)
@@ -210,8 +217,58 @@ with st.sidebar:
         st.rerun()
 
 # ----------------------------------------------------------------------------- header
-predictions, provenance = resources.prediction()
+# Which prediction this page is about. The hosted app is fixed to its approved reference
+# prediction and shows no selector; a local install may point BIOCOPILOT_REGISTRY at a
+# registry of its own artifacts. A selection that fails to load is reported and the page
+# stays on the prediction it already had: it never becomes MYC/K562 by default.
+REGISTRY_ROOT = None if HOSTED else resources.registry_root()
+# Engineering-test state only, and impossible while hosted: lets a synthetic fixture be
+# selected so the integration can be shown working on a second prediction. Every such
+# prediction is labelled a fixture wherever it appears.
+ALLOW_SYNTHETIC = bool(REGISTRY_ROOT) and resources.allow_synthetic_predictions()
+_wanted = state.prediction_id if REGISTRY_ROOT else None
+# Re-verified on every run, not once per session: an artifact that was valid when it was
+# selected and has since been deleted, edited or unregistered must fail here.
+selection_error = None
+try:
+    selection = resources.selection(_wanted, REGISTRY_ROOT, ALLOW_SYNTHETIC)
+except PredictionSelectionError as e:
+    # No fallback. Falling back to the reference prediction would leave the page working,
+    # which is the problem: the visitor asked about one experiment and would be reading
+    # another one's heading. The page stops instead, says what failed, and offers the
+    # selector so a valid prediction can be chosen.
+    selection, selection_error = None, str(e)
+predictions = selection.predictions if selection else None
+provenance = selection.provenance if selection else None
 views.header()
+
+if selection_error is not None:
+    # Nothing below this point may run: no report, no tabs, no downloads, no generation.
+    st.error(
+        f"**{state.prediction_id or 'The selected prediction'}** could not be verified, so "
+        f"it is not selected and no report is shown for it.\n\n{selection_error}",
+        icon=":material/block:",
+    )
+    st.caption(
+        "Nothing has been substituted for it: a report about another prediction would be "
+        "about another experiment. Choose a prediction that verifies to continue."
+    )
+    # The ordinary selector's widget value is stale now and would reset itself to the first
+    # entry, which is the reference prediction: a silent substitution. A separate picker
+    # that starts on a placeholder is used instead, and the failed id stays on the page.
+    state.pop("prediction_choice", None)
+    chosen = views.prediction_recovery_selector(
+        available_selections(REGISTRY_ROOT, allow_synthetic=ALLOW_SYNTHETIC),
+        state.prediction_id,
+    )
+    if chosen is not None:
+        state.prediction_id = None if chosen == REFERENCE_ID else chosen
+        state.current = {}
+        state.pop("prediction_recovery", None)
+        st.rerun()
+    views.about()
+    views.terms_of_use()
+    st.stop()
 
 report = state.reports.get(state.current.get(mode))
 showing_report = report is not None or mode == EXAMPLE
@@ -248,7 +305,21 @@ elif not showing_report or state.show_intro:
     views.intro()
     views.mode_cards(HOSTED)
 views.how_it_works(expanded=not showing_report and mode not in (PERSONAL, LOCAL))
-views.prediction_banner(MYC_K562_CONTEXT, provenance)
+if REGISTRY_ROOT:
+    chosen = views.prediction_selector(
+        available_selections(REGISTRY_ROOT, allow_synthetic=ALLOW_SYNTHETIC),
+        selection.prediction_id,
+        selection.describe(),
+    )
+    if chosen is not None and chosen != selection.prediction_id:
+        # A new prediction is a new subject. Reports already generated keep their own
+        # context and stay in the session, but none of them is shown under the new
+        # prediction's banner: the current pointer is dropped rather than relabelled.
+        state.prediction_id = chosen
+        state.current = {}
+        state.show_intro = True
+        st.rerun()
+views.prediction_banner(selection.context, provenance, selection=selection)
 
 
 def pipeline_config(settings: dict) -> PipelineConfig:
@@ -257,6 +328,9 @@ def pipeline_config(settings: dict) -> PipelineConfig:
         fetch=settings["fetch"],
         key_source=settings["key_source"],
         max_output_tokens=CFG.max_output_tokens,
+        # The reference prediction keeps the released v2 prompt; an imported artifact gets
+        # the context-aware variant, which also changes the cache identity.
+        prompt_variant=selection.prompt_variant,
     )
 
 
@@ -273,6 +347,7 @@ def identity_for(question: str, settings: dict) -> limits.CacheIdentity | None:
         settings=settings,
         suggestions=content.SUGGESTED_QUESTIONS,
         provenance=provenance,
+        selection=selection,
         prompt_version=variant["version"],
         prompt_sha256=variant["template_sha256"](),
         pipeline_config=config,
@@ -351,6 +426,19 @@ def generate(
     the shared key. Every message built from an exception is redacted, and in the personal
     mode the key's own value is scrubbed as well, whatever its shape.
     """
+    if selection.synthetic:
+        # The pipeline refuses this too (SyntheticPredictionError), which is the real
+        # enforcement; this is the message a person should see instead of a traceback. A
+        # fixture's numbers are invented, so a report about them would cost a Gemini
+        # request and a Europe PMC search for an experiment that does not exist.
+        st.error(
+            "This is a synthetic test fixture, so no report can be generated for it. Its "
+            "numbers are invented: there is nothing for Gemini to interpret and nothing "
+            "for the literature to agree or disagree with. Select a real prediction to "
+            "generate a report.",
+            icon=":material/science:",
+        )
+        return
     if not terms.may_generate(state, HOSTED):  # hosted: TERMS_OF_USE.md accepted first
         st.warning(terms.NOT_ACCEPTED, icon=":material/gavel:")
         return
@@ -497,7 +585,12 @@ def _run(
                     question,
                     predictions=predictions,
                     provenance=provenance,
-                    context=MYC_K562_CONTEXT,
+                    context=selection.context,
+                    vocabulary=selection.vocabulary,
+                    prediction_limitations=(
+                        None if selection.origin == "reference" else selection.limitations
+                    ),
+                    synthetic=selection.synthetic,
                     store=hosting_mode.runtime_store(emb),
                     embedder=emb,
                     provider=llm,
@@ -514,7 +607,12 @@ def _run(
                         question,
                         predictions=predictions,
                         provenance=provenance,
-                        context=MYC_K562_CONTEXT,
+                        context=selection.context,
+                        vocabulary=selection.vocabulary,
+                        prediction_limitations=(
+                            None if selection.origin == "reference" else selection.limitations
+                        ),
+                        synthetic=selection.synthetic,
                         store=store,
                         embedder=emb,
                         provider=llm,
@@ -585,13 +683,25 @@ def _offer_cached_reports() -> None:
     st.caption("Generated earlier for the suggested questions; opening one sends nothing.")
     for label, text, identity in available:
         if st.button(f"Open cached report: {label}", key=f"cached_{label}"):
-            if serve_cached(identity, vm.request_key(text, defaults)):
+            if serve_cached(identity, vm.request_key(text, defaults, selection.cache_digest())):
                 st.rerun()
 
 
 # ----------------------------------------------------------------------------- body
 extra_md = ""
-if mode == EXAMPLE:
+if mode == EXAMPLE and selection.origin != "reference":
+    # The historical example is a real report about the reference prediction. Showing it
+    # under another prediction's banner would put one experiment's report beside another
+    # experiment's heading, which is the relabelling this phase exists to prevent. It is
+    # not re-captioned and not hidden from history: it is simply not this prediction's.
+    report = None
+    st.info(
+        "The offline historical example is a recorded report about the reference "
+        f"prediction. It is not shown while **{selection.label}** is selected; switch back "
+        "to the reference prediction to read it.",
+        icon=":material/history:",
+    )
+elif mode == EXAMPLE:
     example = resources.example()
     views.example_banner(example)
     st.text_area("Research question (as recorded)", example.report.question, disabled=True)
@@ -690,7 +800,9 @@ else:
             mode,
         )
     elif submitted and question.strip():
-        key = vm.request_key(question, settings)
+        # The prediction digest is part of the key: two experiments that share a question
+        # and settings must not share a session slot, a failure record or a served marker.
+        key = vm.request_key(question, settings, selection.cache_digest())
         if key in state.reports and not regenerate:
             state.current[mode] = key
             st.toast("Showing the report already generated for this question and settings.")
@@ -733,9 +845,16 @@ if report is not None:
     with t_pubs:
         views.publications_tab(report)
     with t_pred:
+        # The report, this tab, the provenance tab and the downloads all describe the same
+        # prediction: the session key carries the prediction digest, so a report generated
+        # for another prediction cannot be the current one here. This stays as a last check
+        # against the files on disk having changed under a report already in the session.
         if not vm.same_tokens(report.model_predictions, predictions):
-            st.warning("This report's tokens differ from the committed prediction files.")
-        views.prediction_tab(predictions)
+            st.warning(
+                "This report's tokens differ from the prediction currently selected. The "
+                "report is shown as generated; the tab below describes the selection."
+            )
+        views.prediction_tab(predictions, selection)
     with t_prov:
         views.provenance_tab(report)
 
